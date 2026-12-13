@@ -24,6 +24,10 @@ small,.small{font-size:13px}
 .lockrow{margin-top:4px}.btn.locked{border-color:var(--info);color:var(--info)}
 .pchip.lk{opacity:.75;cursor:default;border-style:dashed}.lki{font-size:10px;background:var(--info);color:#04121f;border-radius:4px;padding:0 4px}
 select:disabled{opacity:.6}
+.hiring{margin:26px -14px 0;padding:6px 14px 12px;background:#0f1822;border-top:2px solid #2a4a66;border-bottom:1px solid #1d3346}
+.hiring h2{color:var(--info);margin-top:12px}
+.card.cand{background:#131f2b;border-color:#24384c}
+.btn.hire{background:var(--info);color:#04121f;border-color:transparent}
 .lane{border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:10px 12px;margin:8px 0}
 .lane.bad{border-color:#5a2a2a}.lane.ok{border-color:#23402d}
 .lane.target{border-style:dashed;border-color:var(--info);cursor:pointer;background:#13202a}
@@ -1797,15 +1801,16 @@ function viewTeam(F) {
       ${confirming ? `<div class="row between wrap confirm"><span class="small">Végkielégítés ${fmt(p.salary)}, a többiek stressze +5.</span><span class="row"><button class="btn dang sm" data-act="fireok" data-id="${p.id}">Elbocsátom</button><button class="btn sm" data-act="nofire">Mégse</button></span></div>` : ''}
     </article>`;
   }
-  h += `<h2>Jelöltek <span class="small dim">havonta frissül</span></h2>`;
+  h += `<section class="hiring" aria-label="Felvétel"><h2>Felvétel: új jelöltek <span class="small dim">havonta frissül</span></h2><p class="small dim">Ők még nem tartoznak a csapathoz.</p>`;
   const full = S.people.length >= E.cap(S);
   if (full) h += `<p class="small w">Megtelt az iroda. Nagyobb irodát a Cég fülön találsz.</p>`;
   for (const c of S.candidates) {
     const T = E.TRAITS[c.trait], fee = E.hireFee(c);
-    h += `<article class="card"><div class="row">${avatar({ look: c.look }, 44)}<div class="grow"><div class="row between"><b>${esc(c.name + ' ' + c.last)}</b><span class="stars">${'★'.repeat(c.skill)}${'☆'.repeat(5 - c.skill)}</span></div><div class="sub">${esc(T.name)} · ${fmt(c.salary)}/hó · kb. ${Math.round(c.skill * 4 * T.work)} pont/hó</div></div></div>
+    h += `<article class="card cand"><div class="row">${avatar({ look: c.look }, 44)}<div class="grow"><div class="row between"><b>${esc(c.name + ' ' + c.last)}</b><span class="stars">${'★'.repeat(c.skill)}${'☆'.repeat(5 - c.skill)}</span></div><div class="sub">${esc(T.name)} · ${fmt(c.salary)}/hó · kb. ${Math.round(c.skill * 4 * T.work)} pont/hó</div></div></div>
       <p class="small dim">${esc(T.desc)}</p>
-      <div class="row between"><span class="small ${S.cash < fee ? 'w' : 'dim'}">Felvételi díj ${fmt(fee)}${S.cash < fee ? ' – nincs rá elég pénz' : ''}</span><button class="btn pri" data-act="hire" data-id="${c.id}" ${full || S.cash < fee ? 'disabled' : ''}>Felveszem</button></div></article>`;
+      <div class="row between"><span class="small ${S.cash < fee ? 'w' : 'dim'}">Felvételi díj ${fmt(fee)}${S.cash < fee ? ' – nincs rá elég pénz' : ''}</span><button class="btn hire" data-act="hire" data-id="${c.id}" ${full || S.cash < fee ? 'disabled' : ''}>Felveszem</button></div></article>`;
   }
+  h += `</section>`;
   return h;
 }
 
