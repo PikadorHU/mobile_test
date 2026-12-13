@@ -21,6 +21,9 @@ small,.small{font-size:13px}
 #scene svg{display:block;width:100%;height:auto;aspect-ratio:360/150}
 #scene [data-act=who]{cursor:pointer}
 .choice span.small{display:block}
+.lockrow{margin-top:4px}.btn.locked{border-color:var(--info);color:var(--info)}
+.pchip.lk{opacity:.75;cursor:default;border-style:dashed}.lki{font-size:10px;background:var(--info);color:#04121f;border-radius:4px;padding:0 4px}
+select:disabled{opacity:.6}
 .lane{border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:10px 12px;margin:8px 0}
 .lane.bad{border-color:#5a2a2a}.lane.ok{border-color:#23402d}
 .lane.target{border-style:dashed;border-color:var(--info);cursor:pointer;background:#13202a}
@@ -572,6 +575,7 @@ function autoAssign(S, p) {
   }
   if (!best && S.product) best = 'product';
   p.assign = best || 'bench';
+  p.locked = false;   // ha megszűnt a rögzített feladat, a rögzítés is feloldódik
   return p.assign;
 }
 function accept(S, id) {
@@ -596,6 +600,7 @@ function accept(S, id) {
 }
 function assign(S, pid, target) {
   const p = person(S, pid); if (!p) return fail('Nincs ilyen ember.');
+  if (p.locked && p.assign !== target) return fail(`${p.founder ? 'A feladatod' : p.name + ' feladata'} rögzítve van. A Csapat fülön oldhatod fel.`);
   if (target === 'fund' && !(p.founder && canFund(S))) return fail('Most nem tudsz befektetőkkel tárgyalni.');
   if (target === 'product' && !S.product) return fail('Még nincs saját termék.');
   if (target.startsWith('p:') && !project(S, +target.slice(2))) return fail('Nincs ilyen projekt.');
@@ -704,6 +709,7 @@ function expand(S) {
 function setAutoRest(S, on) { S.autoRest = !!on; return { ok: true }; }
 function setMarketing(S, lvl) { S.marketing = clamp(lvl | 0, 0, MARKETING.length - 1); return { ok: true }; }
 function setCrunch(S, on) { S.crunch = !!on; return { ok: true }; }
+function setLock(S, pid, on) { const p = person(S, pid); if (!p) return fail('Nincs ilyen ember.'); p.locked = !!on; return { ok: true }; }
 function setTempo(S, pid, t) { const p = person(S, pid); if (!p) return fail('Nincs ilyen ember.'); p.tempo = t === 'light' ? 'light' : 'normal'; return { ok: true }; }
 function loanOptions(S) { return LOANS.map(L => ({ ...L, ok: !S.loan && S.rep >= L.rep, why: S.loan ? 'Már van futó hiteled.' : S.rep < L.rep ? `Kell ${L.rep} hírnév` : '' })); }
 function takeLoan(S, key) {
@@ -1340,7 +1346,7 @@ function finish(S) {
 root.TycoonEngine = {
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
-  setMarketing, setCrunch, setTempo, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
+  setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
   where, founder, person, project, idea, live, mrr, cap, stars, payroll, burn, salaryFor, hireFee, xpNeed, quitRisk, incidentRisk,
   qLabel, fxChips, fmt, fmtK, num, clamp
 };
@@ -1784,7 +1790,8 @@ function viewTeam(F) {
       <div class="duo"><div><div class="row between small"><span>Stressz</span><span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span></div>${bar(st / 100, 'st ' + stCls)}</div>
       ${p.skill < 5 ? `<div><div class="row between small"><span>Fejlődés</span><span class="num">${p.skill + 1}★-ig</span></div>${bar(p.xp / E.xpNeed(p), 'xp')}</div>` : '<div class="small dim">Mesterszint<br>(5★)</div>'}</div>
       ${forced ? `<p class="small w">${forced}</p>` : ''}
-      <select data-act="assign" data-id="${p.id}" aria-label="${esc(p.founder ? 'A te feladatod' : p.name + ' feladata')}">${assignOptions(p).map(([v, l]) => `<option value="${v}" ${v === p.assign ? 'selected' : ''}>${esc(l)} · ${esc(effectOf(p, v))}</option>`).join('')}</select>
+      <div class="row between lockrow"><span class="small ${p.locked ? 'i' : 'dim'}">${p.locked ? 'Rögzítve: máshonnan nem helyezhető át' : 'Feladat'}</span><button class="btn sm ${p.locked ? 'locked' : ''}" data-act="lock" data-id="${p.id}" aria-pressed="${!!p.locked}">${p.locked ? 'Feloldás' : 'Rögzítés'}</button></div>
+      <select data-act="assign" data-id="${p.id}" ${p.locked ? 'disabled' : ''} aria-label="${esc(p.founder ? 'A te feladatod' : p.name + ' feladata')}">${assignOptions(p).map(([v, l]) => `<option value="${v}" ${v === p.assign ? 'selected' : ''}>${esc(l)} · ${esc(effectOf(p, v))}</option>`).join('')}</select>
       ${['rest', 'bench', 'fund'].includes(f.where) ? '' : `<div class="seg tempo" role="group" aria-label="Tempó"><button data-act="tempo" data-id="${p.id}" data-l="light" aria-pressed="${p.tempo === 'light'}">Lazább<br><span class="dim">60%, stressz +3</span></button><button data-act="tempo" data-id="${p.id}" data-l="normal" aria-pressed="${p.tempo !== 'light'}">Normál<br><span class="dim">100%, stressz +7</span></button></div>`}
       ${warn ? `<div class="chips">${warn}</div>` : ''}
       ${confirming ? `<div class="row between wrap confirm"><span class="small">Végkielégítés ${fmt(p.salary)}, a többiek stressze +5.</span><span class="row"><button class="btn dang sm" data-act="fireok" data-id="${p.id}">Elbocsátom</button><button class="btn sm" data-act="nofire">Mégse</button></span></div>` : ''}
@@ -1918,7 +1925,7 @@ function showPick(target) {
   const need = (() => { if (target.startsWith('p:')) { const pr = E.project(S, +target.slice(2)); if (!pr) return ''; const F = E.forecast(S).proj[pr.id]; return `Még ${Math.ceil(pr.work - pr.done)} pont kell, ${pr.deadline}. hónap végéig. Most +${Math.round(F.rate)} pont/hó jut rá.`; }
     if (target === 'product' && S.product && S.product.stage === 'mvp') return `Az élesítésig még ${Math.ceil(S.product.need - S.product.progress)} pont kell.`; return ''; })();
   openModal(`<p class="kicker">Beosztás</p><h2 id="mTitle">Ki dolgozzon itt?</h2><p class="small dim">${esc(lbl)}</p>${need ? `<p class="small"><b>${esc(need)}</b></p>` : ""}
-    ${S.people.map(p => { const here = p.assign === target; return `<button class="choice" data-act="pick" data-id="${p.id}" data-t="${target}" ${here ? 'disabled' : ''}><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">Most: ${esc(whereLabel(E.where(S, p)))} · stressz ${Math.round(p.stress)}%</span></span><span class="small g">${here ? 'itt van' : esc(effectOf(p, target))}</span></span></button>`; }).join('')}
+    ${S.people.map(p => { const here = p.assign === target; return `<button class="choice" data-act="pick" data-id="${p.id}" data-t="${target}" ${here || p.locked ? 'disabled' : ''}><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">Most: ${esc(whereLabel(E.where(S, p)))} · stressz ${Math.round(p.stress)}%</span></span><span class="small g">${here ? 'itt van' : p.locked ? 'rögzítve' : esc(effectOf(p, target))}</span></span></button>`; }).join('')}
     <button class="btn big" data-act="close" style="margin-top:8px">Kész</button>`);
 }
 // rákoppintás egy emberre a jelenetben: névjegy és gyors átosztás
@@ -1932,8 +1939,8 @@ function showWho(pid) {
     <p class="small dim" style="margin:2px 0">${esc(task)}${p.tempo === 'light' && w !== 'rest' && w !== 'bench' ? ' · lazán' : ''}${out ? ' · ' + out : ''} · stressz ${Math.round(p.stress)}% → ${Math.round(f.stress)}%</p></div></div>
     ${f.quit ? `<p class="small b">Felmondhat: ${pct(f.quit)}</p>` : ''}
     ${['rest', 'bench', 'fund'].includes(w) ? '' : `<div class="seg tempo" role="group" aria-label="Tempó"><button data-act="whotempo" data-id="${p.id}" data-l="light" aria-pressed="${p.tempo === 'light'}">Lazább<br><span class="dim">60%, stressz +3</span></button><button data-act="whotempo" data-id="${p.id}" data-l="normal" aria-pressed="${p.tempo !== 'light'}">Normál<br><span class="dim">100%, stressz +7</span></button></div>`}
-    <h3>Átosztás</h3>
-    ${assignOptions(p).map(([v, l]) => `<button class="choice" data-act="whoset" data-id="${p.id}" data-t="${esc(v)}" ${v === p.assign ? 'disabled' : ''}><b>${esc(l)}</b><span class="small ${v === p.assign ? 'g' : 'dim'}">${v === p.assign ? 'jelenlegi feladat' : esc(effectOf(p, v))}</span></button>`).join('')}
+    <h3>Átosztás</h3>${p.locked ? '<p class="small i">Rögzítve van. A Csapat fülön oldhatod fel.</p>' : ''}
+    ${assignOptions(p).map(([v, l]) => `<button class="choice" data-act="whoset" data-id="${p.id}" data-t="${esc(v)}" ${v === p.assign || p.locked ? 'disabled' : ''}><b>${esc(l)}</b><span class="small ${v === p.assign ? 'g' : 'dim'}">${v === p.assign ? 'jelenlegi feladat' : esc(effectOf(p, v))}</span></button>`).join('')}
     <button class="btn big" data-act="close" style="margin-top:8px">Kész</button>`);
 }
 // beosztási tábla: minden feladat egy sáv, koppintással pakolható
@@ -1960,7 +1967,7 @@ function showBoard() {
   const missing = lanes.reduce((a, l) => a + (l.miss || 0), 0), badN = lanes.filter(l => l.miss).length;
   const helpers = S.people.filter(p => F.per[p.id].where === 'bench').length;
   const stCol = st => st >= 70 ? '#ff6b6b' : st >= 60 ? '#ff9f43' : st >= 40 ? '#f5b84b' : '#3ddc84';
-  const chip = p => { const f = F.per[p.id]; return `<button class="pchip ${sel === p.id ? 'on' : ''}" data-act="bsel" data-id="${p.id}" aria-pressed="${sel === p.id}"><i style="background:${stCol(f.stress)}"></i>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${p.skill}★</span>${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? ` <span class="dim">+${Math.round(f.out)}</span>` : ''}${p.tempo === 'light' && !['rest', 'bench'].includes(f.where) ? ' <span class="dim">zZ</span>' : ''}</button>`; };
+  const chip = p => { const f = F.per[p.id]; return `<button class="pchip ${sel === p.id ? 'on' : ''} ${p.locked ? 'lk' : ''}" data-act="bsel" data-id="${p.id}" aria-pressed="${sel === p.id}" ${p.locked ? 'disabled title="Rögzítve"' : ''}>${p.locked ? '<b class="lki" aria-label="rögzítve">R</b>' : ''}<i style="background:${stCol(f.stress)}"></i>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${p.skill}★</span>${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? ` <span class="dim">+${Math.round(f.out)}</span>` : ''}${p.tempo === 'light' && !['rest', 'bench'].includes(f.where) ? ' <span class="dim">zZ</span>' : ''}</button>`; };
   const selP = sel && S.people.find(p => p.id === sel);
   openModal(`<p class="kicker">Beosztási tábla · ${S.month}. hónap</p><h2 id="mTitle">Ki hova menjen?</h2>
     <p class="small ${badN ? 'w' : 'g'}">${badN ? `${badN} projekt nem lesz kész időre · ${missing} pont/hó hiányzik` : 'Minden projekt határidőre kész lesz.'}${helpers ? ` · ${helpers} besegítő` : ''}</p>
@@ -2113,6 +2120,7 @@ document.addEventListener('click', ev => {
     case 'office': { const N = E.OFFICES[S.office + 1]; if (act(E.moveOffice(S), N ? `Beköltöztetek: ${N.name}, ${N.cap} fős hely` : '', 'good')) buzz([10, 30, 10]); break; }
     case 'mkt': E.setMarketing(S, +b.dataset.l); sfx('tap'); break;
     case 'tempo': E.setTempo(S, id, b.dataset.l); sfx('tap'); break;
+    case 'lock': { const p = S.people.find(x => x.id === id); E.setLock(S, id, !p.locked); sfx('tap'); toast(p.locked ? `${p.founder ? 'Feladatod' : p.name + ' feladata'} rögzítve: ${whereLabel(p.assign)}` : 'Rögzítés feloldva'); break; }
     case 'loan': act(E.takeLoan(S, b.dataset.k), 'Hitel felvéve', 'coin'); break;
     case 'fund': act(E.assign(S, E.founder(S).id, 'fund'), 'Ebben a hónapban befektetőkkel tárgyalsz'); break;
     case 'expand': act(E.expand(S), 'Irány a nemzetközi piac!', 'good'); break;
