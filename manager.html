@@ -9,7 +9,7 @@
   body { font-family: monospace; background: #111; color: #0f0; margin: 0; padding: 10px; max-width: 640px; margin: 0 auto; font-size: 15px; }
   h2 { margin: 4px 0 8px; font-size: 1.1em; }
   #stats { font-size: .9em; line-height: 1.5; border: 1px solid #0f0; padding: 6px; }
-  #log { white-space: pre-wrap; background: #000; border: 1px solid #0f0; padding: 6px; height: 120px; overflow-y: auto; font-size: .85em; margin: 8px 0; }
+  #log { white-space: pre-wrap; background: #000; border: 1px solid #0f0; padding: 6px; height: 100px; overflow-y: auto; font-size: .85em; margin: 8px 0; }
   h3 { font-size: .95em; margin: 8px 0 4px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   button { font-family: monospace; font-size: .9em; background: #222; color: #0f0; border: 1px solid #0f0; padding: 8px 6px; cursor: pointer; text-align: left; }
@@ -37,6 +37,7 @@ const S = {
   contracts: [],
   candidates: [],
   stableWeeks: 0,
+  skipTests: false,
   over: null,
   log: []
 };
@@ -81,6 +82,9 @@ function makeCandidates() {
 
 // ----- döntések -----
 const actions = [
+  { label: 'Sürgős projekt', sub: '12 000 € · 4 hét · késve −20 hír', can: () => S.contracts.length < 3, run() { addContract('Sürgős projekt', 12000, 14, 4, 'urgent'); } },
+  { label: 'Startup ügyfél', sub: '22 000 € · 35% csőd', can: () => S.contracts.length < 3, run() { addContract('Startup ügyfél', 22000, 14, 8, 'risky'); } },
+  { label: 'Tesztek kihagyása', sub: '+50% munka, +20 adósság, +bug', can: () => !S.skipTests, run() { S.skipTests = true; S.debt += 20; say('Tesztek nélkül szállítunk. Gyorsabb, de veszélyes.'); } },
   { label: 'Szerződés: kis weboldal', sub: '2 625 € · 6 munka', can: () => S.contracts.length < 3, run() { addContract('Kis weboldal', 2625, 6); } },
   { label: 'Szerződés: webshop', sub: '7 875 € · 14 munka', can: () => S.contracts.length < 3 && S.quality >= 30, run() { addContract('Webshop', 7875, 14); } },
   { label: 'Szerződés: bank', sub: '26 250 € · 30 munka', can: () => S.contracts.length < 3 && S.rep >= 40 && S.quality >= 60, run() { addContract('Bank-integráció', 26250, 30); } },
@@ -91,8 +95,9 @@ const actions = [
   { label: 'Fejlesztő elbocsátása', sub: 'legutóbbi, morál −8', can: () => S.devs.length > 1, run() { const d = S.devs.pop(); say(`${d.name} távozott.`); S.morale = Math.max(0, S.morale - 8); } }
 ];
 
-function addContract(name, pay, work) {
-  S.contracts.push({ id: ++contractId, name, pay, work, done: 0, deadline: S.week + 8 + Math.ceil(work / 4) });
+function addContract(name, pay, work, weeks, kind) {
+  const deadline = weeks ? S.week + weeks : S.week + 8 + Math.ceil(work / 4);
+  S.contracts.push({ id: ++contractId, name, pay, work, done: 0, deadline, kind: kind || 'normal' });
   say(`Új szerződés: ${name} (${fmt(pay)}).`);
 }
 
@@ -115,7 +120,7 @@ const EVENTS = [
 ];
 
 function simulateWeek() {
-  let power = workPower();
+  let power = workPower() * (S.skipTests ? 1.5 : 1);
   let debtGain = 0;
   for (const c of S.contracts) {
     if (power <= 0) break;
@@ -125,18 +130,32 @@ function simulateWeek() {
     debtGain += step * 0.2 * avgDebtMult();
   }
   S.debt += debtGain;
+  if (S.skipTests) {
+    S.skipTests = false;
+    if (Math.random() < 0.35) { S.rep = Math.max(0, S.rep - 10); say('Tesztek nélkül kiderült egy hiba. Az ügyfél dühös (−10 hírnév).'); }
+  }
   if (power > 0.5) S.quality = Math.min(100, S.quality + 1);
 
   S.contracts = S.contracts.filter(c => {
     if (c.done >= c.work) {
+      if (c.kind === 'risky' && Math.random() < 0.35) {
+        say(`${c.name} csődbe ment, a számlát nem fizették ki.`);
+        return false;
+      }
       S.cash += c.pay;
       S.rep = Math.min(100, S.rep + 3);
       say(`Lezárva: ${c.name}. +${fmt(c.pay)}.`);
       return false;
     }
     if (S.week >= c.deadline) {
-      S.rep = Math.max(0, S.rep - 8);
-      say(`Lejárt határidő: ${c.name}. −8 hírnév.`);
+      if (c.kind === 'urgent') {
+        S.rep = Math.max(0, S.rep - 20);
+        S.debt += 15;
+        say(`Lekésett sürgős projekt: ${c.name}. −20 hírnév, +15 adósság.`);
+      } else {
+        S.rep = Math.max(0, S.rep - 8);
+        say(`Lejárt határidő: ${c.name}. −8 hírnév.`);
+      }
       return false;
     }
     return true;
