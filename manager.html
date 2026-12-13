@@ -21,6 +21,13 @@ small,.small{font-size:13px}
 #scene svg{display:block;width:100%;height:auto;aspect-ratio:360/150}
 #scene [data-act=who]{cursor:pointer}
 .choice span.small{display:block}
+.lane{border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:10px 12px;margin:8px 0}
+.lane.bad{border-color:#5a2a2a}.lane.ok{border-color:#23402d}
+.lane.target{border-style:dashed;border-color:var(--info);cursor:pointer;background:#13202a}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pchip{min-height:40px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.pchip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pchip.on{background:var(--acc);color:var(--acc-ink);border-color:transparent}.pchip.on .dim,.pchip.on .stars{color:var(--acc-ink)}
 #sceneLabel{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 0;font-size:13px;pointer-events:none}
 #sceneLegend{position:absolute;left:8px;bottom:6px;display:flex;align-items:center;gap:4px;font-size:11px;color:#cfe3d5;background:rgba(6,12,8,.72);padding:2px 8px;border-radius:999px;pointer-events:none}
 #sceneLegend i{width:8px;height:8px;border-radius:2px;display:inline-block}
@@ -1662,7 +1669,7 @@ function projStatus(pr, f) {
   return ['b', `Csúszni fog: kb. ${isFinite(f.eta) ? f.eta + '.' : '?'} hónap, a határidő ${pr.deadline}.`];
 }
 function viewWork(F) {
-  let h = '<h2>Ügyfélprojektek</h2>';
+  let h = `<button class="btn big" data-act="board" style="margin-top:10px">Beosztási tábla · ki hova menjen</button><h2>Ügyfélprojektek</h2>`;
   if (!S.projects.length) h += '<p class="empty">Nincs futó projekt. Az ajánlatokat lent találod.</p>';
   for (const pr of S.projects) {
     const f = F.proj[pr.id], [cls, txt] = projStatus(pr, f);
@@ -1755,7 +1762,7 @@ function expandHTML() {
 // ---------- Csapat fül ----------
 function viewTeam(F) {
   const cr = S.crunch;
-  let h = `<h2>Csapat <span class="small dim">${S.people.length}/${E.cap(S)} fő · bérek ${fmt(E.payroll(S))}/hó</span></h2>
+  let h = `<button class="btn big" data-act="board" style="margin-top:10px">Beosztási tábla · ki hova menjen</button><h2>Csapat <span class="small dim">${S.people.length}/${E.cap(S)} fő · bérek ${fmt(E.payroll(S))}/hó</span></h2>
   <article class="card">
     <label class="sw"><span><b>Hajtás ebben a hónapban</b><br><span class="small dim">+30% tempó, de +10 stressz és több kódkáosz mindenkinek, aki fejleszt.</span></span><input type="checkbox" data-act="crunch" ${cr ? 'checked' : ''}></label>
     <label class="sw"><span><b>Kötelező szabadság</b><br><span class="small dim">Aki 70% stressz fölé ér, automatikusan pihenni megy (te nem).</span></span><input type="checkbox" data-act="autorest" ${S.autoRest ? 'checked' : ''}></label>
@@ -1929,6 +1936,43 @@ function showWho(pid) {
     ${assignOptions(p).map(([v, l]) => `<button class="choice" data-act="whoset" data-id="${p.id}" data-t="${esc(v)}" ${v === p.assign ? 'disabled' : ''}><b>${esc(l)}</b><span class="small ${v === p.assign ? 'g' : 'dim'}">${v === p.assign ? 'jelenlegi feladat' : esc(effectOf(p, v))}</span></button>`).join('')}
     <button class="btn big" data-act="close" style="margin-top:8px">Kész</button>`);
 }
+// beosztási tábla: minden feladat egy sáv, koppintással pakolható
+function showBoard() {
+  ui.nextKey = 'board';
+  const F = E.forecast(S), sel = ui.sel;
+  const lanes = [];
+  for (const pr of S.projects) {
+    const f = F.proj[pr.id], rem = pr.work - pr.done, late = S.month > pr.deadline;
+    const need = late ? rem : rem / (pr.deadline - S.month + 1);
+    const ok = f.rate >= need - 0.01;
+    lanes.push({ t: 'p:' + pr.id, name: pr.type, sub: pr.client, stat: `+${Math.round(f.rate)} pont/hó · ${Math.ceil(need)} kell`, cls: ok ? 'ok' : 'bad', miss: ok ? 0 : Math.ceil(need - f.rate) });
+  }
+  if (S.product) {
+    const pr = S.product, f = F.prod;
+    lanes.push({ t: 'product', name: E.idea(pr.key).name, sub: pr.stage === 'mvp' ? `MVP, még ${Math.ceil(pr.need - pr.progress)} pont` : 'élő termék',
+      stat: pr.stage === 'mvp' ? `+${Math.round(f.rate)} pont/hó${f.rate ? ` · élesítés: ${f.eta}. hó` : ''}` : `minőség ${f.dq >= 0 ? '+' : ''}${dec(f.dq)}/hó`, cls: pr.stage === 'mvp' ? (f.rate ? '' : 'bad') : (f.dq >= 0 ? 'ok' : 'bad'), miss: 0 });
+  }
+  lanes.push({ t: 'maint', name: 'Karbantartás', sub: `kódkáosz ${Math.round(S.debt)} → ${Math.round(F.debtNext)}`, stat: F.support.need ? `üzemeltetés ${Math.round(F.support.cap)} / ${Math.round(F.support.need)} pont` : '', cls: F.support.served < 1 ? 'bad' : '' });
+  lanes.push({ t: 'sales', name: 'Értékesítés', sub: `kb. ${dec(0.8 + S.rep / 40 + F.sales / 5 + [0, .2, .4, .7, 1][S.marketing])} ajánlat/hó`, stat: '', cls: '' });
+  if (E.canFund(S)) lanes.push({ t: 'fund', name: 'Befektetői tárgyalás', sub: `esély ${pct(E.fundChance(S))}`, stat: 'csak te', cls: '' });
+  lanes.push({ t: 'bench', name: 'Besegít, ahol kell', sub: F.helpTo ? 'most: ' + whereLabel(F.helpTo) : 'nincs hol', stat: '35% tempó, stressz −8', cls: '' });
+  lanes.push({ t: 'rest', name: 'Szabadság', sub: 'stressz −40', stat: '', cls: '' });
+  const missing = lanes.reduce((a, l) => a + (l.miss || 0), 0), badN = lanes.filter(l => l.miss).length;
+  const helpers = S.people.filter(p => F.per[p.id].where === 'bench').length;
+  const stCol = st => st >= 70 ? '#ff6b6b' : st >= 60 ? '#ff9f43' : st >= 40 ? '#f5b84b' : '#3ddc84';
+  const chip = p => { const f = F.per[p.id]; return `<button class="pchip ${sel === p.id ? 'on' : ''}" data-act="bsel" data-id="${p.id}" aria-pressed="${sel === p.id}"><i style="background:${stCol(f.stress)}"></i>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${p.skill}★</span>${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? ` <span class="dim">+${Math.round(f.out)}</span>` : ''}${p.tempo === 'light' && !['rest', 'bench'].includes(f.where) ? ' <span class="dim">zZ</span>' : ''}</button>`; };
+  const selP = sel && S.people.find(p => p.id === sel);
+  openModal(`<p class="kicker">Beosztási tábla · ${S.month}. hónap</p><h2 id="mTitle">Ki hova menjen?</h2>
+    <p class="small ${badN ? 'w' : 'g'}">${badN ? `${badN} projekt nem lesz kész időre · ${missing} pont/hó hiányzik` : 'Minden projekt határidőre kész lesz.'}${helpers ? ` · ${helpers} besegítő` : ''}</p>
+    <p class="small dim">${selP ? `<b class="g">${esc(selP.founder ? 'Te' : selP.name)}</b> kijelölve: koppints arra a sávra, ahová menjen.` : 'Koppints egy emberre, majd a sávra, ahová menjen. A pötty színe a stressz.'}</p>
+    ${lanes.map(l => { const ppl = S.people.filter(p => p.assign === l.t);
+      const can = selP && selP.assign !== l.t && !(l.t === 'fund' && !selP.founder);
+      return `<div class="lane ${l.cls} ${can ? 'target' : ''}" ${can ? `data-act="bput" data-t="${esc(l.t)}" role="button" tabindex="0"` : ''}>
+        <div class="row between"><b>${esc(l.name)}</b><span class="small ${l.cls === 'bad' ? 'b' : l.cls === 'ok' ? 'g' : 'dim'}">${esc(l.stat)}</span></div>
+        <div class="small dim">${esc(l.sub)}${l.miss ? ` · <span class="b">${l.miss} pont hiányzik</span>` : ''}</div>
+        <div class="pchips">${ppl.map(chip).join('') || '<span class="small dim">senki</span>'}</div></div>`; }).join('')}
+    <button class="btn pri big" data-act="close" style="margin-top:10px">Kész</button>`, 'full');
+}
 function startScreen() {
   const saved = loadSave();
   const today = new Date(), dkey = `${today.getFullYear()}. ${String(today.getMonth() + 1).padStart(2, '0')}. ${String(today.getDate()).padStart(2, '0')}.`;
@@ -2059,6 +2103,9 @@ document.addEventListener('click', ev => {
     case 'nofire': case 'noquit': ui.confirm = null; break;
     case 'fireok': act(E.fire(S, id), 'Elbocsátás megtörtént', 'bad'); ui.confirm = null; break;
     case 'pickfor': showPick(b.dataset.t); return;
+    case 'board': ui.sel = null; showBoard(); return;
+    case 'bsel': ui.sel = ui.sel === id ? null : id; sfx('tap'); showBoard(); return;
+    case 'bput': if (ui.sel) { const r = E.assign(S, ui.sel, b.dataset.t); if (r.ok) { sfx('tap'); buzz(8); ui.sel = null; save(); render(); } else toast(r.msg, 'b'); } showBoard(); return;
     case 'who': sfx('tap'); showWho(id); return;
     case 'whoset': E.assign(S, id, b.dataset.t); sfx('tap'); save(); render(); showWho(id); return;
     case 'whotempo': E.setTempo(S, id, b.dataset.l); sfx('tap'); save(); render(); showWho(id); return;
@@ -2099,6 +2146,7 @@ document.addEventListener('change', ev => {
   goalsNow(); save(); render();
 });
 document.addEventListener('keydown', ev => {
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('div[role=button][data-act]')) { ev.preventDefault(); ev.target.click(); return; }
   if (ev.key === 'Escape' && !$('#modal').hidden) {
     const sh = $('#modal .sheet');
     if (sh.querySelector('[data-act="close"]')) { closeModal(); if (S) render(); }
