@@ -1672,7 +1672,7 @@ function viewWork(F) {
       <div class="row between"><b>${esc(pr.type)}</b>${pr.tag ? `<span class="tag ${pr.tag}">${esc(E.TAGS[pr.tag].name)}</span>` : ''}</div>
       <div class="sub">${esc(pr.client)} · díj <span class="money">${fmt(pr.pay)}</span>, ebből ${fmt(pr.paid)} előleg</div>
       ${bar(now, '', `<u style="left:${(now * 100).toFixed(1)}%;width:${(add * 100).toFixed(1)}%"></u>`)}
-      <div class="row between small"><span class="num">${Math.round(pr.done)} / ${pr.work} pont</span><span class="${cls}">${esc(txt)}</span></div>
+      <div class="row between small"><span class="num">${Math.round(pr.done)} / ${pr.work} pont · <b>még ${Math.ceil(pr.work - pr.done)}</b>${S.month <= pr.deadline ? ` (${Math.ceil((pr.work - pr.done) / (pr.deadline - S.month + 1))}/hó kell)` : ""}</span><span class="${cls}">${esc(txt)}</span></div>
       ${contribHTML('p:' + pr.id)}<div class="row between" style="margin-top:8px"><div class="row"><span class="team">${teamHTML(team)}</span><span class="small dim">${f.rate ? `+${Math.round(f.rate)} pont/hó · ${esc(f.q)} minőség` : ''}${f.n > 1 ? ` · egyeztetés −${Math.round((1 - f.eff) * 100)}%` : ''}</span></div>
       <button class="btn sm" data-act="pickfor" data-t="p:${pr.id}">Ember +</button></div>
     </article>`;
@@ -1726,7 +1726,7 @@ function productHTML(F) {
     const now = pr.progress / pr.need, add = Math.min(1 - now, f.rate / pr.need);
     h += `<article class="card prod"><div class="row between"><b>${esc(I.name)}</b><span class="tag support">MVP</span></div><div class="sub">${esc(I.who)}</div>
       ${bar(now, 'pr', `<u style="left:${(now * 100).toFixed(1)}%;width:${(add * 100).toFixed(1)}%"></u>`)}
-      <div class="row between small"><span class="num">${Math.round(pr.progress)} / ${pr.need} pont</span><span class="${f.rate ? 'p' : 'b'}">${f.rate ? (f.months <= 1 ? 'Ebben a hónapban élesítünk!' : `Élesítés: kb. ${f.eta}. hónap`) : 'Senki sem fejleszti'}</span></div>
+      <div class="row between small"><span class="num">${Math.round(pr.progress)} / ${pr.need} pont · <b>még ${Math.ceil(pr.need - pr.progress)}</b></span><span class="${f.rate ? 'p' : 'b'}">${f.rate ? (f.months <= 1 ? 'Ebben a hónapban élesítünk!' : `Élesítés: kb. ${f.eta}. hónap`) : 'Senki sem fejleszti'}</span></div>
       ${contribHTML('product')}<div class="row between" style="margin-top:8px"><div class="row"><span class="team">${teamHTML(team)}</span><span class="small dim">${f.rate ? `+${Math.round(f.rate)} pont/hó` : ''}</span></div><button class="btn sm" data-act="pickfor" data-t="product">Ember +</button></div>
       ${pivotHTML()}</article>`;
     return h;
@@ -1908,7 +1908,9 @@ function showIdeas(pv) {
 function showPick(target) {
   ui.nextKey = 'pick:' + target;
   const lbl = whereLabel(target);
-  openModal(`<p class="kicker">Beosztás</p><h2 id="mTitle">Ki dolgozzon itt?</h2><p class="small dim">${esc(lbl)}</p>
+  const need = (() => { if (target.startsWith('p:')) { const pr = E.project(S, +target.slice(2)); if (!pr) return ''; const F = E.forecast(S).proj[pr.id]; return `Még ${Math.ceil(pr.work - pr.done)} pont kell, ${pr.deadline}. hónap végéig. Most +${Math.round(F.rate)} pont/hó jut rá.`; }
+    if (target === 'product' && S.product && S.product.stage === 'mvp') return `Az élesítésig még ${Math.ceil(S.product.need - S.product.progress)} pont kell.`; return ''; })();
+  openModal(`<p class="kicker">Beosztás</p><h2 id="mTitle">Ki dolgozzon itt?</h2><p class="small dim">${esc(lbl)}</p>${need ? `<p class="small"><b>${esc(need)}</b></p>` : ""}
     ${S.people.map(p => { const here = p.assign === target; return `<button class="choice" data-act="pick" data-id="${p.id}" data-t="${target}" ${here ? 'disabled' : ''}><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">Most: ${esc(whereLabel(E.where(S, p)))} · stressz ${Math.round(p.stress)}%</span></span><span class="small g">${here ? 'itt van' : esc(effectOf(p, target))}</span></span></button>`; }).join('')}
     <button class="btn big" data-act="close" style="margin-top:8px">Kész</button>`);
 }
