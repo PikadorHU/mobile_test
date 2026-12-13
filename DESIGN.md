@@ -1,0 +1,398 @@
+# Garázsból cég 2.0 – tervezési dokumentum
+
+Körökre osztott cégépítő játék telefonra. Egy garázsból indulsz, és 36 hónap alatt kell felépítened a lehető legértékesebb szoftvercéget. A játék egyetlen fájl (`manager.html`): telepítés és hálózat nélkül fut, az állás a böngészőben mentődik.
+
+Ez a dokumentum leírja:
+- mi nem működött az első változatban;
+- milyen elvek mentén terveztem újra a játékmenetet;
+- hogyan épülnek fel a rendszerek;
+- hogyan mértem a balanszot.
+
+---
+
+## 1. Kiindulópont: mi volt a baj az 1.0-val
+
+Az eredeti játékot egy fej nélküli robottal mértem: a játék kódja DOM nélkül futott, stratégiánként 400 véletlenmaggal.
+
+| Stratégia | Győzelem | Csőd | Döntés nélküli körök |
+|---|---|---|---|
+| Naiv | 1% | 2% | 57% |
+| Alap | 6% | 2% | 42% |
+| „Spam”: minden héten ingyenes refaktor + pihenés + túlóra | **84%** | – | – |
+
+Diagnózis:
+
+1. **Domináns stratégia.** A refaktor és a pihenés minden héten ingyen elérhető volt, ezért a legjobb játék az volt, ha mindig ugyanazt nyomod. Ahol van egy mindig helyes válasz, ott nincs döntés.
+2. **Nincs tét.** A csőd gyakorlatilag nem fordult elő (2%), így a pénz nem volt valódi korlát.
+3. **Túl hosszú, túl üres.** 156 heti kör, futásonként 110–154 kattintás. A körök 42–57%-ában nem volt mit eldönteni.
+4. **Láthatatlan következmények.** A játékos nem látta előre, mit okoz egy döntése. A kódban volt egy hatástalan sor is (`power = power`).
+5. **Egyetlen, passzív győzelmi feltétel.** „1,1 millió € készpénz 12 hétig”: ez felhalmozásra ösztönöz, nem építkezésre.
+
+## 2. Tervezési pillérek
+
+1. **Minden kör egy valódi döntés.** Havi körök, 36 hónap (3 év). Egy futás 10–20 perc, és nincs „továbbnyomkodós” kör.
+2. **Olvasható kockázat.** Minden fontos szám előre látszik:
+   - a projektek várható elkészülte a határidőhöz képest;
+   - a stressz a hónap végén;
+   - a felmondási esély;
+   - az éles hiba esélye;
+   - a várható egyenleg és a kifutás.
+
+   A meglepetés az eseménykártyákból jön, nem a rejtett szabályokból.
+3. **Két üzleti modell feszültsége.** Az ügyfélmunka biztos, azonnali pénz. A saját termék lassú és bizonytalan, de a havi visszatérő bevétele sokszorosát éri a cégértékben. A legjobb játék a kettő ügyes keverése.
+4. **Emberek, nem erőforrások.** Tulajdonságok, stressz, fejlődés, béremelési igény, felmondás. A csapat beosztása a fő döntés.
+5. **Rövid, újrajátszható futások.**
+   - Változatos események és ajánlatok.
+   - Feloldható alapítók.
+   - Kitüntetések.
+   - Napi kihívás (mindenkinek ugyanaz a véletlenmag).
+   - Pontszám: a cégértékből a te részed.
+
+## 3. A játékhurok
+
+**Havi hurok (perc):**
+1. Beosztod az embereket (ügyfélprojekt, saját termék, értékesítés, karbantartás, szabadság, befektetői tárgyalás).
+2. Elfogadsz vagy elengedsz ajánlatokat; felveszel, elbocsátasz; költözöl; állítod a marketinget.
+3. Lezárod a hónapot.
+4. Havi jelentés: bevételek és kiadások soronként, leszállított munkák, szintlépések, teljesített célok.
+5. Néha egy döntéskártya: a választások hatása előre látszik, a kockázatosaknál az esély is.
+
+**Középtávú hurok (negyedév):**
+- 16 mérföldkő jutalmakkal. A következő mindig a képernyő tetején áll, így a cél egyben útmutató is.
+- 5 lépcsős irodalétra.
+- A hírnév nagyobb munkákat nyit meg.
+- Az első leszállított projekt oldja fel a saját terméket.
+
+**Hosszú hurok (futás):**
+- 36 hónap után a pontszám = cégérték × részesedés.
+- Közben jöhet felvásárlási ajánlat (exit).
+- A rang, a kitüntetések és a legjobb eredmény megmarad.
+- Új alapítók nyílnak meg.
+
+## 4. Rendszerek
+
+### 4.1 Munka és csapat
+
+- **Munkapont/hó** = tudás (1–5★) × 4 × tulajdonság × stresszszorzó × adósságszorzó × (hajtásban 1,3).
+  - Stresszszorzó: 60% fölött 0,85, 80% fölött 0,65.
+  - Adósságszorzó: 1 − adósság/200, legalább 0,5.
+- **Brooks-törvény:** projekten fejenként −8% hatékonyság, terméken −5%, legfeljebb −40%. Nem éri meg mindenkit egy feladatra tenni.
+- **Bér** = (600 + 500 × tudás) €/hó × tulajdonság. A felvételi díj fél havi bér, a végkielégítés egy havi bér, és elbocsátáskor a többiek stressze +5.
+- **Fejlődés:** dolgozva 10 tapasztalat/hó, ami mentor mellett másfélszeres, juniornál kétszeres. A szintlépéshez 20 + 20 × tudás kell. Szintlépés után béremelést kérnek: ez esemény.
+
+| Tulajdonság | Hatás |
+|---|---|
+| Precíz | 10%-kal lassabb, adósság ×0,4 |
+| Gyors kezű | +25% tempó, adósság ×2 |
+| Zseni | +40% tempó, stressz ×1,5, bér ×1,3 |
+| Csapatjátékos | a társak stressze −3/hó |
+| Mentor | a társak másfélszer gyorsabban fejlődnek |
+| Értékesítő | értékesítés ×2,2, kód ×0,8 |
+| Lelkes junior | kétszeres tanulás, bér ×0,8 |
+| Rendíthetetlen | feleannyi stressz |
+
+**Stressz havonta:**
+
+| Tevékenység | Változás |
+|---|---|
+| Szabadság | −40 |
+| Nincs feladata | −12 |
+| Projekt vagy termék | +7 |
+| Értékesítés | +5 |
+| Karbantartás | +3 |
+| Befektetői tárgyalás | +8 |
+
+Módosítók:
+- Hajtás +10.
+- Csúszó projekt +4.
+- Az iroda nyugalma −0…−3.
+- Hibrid munka −1.
+- Mínuszos kassza +8.
+
+Következmények:
+- 70% fölött 8%, 85% fölött 30% havi felmondási esély. Hűséges embernél ez a fele.
+- Az alapító 100%-nál kiég, és egy hónapig kényszerpihenőn van.
+- A „kötelező szabadság” kapcsolóval a 70% fölöttiek automatikusan pihennek. Ez kényelmi funkció a nagy csapathoz, nem csalás: a kieső munka valódi ár.
+
+### 4.2 Technikai adósság
+
+- Minden fejlesztési munkapont 0,12 adósságot termel. Ezt a tulajdonság és a hajtás (×1,6) szorozza.
+- A karbantartás csökkenti; előbb az üzemeltetési szerződések igényét szolgálja ki.
+- **Éles hiba esélye** = (adósság/100)² × 0,8, havonta.
+  - 30-as adósságnál 7%, 50-nél 20%, 70-nél 39%.
+  - Ára: javítási költség, −3 hírnév, élő terméknél −5% felhasználó.
+- Az adósság a termék lemorzsolódását is növeli: +adósság/800 havonta. 40-es adósság +5% lemorzsolódást jelent.
+- Az adósság lassít is (adósságszorzó), tehát önmagát gerjeszti.
+
+### 4.3 Ügyfélmunka
+
+| Szint | Munkák | Munkapont | Határidő | Díj/pont |
+|---|---|---|---|---|
+| Kis munka | Bemutatkozó oldal, céges weboldal | 6–20 | 2 hó | 300 € |
+| 1★ | Webshop, foglalási rendszer | 26–40 | 3 hó | 320 € |
+| 2★ | Mobilapp, ügyfélportál | 48–70 | 4 hó | 340 € |
+| 3★ | Banki integráció, logisztikai rendszer | 85–120 | 5 hó | 390 € |
+| 4★ | Vállalatirányítási rendszer | 150–190 | 6 hó | 430 € |
+
+Ajánlatok:
+- **Havi ajánlatszám** ≈ 0,8 + hírnév/40 + értékesítés/5 + marketing.
+- **Elérhető szint** = hírnévcsillagok, +1, ha az értékesítés legalább 4.
+- Egy ajánlat két hónapig él, a tábla legfeljebb 6 ajánlatot mutat.
+
+Projektek:
+- **Előleg:** a díj 30%-a azonnal. A többi leszállításkor jár.
+- **Csúszás:** havonta −2 hírnév és 15% kötbér a hátralévő díjból. Három késett hónap után az ügyfél felbontja a szerződést (−8 hírnév).
+- **Minőség:** az átlagos tudás emeli; az adósság, a hajtás és a késés rontja. Ez dönti el a hírnévjutalmat és az üzemeltetési ajánlat esélyét.
+
+Címkék (az ajánlatok felén):
+
+| Címke | Hatás |
+|---|---|
+| Sürgős | −1 hó határidő, +50% díj |
+| Kockázatos | +40% díj, 30% eséllyel nem fizetik ki a végszámlát |
+| Visszatérő | jó munkáért nagyobb megbízással jönnek vissza |
+| Referencia | dupla hírnév, −15% díj |
+| Igényes | +20% díj, a minőség dupla súllyal számít |
+| Rugalmas | +1 hó határidő, −5% díj |
+
+**Üzemeltetési szerződés:**
+- Jó minőségű leszállítás után az ügyfél havidíjas üzemeltetést ajánlhat. A díj a projekt méretével nő, a szerződés 12 hónapos.
+- Havi karbantartási munkapontot igényel. Ha nem jut rá ember, az ügyfél felmondhat.
+- Lejáratkor 60% eséllyel meghosszabbítják, 10%-kal drágábban, ha végig ki volt szolgálva.
+
+Az ügynökségi modell így is felépíthet visszatérő bevételt.
+
+### 4.4 Saját termék
+
+Az első leszállított projekt után indítható, 3 000 €-ért. Három ötlet közül választhatsz egyet.
+
+| Ötlet | MVP | Ár/fő/hó | Piac | Hirdetési költség/fő | Lemorzsolódás | Szájhagyomány |
+|---|---|---|---|---|---|---|
+| Időpontfoglaló | 45 | 19 € | 1 200 | 160 € | 3,0% | 0,8 |
+| Számlázó | 65 | 15 € | 3 000 | 120 € | 2,5% | 0,9 |
+| Projektkezelő | 90 | 39 € | 1 500 | 380 € | 2,2% | 1,0 |
+| Menzaapp | 70 | 4 € | 30 000 | 14 € | 8,0% | 1,6 |
+| Edzésnapló | 55 | 6 € | 18 000 | 24 € | 6,5% | 1,3 |
+| AI ügyfélszolgálat | 120 | 149 € | 450 | 1 300 € | 3,0% | 0,7 |
+
+**Élesítés:**
+- A kezdő minőség a fejlesztők átlagos tudásától és az adósságtól függ.
+- A **piaci illeszkedés** rejtett, és csak élesítéskor derül ki: 0,3–1,6 (gyenge, közepes, erős, kiváló). Ez a játék fő „pókerlapja”.
+  - A béta-teszt esemény javít rajta, a jó minőség is.
+  - Rossz illeszkedésnél **pivot** jön szóba: 2 000 €, új ötlet, a kód 35%-a megmarad.
+
+**Növekedés havonta:**
+- *fizetett* = marketingkeret / hirdetési költség × hatékonyság × illeszkedés × minőség;
+- *organikus* = piac × 0,003 × szájhagyomány × illeszkedés × minőség × hírnév;
+- *szájhagyomány* = felhasználók × 0,025 × szájhagyomány × illeszkedés × minőség;
+- az új felhasználókat a telítettség (1 − felhasználók/piac) csökkenti;
+- *lemorzsolódás* = alap × (1,4 − minőség/100) × (1,3 − 0,3 × illeszkedés) + adósság/800.
+
+**Bevétel:** MRR × 0,9 (fizetési díjak után).
+
+**Minőségkopás:** havonta 1,5 + MRR/4000. A fejlesztés hozama a minőséggel csökken, így nagyjából 8 000–10 000 € MRR-enként kell egy 3★-os fejlesztő a szinten tartáshoz. Ez megakadályozza, hogy egy termék magától nőjön a végtelenségig. A skálázás csapatot igényel.
+
+**Terjeszkedés:**
+- Feltétel: Iroda, 8 000 € MRR, 50 000 €.
+- Háromszoros piac, de −10 minőség.
+
+### 4.5 Marketing
+
+| Szint | Költség/hó | Hírnév/hó | Plusz ajánlat/hó | Hirdetési hatékonyság |
+|---|---|---|---|---|
+| Nincs | 0 | 0 | 0 | – |
+| Kicsi | 1 000 € | +0,6 | +0,2 | 100% |
+| Közepes | 3 000 € | +1,2 | +0,4 | 90% |
+| Nagy | 8 000 € | +2,0 | +0,7 | 75% |
+| Óriási | 20 000 € | +3,0 | +1,0 | 60% |
+
+- A hírnév magas szinten egyre lassabban nő.
+- A csökkenő hatékonyság miatt a maximális költés nem automatikusan jó döntés.
+
+### 4.6 Iroda
+
+| Iroda | Hely | Bérleti díj | Költözés | Nyugalom | Feltétel |
+|---|---|---|---|---|---|
+| Garázs | 2 | 300 € | – | 0 | – |
+| Coworking | 4 | 1 200 € | 2 000 € | −1 stressz | – |
+| Kis iroda | 7 | 2 800 € | 6 000 € | −1 | 25 hírnév vagy 2 000 € MRR |
+| Iroda | 11 | 5 500 € | 15 000 € | −2 | 45 hírnév vagy 8 000 € MRR |
+| Székház | 16 | 11 000 € | 40 000 € | −3 | 65 hírnév vagy 25 000 € MRR |
+
+- A feltétel kétféle úton teljesíthető: az ügynökség hírnévvel, a termékcég bevétellel lép feljebb.
+- Költözéskor mindenki stressze −15, a hírnév +2.
+- Nagy irodában jobb jelöltek jönnek.
+
+### 4.7 Pénzügyek
+
+- **Csőd:** ha két egymást követő hónap végén mínuszban vagy. Az első mínuszos hónap figyelmeztetés, és jöhet egy uzsorás gyorskölcsön-ajánlat (15 000 €, 4 × 4 500 €).
+- **Bankhitel:**
+  - Kisvállalkozói hitel: 20 000 €, 12 × 1 850 €, legalább 10 hírnév kell.
+  - Fejlesztési hitel: 80 000 €, 12 × 7 400 €, legalább 40 hírnév kell.
+- **Angyalbefektető** (esemény): 40 000 € 15%-ért. Alkudozással 50% eséllyel 10%-ért.
+- **Seed kör:** élő termék és legalább 2 500 € MRR kell hozzá.
+  - Pre-money érték = cégérték × 1,3, legalább 400 000 €.
+  - 30%-nyi pénzt fektetnek be, ami nagyjából 23% részesedés.
+- **A sorozat:** 15 000 € MRR és Iroda kell hozzá.
+  - Pre-money érték = cégérték × 1,6, legalább 3 millió €.
+  - Nagyjából 26% részesedés.
+- **A tárgyalás** egy hónapra leköti az alapítót.
+  - Esély: alap + hírnév + növekedés + tulajdonság, mínusz a stressz. Előre látszik.
+  - Kudarc után két hónapot várni kell az újabb próbálkozással.
+  - A sikeres tárgyalás után jön az ajánlat, amit alá lehet írni, meg lehet alkudni, vagy el lehet utasítani.
+- **Felvásárlási ajánlat:** a 12. hónaptól, legalább 600 000 € cégértéknél, a cégérték 1,3–1,8-szorosáért. Ha elfogadod, a futás azonnal véget ér.
+
+### 4.8 Cégérték és pontszám
+
+Cégérték = készpénz + termék + ügyfélkör + csapat − hátralévő hitel, ahol:
+- **Termék** = MRR × 12 × szorzó, a szorzó = (2 + minőség/30) × (1,5 − 10 × lemorzsolódás), 0,5 és 1,3 közé szorítva. MVP-ként a készültség × 15 000 €.
+- **Ügyfélkör** = az utolsó 6 hónap projektbevétele × 1,5 + hírnév × 1 000 € + üzemeltetési díjak × 24.
+- **Csapat** = alkalmazottanként tudás × 3 000 €.
+
+**Pontszám** = cégérték × a te részesedésed. Exitnél a vételár × részesedés, csődnél 0.
+
+**Rangok:**
+| Pontszám | Rang |
+|---|---|
+| – | Hobbiprojekt |
+| 25 000 € | Kisvállalkozó |
+| 100 000 € | Helyi sikersztori |
+| 300 000 € | Feltörekvő cégvezető |
+| 1 millió € | Milliomos alapító |
+| 3 millió € | Tech-sztár |
+| 10 millió € | Unikornis-vadász |
+
+**Alapítók:**
+- **A kódoló:** 3★, 8 000 €.
+- **Az üzletember:** 2★, háromszoros értékesítő, jobb befektetői esély. Egy befejezett futás után nyílik meg.
+- **A visszatérő:** 30 000 € és jó hírnév, de csak 90% részesedés. 500 000 € pontszám után nyílik meg.
+
+**Kitüntetések (9):**
+- Túlélő
+- Milliomos
+- Unikornis-vadász
+- Bootstrap: 500 000 € befektető nélkül
+- Exit
+- Családias légkör: 6 felvétel, felmondás nélkül
+- Tiszta kód
+- SaaS-király: 50 000 € MRR
+- Főnixmadár: visszakapaszkodás a mínuszból
+
+### 4.9 Események
+
+- 29 helyzethez kötött kártya, a 2. hónaptól havonta 65% eséllyel. Átlagosan 20–25 döntés futásonként.
+- Minden kártyának van feltétele (például csak élő termék mellett), várakozási ideje, és egy részük futásonként csak egyszer jön.
+- **Minden választás hatása előre látszik** színes címkéken: zöld a jó, piros a rossz. A kockázatos választásoknál mindkét kimenet és az esélye is.
+- Van késleltetett hatás is: például a pályázat eredménye három hónap múlva derül ki.
+- Példák:
+  - Elcsábítanák a legjobb emberedet: béremelés, részesedés vagy elengedés.
+  - Bővülne a projekt menet közben.
+  - Éjféli leállás.
+  - Versenytárs jelenik meg.
+  - Tech-blog interjú: induló felhasználók.
+  - Béta-tesztelők: jobb illeszkedési esély.
+  - Adóellenőrzés.
+  - Felvásárlási ajánlat.
+
+## 5. Balansz
+
+A motor DOM nélküli, és a teljes állapot sima JSON, véletlenmagos véletlenszámokkal. Így robotok több ezer futást játszhatnak le másodpercek alatt. Eszköz: `tools/balance-sim.mjs`.
+
+```
+node tools/balance-sim.mjs manager.html 300            # minden stratégia, 300 futás
+GOALS=1 EV=1 node tools/balance-sim.mjs manager.html 300 product
+```
+
+A robotstratégiák:
+- **passzív:** csak kis munkákat vállal;
+- **ügynökség:** csak ügyfélmunka, stabil szerepkörökkel;
+- **termék:** vegyes, a csapat kb. fele a terméken;
+- **befektetői:** termék + befektetői körök + terjeszkedés;
+- **vakmerő:** mindent elvállal, mindenkit felvesz, folyamatosan hajt.
+
+**Eredmények (300 futás stratégiánként, a végleges változaton):**
+
+| Stratégia | Csőd | Exit | Pontszám p10 / p50 / p90 | Csúcs-MRR | Csapat | Részesedés |
+|---|---|---|---|---|---|---|
+| Passzív | 1% | 0% | 37e / 62e / 106e € | – | 1,8 | 100% |
+| Ügynökség | 0% | 18% | 442e / 843e / 1,34M € | – | 10,7 | 99% |
+| Termék (vegyes) | 4% | 25% | 665e / 1,41M / 2,44M € | 27e € | 8,3 | 89% |
+| Befektetői | 5% | 25% | 645e / 1,68M / 2,65M € | 47e € | 13,0 | 58% |
+| Vakmerő | 100% (átl. 12. hó) | – | 0 | – | – | – |
+
+Mit mutatnak a számok:
+- **Nincs domináns stratégia.** Az ügynökség biztonságos, de alacsonyabb a plafonja. A termék magasabb várható értéket ad nagyobb szórással. A befektetői út a legmagasabb mediánt hozza, de a részesedés közel felét elviszi.
+- **A tét valódi.** A meggondolatlan terjeszkedés biztos csőd, a passzivitás pedig túlélés, de jelentéktelen eredmény. A döntések hatása két nagyságrend.
+- **Belső optimum.** A termékre tett csapatarányt 0 és 1 között végigpásztázva a legjobb a 0,5 körüli keverék. Afölött a csőd aránya meredeken nő: 0,8-nál 22%, 1,0-nál 26%.
+- **Tempó** (vegyes stratégia, a célok átlagos hónapja):
+
+  | Cél | Hónap |
+  |---|---|
+  | Első megbízás | 1. |
+  | Első leszállítás | 2. |
+  | Termék indul | 3. |
+  | Élesítés | 7. |
+  | 3 000 € MRR | 10. |
+  | Kis iroda | 21. |
+  | 1 millió € cégérték, 20 000 € MRR | 26. |
+
+  A robotok óvatosak, egy figyelmes játékos gyorsabb.
+- A legutolsó célt (10 millió € cégérték) egyik robot sem érte el. Ez szándékosan a mesteri játék jutalma.
+
+## 6. Felület és játékérzet
+
+- **Telefonra tervezve:**
+  - egykezes használat, fix „Hónap lezárása” gomb a hüvelykujj alatt;
+  - három fül: Munka, Csapat, Cég;
+  - minden érintési felület legalább 44 px;
+  - a biztonsági sávokra (notch, gesztussáv) figyel.
+- **Irodajelenet a fejlécben:**
+  - Eljárással rajzolt SVG, ami az irodával együtt változik: garázs → coworking → kis iroda → iroda → székház városképpel.
+  - Minden ember látszik a gépénél. A monitor színe mutatja a feladatát: zöld az ügyfélmunka, türkiz a termék, sárga a karbantartás, kék az értékesítés.
+  - A pihenők a kanapén ülnek.
+- **Állapotsor:** pénz és havi változás vagy kifutás, hírnév csillagokban, adósság és hibaesély, cégérték és részesedés. A változó értékek felvillannak.
+- **Előrejelzés mindenhol:**
+  - projektsáv a várható havi haladással;
+  - „Kész: 25. hónap végére (határidő: 25.)”;
+  - stressz „53→52%”;
+  - a beosztásválasztó minden lehetőségnél kiírja a hatást („+11 pont/hó”, „adósság −18/hó”, „+0,6 ajánlat/hó”, „stressz −40”);
+  - az ajánlatokon jelzés, hogy belefér-e a szabad kapacitásba;
+  - az alsó sávban a várható egyenleg és a legfontosabb figyelmeztetés.
+- **Havi jelentés:**
+  - felpörgő eredményszám;
+  - könyvelés soronként;
+  - események fontossági sorrendben: célok, sikerek, szintlépések, bajok.
+- **Visszajelzés:**
+  - rövid WebAudio-hangok és rezgés (kikapcsolható);
+  - felugró értesítések;
+  - a célok azonnal teljesülnek, nem csak a hónap végén.
+- **Bevezetés:**
+  - rövid nyitókártya;
+  - a következő cél mindig fent;
+  - helyzethez kötött, egyszer megjelenő tippek (első ajánlat, csúszás, stressz, adósság, termék, gyenge illeszkedés).
+- **Mentés és újrajátszás:**
+  - automatikus mentés minden lépés után, „Folytatás” a kezdőképernyőn;
+  - legjobb eredmény, kitüntetések, feloldott alapítók;
+  - napi kihívás dátum alapú véletlenmaggal.
+- **Hozzáférhetőség:**
+  - látható fókusz, és újrarajzolás után a fókusz visszakerül;
+  - a csökkentett mozgás beállítás tiszteletben tartása;
+  - ARIA-címkék;
+  - 16 px-es űrlapmezők (iOS-en nem nagyít rá).
+- **Offline:** rendszerbetűk, nincs külső függőség.
+
+## 7. Továbbfejlesztési irányok
+
+- Nehézségi szintek: kezdőtőke, eseménygyakoriság, piaci illeszkedés szórása.
+- Második termék vagy termékportfólió a késői játékra.
+- Versenytárs cég mint ellenfél: ügyfeleket és embereket csábít el.
+- Szezonalitás és makrogazdasági ciklusok (befektetői tél, boom).
+- Megosztható eredménykártya a futás végén.
+
+## 8. Fájlok
+
+| Fájl | Tartalom |
+|---|---|
+| `manager.html` | A teljes játék: motor (`<script id="engine">`) és felület egy fájlban |
+| `tools/balance-sim.mjs` | Balansz-szimulátor: robotstratégiák, statisztika |
+| `DESIGN.md` | Ez a dokumentum |

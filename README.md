@@ -1,1 +1,26 @@
 # mobile_test
+
+Kis böngészős játékok telefonra, egyetlen HTML-fájlként, külső függőség nélkül.
+
+## Garázsból cég (`manager.html`)
+
+Körökre osztott cégépítő játék. Egy garázsból indulsz, és 36 hónap alatt kell felépítened a lehető legértékesebb szoftvercéget. Havonta beosztod a csapatot ügyfélprojektekre, saját termékre, értékesítésre, karbantartásra vagy szabadságra. Közben figyeled a pénzt, a stresszt és a technikai adósságot. A pontszámod a cégértékből a te részed.
+
+- **Indítás:** nyisd meg a `manager.html` fájlt egy böngészőben (telefonon is). Nem kell hozzá szerver vagy internet.
+- **Mentés:** automatikus, a böngésző helyi tárolójába. A kezdőképernyőn „Folytatás”.
+- **Tervezési dokumentum:** [DESIGN.md](DESIGN.md). Benne van, mi volt a baj az előző változattal, a tervezési elvek, a rendszerek képletei és a balanszmérések.
+
+### Balansz-szimulátor
+
+A játék motorja DOM nélkül is fut, így robotok több száz futást lejátszhatnak:
+
+```
+node tools/balance-sim.mjs manager.html 300                 # minden stratégia
+node tools/balance-sim.mjs manager.html 300 agency product  # csak ezek
+GOALS=1 EV=1 node tools/balance-sim.mjs manager.html 100    # célok időzítése, események
+```
+
+## Egyéb fájlok
+
+- `game.html`: ASCII amőba
+- `index.html`: tesztoldal

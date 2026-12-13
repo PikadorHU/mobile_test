@@ -1,0 +1,227 @@
+// Balansz-szimulátor a Garázsból cég játékhoz.
+// Botok játszanak sok seeddel a manager.html motorjával, és statisztikát adnak
+// (csődarány, pontszám-eloszlás, MRR, csapatméret, célok időzítése, események).
+//
+// Használat:  node tools/balance-sim.mjs [manager.html] [futások száma] [stratégia...]
+//   pl.       node tools/balance-sim.mjs manager.html 300 agency product
+//   GOALS=1   a célok átlagos elérési hónapja
+//   EV=1      események gyakorisága
+import fs from 'fs';
+import vm from 'vm';
+
+export function loadEngine(file) {
+  let code = fs.readFileSync(file, 'utf8');
+  if (file.endsWith('.html')) {
+    const m = code.match(/<script id="engine">([\s\S]*?)<\/script>/);
+    if (!m) throw new Error('Nem található <script id="engine"> blokk');
+    code = m[1];
+  }
+  const ctx = { console };
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx);
+  return ctx.TycoonEngine;
+}
+
+export const STRATS = {
+  passive:  { kind: 'passive' },
+  agency:   { kind: 'smart', product: false, fund: false, slack: 1.1, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0, loans: true },
+  product:  { kind: 'smart', product: true, fund: false, slack: 1.0, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0.5, mkt: true, loans: true },
+  vc:       { kind: 'smart', product: true, fund: true, slack: 1.0, cashMonths: 3, restAt: 70, maintAt: 30, prodShare: 0.6, mkt: true, loans: true, exitMin: 4e6, expand: true },
+  reckless: { kind: 'reckless' }
+};
+
+function evalFx(E, S, fx, ctx, cfg) {
+  if (!fx) return 0;
+  let v = 0;
+  const n = S.people.length, V = E.valuation(S);
+  const live = E.live(S), mrr = live ? S.product.mrr : 0;
+  if (fx.cash) v += fx.cash * (S.cash + fx.cash < 0 ? 3 : 1);
+  if (fx.rep) v += fx.rep * 1500;
+  if (fx.debt) v -= fx.debt * 400;
+  if (fx.dilute) v -= fx.dilute * Math.max(V.total, 150000) * 1.2;
+  if (fx.stressAll) v -= fx.stressAll * 150 * n;
+  if (fx.stressTeam) v -= fx.stressTeam * 150 * (n - 1);
+  if (fx.stressFounder) v -= fx.stressFounder * 250;
+  if (fx.stressP) v -= fx.stressP * 150;
+  if (fx.salaryP) v -= fx.salaryP * 12;
+  if (fx.loyalP) v += 2500;
+  if (fx.quitP) { const p = E.person(S, ctx.pid); v -= p ? p.skill * 7000 : 0; }
+  if (fx.sickP) v -= 2500;
+  if (fx.xpP) v += 1500;
+  if (fx.work) v -= fx.work * 260;
+  if (fx.pay) v += fx.pay;
+  if (fx.payCut) v -= fx.payCut;
+  if (fx.deadline) v += 2500;
+  if (fx.progressP) v += fx.progressP * 330;
+  if (fx.users && live) v += fx.users * mrr * 40;
+  if (fx.quality && live) v += fx.quality * Math.max(200, mrr * 0.8);
+  if (fx.progress) v += fx.progress * 300;
+  if (fx.priceMult && live) v += (fx.priceMult - 1) * mrr * 40;
+  if (fx.hire) v += 2500;
+  if (fx.offer) v += 8000;
+  if (fx.founderRest) v += (E.founder(S).stress - 55) * 250;
+  if (fx.slow) v -= 3000;
+  if (fx.goodCands) v += 1500;
+  if (fx.loan) v += S.cash < 0 ? 40000 : -4000;
+  if (fx.fundBlock) v -= 3000;
+  if (fx.flag === 'hype') v += 5000;
+  if (fx.flag === 'remote') v += 4000;
+  if (fx.exit) { const left = (E.MONTHS - S.month) / 12; v += fx.exit * S.equity - V.share * (1 + left * 0.9) - (cfg.exitMin ? 0 : 0); if (cfg.exitMin && fx.exit * S.equity >= cfg.exitMin) v += 1e7; }
+  if (fx.later) { const L = fx.later; v += 0.85 * (L.risk ? L.risk.p * evalFx(E, S, L.risk.win, ctx, cfg) + (1 - L.risk.p) * evalFx(E, S, L.risk.lose, ctx, cfg) : evalFx(E, S, L.fx, ctx, cfg)); }
+  return v;
+}
+function botEvent(E, S, cfg) {
+  if (!S.event) return;
+  const ev = E.EVENTS.find(e => e.id === S.event.id);
+  const chs = ev.choices(S, S.event.ctx);
+  if (cfg.kind !== 'smart') { E.choose(S, 0); return; }
+  let best = 0, bv = -Infinity;
+  chs.forEach((c, i) => {
+    const v = c.risk ? c.risk.p * evalFx(E, S, c.risk.win, S.event.ctx, cfg) + (1 - c.risk.p) * evalFx(E, S, c.risk.lose, S.event.ctx, cfg) : evalFx(E, S, c.fx, S.event.ctx, cfg);
+    if (v > bv) { bv = v; best = i; }
+  });
+  E.choose(S, best);
+}
+const power = (E, p) => p.skill * 4 * E.TRAITS[p.trait].work;
+function committed(S) { return S.projects.reduce((a, pr) => a + (pr.work - pr.done) / Math.max(1, pr.deadline - S.month + 1), 0); }
+
+function smartTurn(E, S, cfg, T) {
+  botEvent(E, S, cfg);
+  if (S.over) return;
+  if (!S.autoRest) { E.setAutoRest(S, true); T.dec++; }
+  const F = E.founder(S);
+  const ideaScore = I => (I.market * I.price) / I.need / (1 + I.churn * 10);
+  // saját termék
+  if (cfg.product && !S.product && E.canStartProduct(S).ok && S.cash > 9000) {
+    const best = E.productIdeas(S).slice().sort((a, b) => ideaScore(b) - ideaScore(a))[0];
+    E.startProduct(S, best.key); T.dec++;
+  }
+  // pivot, ha nincs piaci illeszkedés
+  if (cfg.product && E.live(S) && S.product.fit < 0.7 && S.month - S.product.launched >= 2 && S.month <= 24 && E.canPivot(S).ok && S.cash > 8000) {
+    const best = E.pivotIdeas(S).slice().sort((a, b) => ideaScore(b) - ideaScore(a))[0];
+    E.pivot(S, best.key); T.dec++; T.pivots = (T.pivots || 0) + 1;
+  }
+  // szerepek (stabil sorrend: a régebbiek maradnak a helyükön)
+  const ppl = S.people.slice().sort((a, b) => a.id - b.id);
+  const nonF = ppl.filter(p => !p.founder);
+  const supNeed = S.retainers.reduce((a, r) => a + r.need, 0);
+  const nMaint = S.people.length >= 3 ? (S.debt > 55 ? 2 : S.debt > cfg.maintAt ? 1 : 0) + Math.ceil(supNeed / 11) : 0;
+  const prodN = S.product ? Math.max(1, Math.round(S.people.length * cfg.prodShare)) : 0;
+  const role = new Map();
+  if (cfg.fund && E.canFund(S) && F.assign !== 'rest') role.set(F, 'fund');
+  else if (F.trait === 'uzleti' && S.people.length >= 3) role.set(F, 'sales');
+  else if (S.offers.length < 2 && S.people.length >= 3 && !(S.product && S.people.length < 4)) role.set(F, 'sales');
+  const maintC = nonF.filter(p => !role.has(p)).sort((a, b) => (b.trait === 'precis') - (a.trait === 'precis') || (b.assign === 'maint') - (a.assign === 'maint') || a.skill - b.skill);
+  for (let k = 0; k < nMaint && maintC[k]; k++) role.set(maintC[k], 'maint');
+  const prodC = ppl.filter(p => !role.has(p)).sort((a, b) => (b.assign === 'product') - (a.assign === 'product') || b.skill - a.skill);
+  for (let k = 0; k < prodN && prodC[k]; k++) role.set(prodC[k], 'product');
+  const before = S.people.map(p => p.assign).join();
+  for (const p of ppl) {
+    const r = role.get(p);
+    if (r) { if (p.assign !== r) E.assign(S, p.id, r); continue; }
+    if (p.assign === 'maint' || p.assign === 'product' || p.assign === 'sales' || p.assign === 'fund' || p.assign === 'rest' || E.where(S, p) === 'bench') p.assign = 'bench';
+  }
+  // ajánlatok: kapacitás = az ügyfélmunkára szánt emberek ereje
+  const clientCap = () => S.people.filter(p => !role.has(p)).reduce((a, p) => a + power(E, p), 0) * 0.85 * (1 - S.debt / 250);
+  for (const o of S.offers.slice().sort((a, b) => b.tier - a.tier || b.pay / b.work - a.pay / a.work)) {
+    if (o.kind === 'support') { if (S.people.length >= 3) { E.accept(S, o.id); T.dec++; } continue; }
+    if (o.tag === 'risky' && S.cash < 15000) continue;
+    if (committed(S) + o.work / o.months <= clientCap() * cfg.slack) { E.accept(S, o.id); T.dec++; }
+  }
+  // felvétel
+  const load = committed(S) / Math.max(1, clientCap());
+  const wantMore = load > 0.7 || S.offers.length >= 2 || (S.product && S.people.length < 3) || (E.live(S) && S.cash > E.burn(S) * 8);
+  for (let k = 0; k < 2 && wantMore && S.people.length < E.cap(S); k++) {
+    const c = S.candidates.slice().filter(c => c.trait !== 'sales').sort((a, b) => power(E, b) / b.salary - power(E, a) / a.salary)[0];
+    if (!c || S.cash < E.hireFee(c) + (E.burn(S) + c.salary) * cfg.cashMonths) break;
+    E.hire(S, c.id); T.dec++;
+  }
+  // terjeszkedés
+  if (cfg.expand && E.canExpand(S).ok && S.cash > E.EXPAND.cost + E.burn(S) * 6) { E.expand(S); T.dec++; }
+  // iroda
+  if (S.people.length >= E.cap(S) && E.officeReq(S).ok && S.cash > E.OFFICES[S.office + 1].move + (E.burn(S) + E.OFFICES[S.office + 1].rent) * 5) { E.moveOffice(S); T.dec++; }
+  for (const p of S.people) if (p.assign === 'bench') E.autoAssign(S, p);
+  if (S.people.map(p => p.assign).join() !== before) T.dec++;
+  // marketing
+  if (cfg.mkt && E.live(S)) {
+    let lvl = 0;
+    for (let l = 1; l < E.MARKETING.length; l++) if (S.cash - E.burn(S) * 3 > E.MARKETING[l] * 6) lvl = l;
+    if (lvl !== S.marketing) { E.setMarketing(S, lvl); T.dec++; }
+  } else if (!cfg.mkt && S.cash > 60000 && S.rep < 70) { if (S.marketing !== 1) E.setMarketing(S, 1); }
+  else if (S.marketing && S.cash < E.burn(S) * 3) E.setMarketing(S, 0);
+  // hajtás, ha csúszna valami
+  const fc = E.forecast(S);
+  const risky = Object.values(fc.proj).some(x => x.status === 'risk' || x.status === 'late');
+  const avgStress = S.people.reduce((a, p) => a + p.stress, 0) / S.people.length;
+  if (risky && avgStress < 40) { E.setCrunch(S, true); T.dec++; }
+  // hitel
+  if (cfg.loans && !S.loan && fc.cashEnd < E.burn(S) * 0.5) {
+    const L = E.loanOptions(S).filter(l => l.ok).pop();
+    if (L) { E.takeLoan(S, L.key); T.dec++; T.loans++; }
+  }
+}
+function passiveTurn(E, S, cfg, T) {
+  botEvent(E, S, cfg);
+  if (S.over) return;
+  if (S.projects.length < 2 && S.offers.length) { E.accept(S, S.offers[0].id); T.dec++; }
+}
+function recklessTurn(E, S, cfg, T) {
+  botEvent(E, S, cfg);
+  if (S.over) return;
+  for (const o of [...S.offers]) { E.accept(S, o.id); T.dec++; }
+  while (S.people.length < E.cap(S) && S.candidates.length && S.cash > E.hireFee(S.candidates[0])) { E.hire(S, S.candidates[0].id); T.dec++; }
+  if (E.officeReq(S).ok) E.moveOffice(S);
+  for (const p of S.people) if (p.assign === 'bench' || p.assign === 'rest') E.autoAssign(S, p);
+  E.setCrunch(S, true);
+}
+
+export function runGame(E, strat, seed, opts = {}) {
+  const cfg = STRATS[strat];
+  const S = E.newGame({ seed, founder: opts.founder });
+  const T = { dec: 0, turns: 0, idle: 0, loans: 0, events: {} };
+  while (!S.over) {
+    const d0 = T.dec;
+    if (S.event) T.events[S.event.id] = (T.events[S.event.id] || 0) + 1;
+    if (cfg.kind === 'smart') smartTurn(E, S, cfg, T);
+    else if (cfg.kind === 'passive') passiveTurn(E, S, cfg, T);
+    else recklessTurn(E, S, cfg, T);
+    if (S.over) break;
+    if (opts.stopAt && S.month >= opts.stopAt) break;
+    if (T.dec === d0) T.idle++;
+    T.turns++;
+    E.endMonth(S);
+    if (opts.trace) opts.trace(S);
+  }
+  return { S, T };
+}
+
+function pct(a, p) { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }
+function fmtK(n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n)); }
+
+export function report(E, strat, N, opts = {}) {
+  const res = [];
+  const evc = {};
+  const goalAt = {};
+  for (let i = 0; i < N; i++) {
+    const { S, T } = runGame(E, strat, 7000 + i * 13, opts);
+    for (const k in T.events) evc[k] = (evc[k] || 0) + T.events[k];
+    for (const g in S.goals) { goalAt[g] = goalAt[g] || []; goalAt[g].push(S.goals[g]); }
+    res.push({ over: S.over.reason, score: S.over.score, month: S.over.month, mrr: S.stats.peakMrr, team: S.people.length, quit: S.stats.quit, inc: S.stats.incidents, deliv: S.stats.delivered, late: S.stats.cancelled, eq: S.equity, idle: T.idle / Math.max(1, T.turns), product: !!S.product, live: E.live(S), loans: T.loans, ach: S.over.ach.length, val: S.over.val.total, pivots: S.stats.pivots, fit: S.product && S.product.fit || 0 });
+  }
+  const by = r => res.filter(x => x.over === r).length / N * 100;
+  const sc = res.map(r => r.score);
+  const bk = res.filter(r => r.over === 'bankrupt');
+  const avg = k => res.reduce((a, r) => a + r[k], 0) / N;
+  console.log(`${strat.padEnd(9)} csőd ${by('bankrupt').toFixed(0).padStart(3)}% (átl. ${bk.length ? Math.round(bk.reduce((a, r) => a + r.month, 0) / bk.length) : '-'}. hó) · exit ${by('exit').toFixed(0).padStart(2)}% · pont p10/p50/p90 ${fmtK(pct(sc, .1))}/${fmtK(pct(sc, .5))}/${fmtK(pct(sc, .9))} · átl ${fmtK(avg('score'))} · MRR ${fmtK(avg('mrr'))} · élő termék ${(res.filter(r => r.live).length / N * 100).toFixed(0)}% · csapat ${avg('team').toFixed(1)} · felmondás ${avg('quit').toFixed(1)} · hiba ${avg('inc').toFixed(1)} · szállít ${avg('deliv').toFixed(1)} · bukott ${avg('late').toFixed(1)} · tulaj ${(avg('eq') * 100).toFixed(0)}% · pivot ${avg('pivots').toFixed(2)} · üres kör ${(avg('idle') * 100).toFixed(0)}%`);
+  if (opts.goals) console.log('   célok (hónap, elérési arány):', E.GOALS.map(g => goalAt[g.id] ? `${g.id} ${Math.round(goalAt[g.id].reduce((a, b) => a + b, 0) / goalAt[g.id].length)}. (${Math.round(goalAt[g.id].length / N * 100)}%)` : `${g.id} –`).join(' · '));
+  if (opts.events) console.log('   események:', Object.entries(evc).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${(v / N).toFixed(2)}`).join(' '));
+  return res;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const file = process.argv[2] || new URL('../manager.html', import.meta.url).pathname;
+  const N = +(process.argv[3] || 300);
+  const strats = process.argv.slice(4);
+  const E = loadEngine(file);
+  for (const s of (strats.length ? strats : Object.keys(STRATS))) report(E, s, N, { events: process.env.EV, goals: process.env.GOALS });
+}
