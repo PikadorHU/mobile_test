@@ -19,6 +19,8 @@ small,.small{font-size:13px}
 #app{max-width:560px;margin:0 auto;min-height:100%;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #top{position:relative;background:#0e1511;border-bottom:1px solid var(--line)}
 #scene svg{display:block;width:100%;height:auto;aspect-ratio:360/150}
+#scene [data-act=who]{cursor:pointer}
+.choice span.small{display:block}
 #sceneLabel{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 0;font-size:13px;pointer-events:none}
 #sceneLegend{position:absolute;left:8px;bottom:6px;display:flex;align-items:center;gap:4px;font-size:11px;color:#cfe3d5;background:rgba(6,12,8,.72);padding:2px 8px;border-radius:999px;pointer-events:none}
 #sceneLegend i{width:8px;height:8px;border-radius:2px;display:inline-block}
@@ -1467,26 +1469,42 @@ function floor(o) {
   else for (let x = -20; x < 380; x += 40) s += `<line x1="${x}" y1="112" x2="${x - 14}" y2="150" stroke="#000" stroke-opacity=".12"/>`;
   return s;
 }
-function desk(x, y, sc, p, w) {
+function desk(x, y, sc, p, w, F) {
   const k = p ? kindOf(w) : 'bench';
   let s = `<ellipse cx="${x}" cy="${y + 15 * sc}" rx="${16 * sc}" ry="${2.2 * sc}" fill="#000" opacity=".25"/>`;
-  if (p) s += `<rect x="${x - 8 * sc}" y="${y - 11 * sc}" width="${16 * sc}" height="${13 * sc}" rx="${5 * sc}" fill="${SHIRT[p.look.shirt]}"/>` + head(p.look, x, y - 16 * sc, 5.6 * sc, false);
+  const helper = p && w === 'bench';
+  const hx = helper ? x - 9 * sc : x;   // a besegítő odahúzódik a szomszédhoz
+  if (p) s += `<g data-act="who" data-id="${p.id}" style="cursor:pointer"><rect x="${hx - 12 * sc}" y="${y - 26 * sc}" width="${24 * sc}" height="${30 * sc}" fill="transparent"/><rect x="${hx - 8 * sc}" y="${y - 11 * sc}" width="${16 * sc}" height="${13 * sc}" rx="${5 * sc}" fill="${SHIRT[p.look.shirt]}"/>` + head(p.look, hx, y - 16 * sc, 5.6 * sc, false)
+    + (w === 'fund' ? `<path d="M${hx} ${y - 10.5 * sc} l${-1.4 * sc} ${2 * sc} l${1.4 * sc} ${6 * sc} l${1.4 * sc} ${-6 * sc} z" fill="#c0392b"/>` : '')
+    + (w === 'sales' ? `<rect x="${hx + 4.6 * sc}" y="${y - 20 * sc}" width="${2.4 * sc}" height="${5.5 * sc}" rx="${0.8 * sc}" fill="#1b2430" stroke="#6cb6ff" stroke-width="${0.5 * sc}"/>` : '') + '</g>';
   else s += `<rect x="${x - 6 * sc}" y="${y - 9 * sc}" width="${12 * sc}" height="${10 * sc}" rx="${3 * sc}" fill="#24312a"/>`;
   s += `<rect x="${x - 16 * sc}" y="${y}" width="${32 * sc}" height="${3.6 * sc}" rx="1" fill="#7a5c3e"/><rect x="${x - 16 * sc}" y="${y + 3.6 * sc}" width="${32 * sc}" height="${1.2 * sc}" fill="#4b3826"/>`;
   s += `<rect x="${x - 14 * sc}" y="${y + 4.8 * sc}" width="${2 * sc}" height="${9 * sc}" fill="#3a2c1e"/><rect x="${x + 12 * sc}" y="${y + 4.8 * sc}" width="${2 * sc}" height="${9 * sc}" fill="#3a2c1e"/>`;
   // monitor színe = stressz; karbantartó laptopon dolgozik; lazább tempó: zZ
   const scol = !p ? SCREEN.bench : p.stress >= 70 ? '#ff6b6b' : p.stress >= 60 ? '#ff9f43' : p.stress >= 40 ? '#f5b84b' : '#3ddc84';
-  if (p && w === 'maint') {
+  if (helper) { /* a besegítő a szomszéd gépét nézi */ }
+  else if (p && w === 'fund') s += `<rect x="${x + 3 * sc}" y="${y - 5 * sc}" width="${11 * sc}" height="${5 * sc}" rx="${1 * sc}" fill="#5b3a21"/><rect x="${x + 6.5 * sc}" y="${y - 6.4 * sc}" width="${4 * sc}" height="${1.6 * sc}" rx="${0.6 * sc}" fill="none" stroke="#5b3a21" stroke-width="${0.6 * sc}"/>`;
+  else if (p && w === 'maint') {
     s += `<path d="M${x + 2 * sc} ${y} l${2 * sc} ${-6.5 * sc} h${10 * sc} l${-2 * sc} ${6.5 * sc} z" fill="#c9d3cc"/><path d="M${x + 4.6 * sc} ${y - 1 * sc} l${1.5 * sc} ${-4.6 * sc} h${7 * sc} l${-1.5 * sc} ${4.6 * sc} z" class="scr" fill="${scol}"/><rect x="${x} " y="${y - 0.6 * sc}" width="${15 * sc}" height="${1.2 * sc}" rx="${0.5 * sc}" fill="#9aa59e"/>`;
   } else {
     s += `<rect x="${x + 3 * sc}" y="${y - 9.5 * sc}" width="${12 * sc}" height="${8.6 * sc}" rx="${1.2 * sc}" fill="#0b120e"/><rect class="${p && k !== 'bench' ? 'scr' : ''}" x="${x + 4 * sc}" y="${y - 8.5 * sc}" width="${10 * sc}" height="${6.6 * sc}" fill="${p ? scol : SCREEN.bench}"/><rect x="${x + 8.4 * sc}" y="${y - 0.9 * sc}" width="${1.2 * sc}" height="${1 * sc}" fill="#0b120e"/>`;
+  }
+  if (p && F) {
+    const f = F.per[p.id] || {}, iy = y - 27 * sc;
+    if (f.quit > 0) s += `<circle cx="${hx + 7 * sc}" cy="${iy}" r="${3.2 * sc}" fill="#ff6b6b"/><text x="${hx + 7 * sc}" y="${iy + 2.2 * sc}" font-size="${5.5 * sc}" font-weight="800" fill="#1b0b0b" text-anchor="middle" font-family="sans-serif">!</text>`;
+    else if (f.burn || (p.founder && p.stress >= 75)) s += `<path d="M${hx + 4 * sc} ${iy - 2 * sc} h${5 * sc} v${5 * sc} a${1.5 * sc} ${1.5 * sc} 0 0 1 ${-1.5 * sc} ${1.5 * sc} h${-2 * sc} a${1.5 * sc} ${1.5 * sc} 0 0 1 ${-1.5 * sc} ${-1.5 * sc} z" fill="#e6f2e9"/><path d="M${hx + 9 * sc} ${iy - 0.5 * sc} h${1.5 * sc} v${2 * sc} h${-1.5 * sc}" fill="none" stroke="#e6f2e9" stroke-width="${0.7 * sc}"/>`;
+    else if (S.crunch && ['product', 'maint'].includes(w) || (S.crunch && w.startsWith('p:'))) s += `<path d="M${hx + 8 * sc} ${iy - 4 * sc} l${-3 * sc} ${4.5 * sc} h${2.5 * sc} l${-1.5 * sc} ${4 * sc} l${4 * sc} ${-5 * sc} h${-2.5 * sc} z" fill="#f5b84b"/>`;
   }
   if (p && p.tempo === 'light' && w !== 'bench') s += `<text x="${x - 9 * sc}" y="${y - 22 * sc}" font-size="${6 * sc}" fill="#9fc9c0" font-family="sans-serif" font-weight="700">zZ</text>`;
   return s;
 }
 function sceneSVG() {
   const O = E.OFFICES[S.office], cap = O.cap;
-  const desks = S.people.filter(p => E.where(S, p) !== 'rest');
+  const F = ui.F || E.forecast(S);
+  const grp = p => { const w = E.where(S, p); return w === 'bench' ? (F.helpTo || 'zz') : w; };
+  const order = [...S.projects.map(pr => 'p:' + pr.id), 'product', 'maint', 'sales', 'fund', 'zz'];
+  const rank = p => { const g = grp(p), k = order.indexOf(g); return (k < 0 ? 99 : k) * 10 + (E.where(S, p) === 'bench' ? 5 : 0); };
+  const desks = S.people.filter(p => E.where(S, p) !== 'rest').sort((a, b) => rank(a) - rank(b));
   const resting = S.people.filter(p => E.where(S, p) === 'rest');
   const rows = cap <= 4 ? 1 : 2, per = Math.ceil(cap / rows);
   let s = `<svg viewBox="0 0 360 150" role="img" aria-label="${esc(O.name)}: ${S.people.length} ember"><defs>
@@ -1503,7 +1521,19 @@ function sceneSVG() {
     const sc = rows === 1 ? front : (r === 0 ? front * 0.8 : front);
     const x = x0 + (c + 0.5) * (area / n), y = rows === 1 ? 112 : (r === 0 ? 88 : 122);
     const p = desks[i];
-    s += desk(x, y, sc, p, p ? E.where(S, p) : 'bench');
+    s += desk(x, y, sc, p, p ? E.where(S, p) : 'bench', F);
+    // csoportfelirat az első ülő fölött (soronként)
+    if (p) {
+      const g = grp(p), prev = c > 0 ? desks[i - 1] : null;
+      if (g !== 'zz' && (!prev || grp(prev) !== g)) {
+        const lbl = g.startsWith('p:') ? (E.project(S, +g.slice(2)) || {}).type || '' : g === 'product' ? E.idea(S.product.key).name : g === 'maint' ? 'Karbantartás' : g === 'sales' ? 'Értékesítés' : 'Befektetők';
+        let span = 1; while (c + span < n && desks[i + span] && grp(desks[i + span]) === g) span++;
+        const maxc = Math.max(3, Math.floor((span * area / n - 4) / 4.1));
+        const t = lbl.length > maxc ? lbl.slice(0, maxc - 1) + '…' : lbl;
+        const ly = y - 30 * sc - 4;
+        s += `<g pointer-events="none"><rect x="${x - 16 * sc}" y="${ly - 7}" width="${t.length * 4.1 + 6}" height="9" rx="2" fill="#0b120e" opacity=".8"/><text x="${x - 16 * sc + 3}" y="${ly}" font-size="7" fill="${g === 'product' ? '#4fd1c5' : g.startsWith('p:') ? '#3ddc84' : '#cfe3d5'}" font-family="sans-serif">${esc(t)}</text></g>`;
+      }
+    }
   }
   // pihenősarok
   s += `<rect x="288" y="114" width="64" height="16" rx="7" fill="#355845"/><rect x="288" y="104" width="64" height="13" rx="6" fill="#2a4737"/><rect x="284" y="110" width="8" height="20" rx="3" fill="#2a4737"/><rect x="348" y="110" width="8" height="20" rx="3" fill="#2a4737"/>`;
@@ -1877,6 +1907,20 @@ function showPick(target) {
     ${S.people.map(p => { const here = p.assign === target; return `<button class="choice" data-act="pick" data-id="${p.id}" data-t="${target}" ${here ? 'disabled' : ''}><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">Most: ${esc(whereLabel(E.where(S, p)))} · stressz ${Math.round(p.stress)}%</span></span><span class="small g">${here ? 'itt van' : esc(effectOf(p, target))}</span></span></button>`; }).join('')}
     <button class="btn big" data-act="close" style="margin-top:8px">Kész</button>`);
 }
+// rákoppintás egy emberre a jelenetben: névjegy és gyors átosztás
+function showWho(pid) {
+  const p = S.people.find(x => x.id === pid); if (!p) return;
+  const F = E.forecast(S), f = F.per[p.id], w = f.where;
+  const task = w === 'bench' ? (F.helpTo ? 'Besegít: ' + whereLabel(F.helpTo) : 'Nincs hol besegítenie') : whereLabel(w);
+  const out = w === 'sales' ? `${dec(f.out / 5)} ajánlat/hó` : w === 'rest' || w === 'fund' ? '' : `+${Math.round(f.out)} pont/hó`;
+  openModal(`<p class="kicker">Névjegy</p><div class="row">${avatar(p, 48)}<div class="grow"><h2 id="mTitle" style="margin:0">${esc(p.founder ? 'Te' : p.name + ' ' + p.last)} <span class="stars">${'★'.repeat(p.skill)}</span></h2>
+    <p class="small dim" style="margin:2px 0">${esc(task)}${p.tempo === 'light' && w !== 'rest' && w !== 'bench' ? ' · lazán' : ''}${out ? ' · ' + out : ''} · stressz ${Math.round(p.stress)}% → ${Math.round(f.stress)}%</p></div></div>
+    ${f.quit ? `<p class="small b">Felmondhat: ${pct(f.quit)}</p>` : ''}
+    ${['rest', 'bench', 'fund'].includes(w) ? '' : `<div class="seg tempo" role="group" aria-label="Tempó"><button data-act="whotempo" data-id="${p.id}" data-l="light" aria-pressed="${p.tempo === 'light'}">Lazább<br><span class="dim">60%, stressz +3</span></button><button data-act="whotempo" data-id="${p.id}" data-l="normal" aria-pressed="${p.tempo !== 'light'}">Normál<br><span class="dim">100%, stressz +7</span></button></div>`}
+    <h3>Átosztás</h3>
+    ${assignOptions(p).map(([v, l]) => `<button class="choice" data-act="whoset" data-id="${p.id}" data-t="${esc(v)}" ${v === p.assign ? 'disabled' : ''}><b>${esc(l)}</b><span class="small ${v === p.assign ? 'g' : 'dim'}">${v === p.assign ? 'jelenlegi feladat' : esc(effectOf(p, v))}</span></button>`).join('')}
+    <button class="btn big" data-act="close" style="margin-top:8px">Kész</button>`);
+}
 function startScreen() {
   const saved = loadSave();
   const today = new Date(), dkey = `${today.getFullYear()}. ${String(today.getMonth() + 1).padStart(2, '0')}. ${String(today.getDate()).padStart(2, '0')}.`;
@@ -2007,6 +2051,9 @@ document.addEventListener('click', ev => {
     case 'nofire': case 'noquit': ui.confirm = null; break;
     case 'fireok': act(E.fire(S, id), 'Elbocsátás megtörtént', 'bad'); ui.confirm = null; break;
     case 'pickfor': showPick(b.dataset.t); return;
+    case 'who': sfx('tap'); showWho(id); return;
+    case 'whoset': E.assign(S, id, b.dataset.t); sfx('tap'); save(); render(); showWho(id); return;
+    case 'whotempo': E.setTempo(S, id, b.dataset.l); sfx('tap'); save(); render(); showWho(id); return;
     case 'pick': E.assign(S, id, b.dataset.t); sfx('tap'); save(); render(); showPick(b.dataset.t); return;
     case 'office': { const N = E.OFFICES[S.office + 1]; if (act(E.moveOffice(S), N ? `Beköltöztetek: ${N.name}, ${N.cap} fős hely` : '', 'good')) buzz([10, 30, 10]); break; }
     case 'mkt': E.setMarketing(S, +b.dataset.l); sfx('tap'); break;
