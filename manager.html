@@ -578,7 +578,7 @@ function accept(S, id) {
   S.projects.push(pr);
   S.stats.accepted++;
   const moved = [];
-  for (const p of S.people) if (where(S, p) === 'bench' && p.assign !== 'rest') { autoAssign(S, p); if (p.assign !== 'bench') moved.push(p.name); }
+  for (const p of S.people) if (where(S, p) === 'bench' && p.assign !== 'rest' && p.assign !== 'bench') { autoAssign(S, p); if (p.assign !== 'bench') moved.push(p.name); }
   say(S, `Szerződés: ${o.type} – ${o.client}. Előleg: ${fmt(up)}.`);
   return { ok: true, project: pr, moved };
 }
@@ -1663,7 +1663,7 @@ function viewWork(F) {
       continue;
     }
     const T = o.tag ? E.TAGS[o.tag] : null, need = o.work / o.months;
-    const fit = free >= need ? '<span class="chip g">Belefér a szabad kapacitásba</span>' : free > 0 ? '<span class="chip w">Kevés a szabad ember: hajtás vagy átcsoportosítás kell</span>' : '<span class="chip w">Nincs szabad ember: át kell csoportosítani</span>';
+    const fit = free >= need ? '<span class="chip g">Van rá szabad ember: tedd át a besegítőt</span>' : free > 0 ? '<span class="chip w">Kevés a szabad ember: hajtás vagy átcsoportosítás kell</span>' : '<span class="chip w">Nincs szabad ember: át kell csoportosítani</span>';
     h += `<article class="card"><div class="row between"><b>${esc(o.type)}</b>${T ? `<span class="tag ${o.tag}">${esc(T.name)}</span>` : ''}</div>
       <div class="sub">${esc(o.client)} · ${o.tier ? o.tier + '★-os munka' : 'kisebb munka'}</div>
       <div class="facts"><span><b>${o.work}</b> pont</span><span><b>${o.months}</b> hónap</span><span>kb. <b>${Math.ceil(need)}</b> pont/hó kell</span><span class="money">${fmt(o.pay)}</span></div>
@@ -1984,7 +1984,7 @@ document.addEventListener('click', ev => {
     case 'choose': onChoose(+b.dataset.i); return;
     case 'accept': {
       const o = S.offers.find(x => x.id === id), r = E.accept(S, id);
-      const who = r.moved && r.moved.length ? ' · beosztva: ' + r.moved.map(n => n === 'Te' ? 'te' : n).join(', ') : ' · senki sem szabad, oszd be a Csapat fülön';
+      const who = r.moved && r.moved.length ? ' · beosztva: ' + r.moved.map(n => n === 'Te' ? 'te' : n).join(', ') : ' · oszd be rá az embereket (Ember +)';
       if (act(r, r.ok ? (r.support ? `Aláírva: üzemeltetés, ${o.client}` : `Aláírva: ${o.type}, ${fmt(r.project.paid)} előleg${who}`) : '', 'coin')) buzz(10);
       break;
     }
