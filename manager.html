@@ -5,95 +5,128 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Garázsból cég – tycoon teszt</title>
 <style>
-  body { font-family: monospace; background: #111; color: #0f0; margin: 0; padding: 16px; max-width: 720px; margin: auto; }
-  pre { white-space: pre-wrap; background: #000; border: 1px solid #0f0; padding: 10px; min-height: 180px; }
-  button { font-family: monospace; background: #222; color: #0f0; border: 1px solid #0f0; padding: 6px 10px; margin: 3px; cursor: pointer; }
+  * { box-sizing: border-box; }
+  body { font-family: monospace; background: #111; color: #0f0; margin: 0; padding: 10px; max-width: 640px; margin: 0 auto; font-size: 15px; }
+  h2 { margin: 4px 0 8px; font-size: 1.1em; }
+  #stats { font-size: .9em; line-height: 1.5; border: 1px solid #0f0; padding: 6px; }
+  #log { white-space: pre-wrap; background: #000; border: 1px solid #0f0; padding: 6px; height: 120px; overflow-y: auto; font-size: .85em; margin: 8px 0; }
+  h3 { font-size: .95em; margin: 8px 0 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  button { font-family: monospace; font-size: .9em; background: #222; color: #0f0; border: 1px solid #0f0; padding: 8px 6px; cursor: pointer; text-align: left; }
   button:disabled { opacity: .3; cursor: default; }
-  #stats { margin: 8px 0; }
-  .end { color: #ff0; font-size: 1.2em; }
+  .cand { border-color: #ff0; color: #ff0; }
+  .end { color: #ff0; font-size: 1.1em; margin: 8px 0; }
+  .full { grid-column: 1 / -1; text-align: center; }
+  small { opacity: .7; }
 </style>
 </head>
 <body>
 <h2>Garázsból cég</h2>
 <div id="stats"></div>
-<pre id="log"></pre>
-<div id="actions"></div>
+<div id="log"></div>
+<h3>Jelöltek</h3>
+<div id="cands" class="grid"></div>
+<h3>Döntés (1 / hét)</h3>
+<div id="actions" class="grid"></div>
 <script>
 // ----- állapot -----
 const S = {
   week: 1, cash: 10000, rep: 10, debt: 0, quality: 20, morale: 80,
-  devs: [{ name: 'Te', skill: 3 }],
+  devs: [{ name: 'Te', skill: 2, trait: 'alapító', salary: 0 }],
   office: false,
-  contracts: [],      // { name, pay, work, done, deadline }
+  contracts: [],
+  candidates: [],
   stableWeeks: 0,
   over: null,
   log: []
 };
 
-const NAMES = ['Anna','Bence','Csilla','Dani','Eszter','Ferenc','Gábor','Hanna'];
+const FIRST = ['Anna','Bence','Csilla','Dani','Eszter','Ferenc','Gábor','Hanna','Ivett','Jenő','Kata','Levente'];
+const TRAITS = {
+  'alapító':      { work: 1.0, debt: 1.0, morale: 0 },
+  'tiszta kód':   { work: 1.0, debt: 0.5, morale: 0 },
+  'sprinter':     { work: 1.25, debt: 1.3, morale: -1 },
+  'csapatjátékos':{ work: 0.95, debt: 1.0, morale: 2 }
+};
 let contractId = 0;
 
 function say(t) { S.log.unshift(`[${S.week}. hét] ${t}`); S.log = S.log.slice(0, 40); }
 function fmt(n) { return Math.round(n).toLocaleString('hu-HU') + ' €'; }
 function capacity() { return S.office ? 6 : 2; }
 function monthlyCost() {
-  return S.devs.reduce((s, d) => s + 1500 * d.skill / 3, 0) + (S.office ? 1200 : 0) + 150;
+  return S.devs.reduce((s, d) => s + d.salary, 0) + (S.office ? 1500 : 0) + 200;
 }
 function workPower() {
-  // munkaerő, morállal és technikai adóssággal csökkentve
-  const base = S.devs.reduce((s, d) => s + d.skill, 0);
-  const moraleFactor = S.morale / 100;
-  const debtFactor = Math.max(0.4, 1 - S.debt / 150);
+  const base = S.devs.reduce((s, d) => s + d.skill * TRAITS[d.trait].work, 0);
+  const moraleFactor = Math.max(0.2, S.morale / 100);
+  const debtFactor = Math.max(0.3, 1 - S.debt / 120);
   return base * moraleFactor * debtFactor;
 }
+function salaryFor(skill) { return 400 + skill * 250; }
 
-// ----- döntések (heti 1 akció) -----
+function makeCandidates() {
+  const list = [];
+  for (let i = 0; i < 3; i++) {
+    const skill = 1 + Math.floor(Math.random() * 5);
+    const traitKeys = Object.keys(TRAITS);
+    list.push({
+      name: FIRST[Math.floor(Math.random() * FIRST.length)],
+      skill,
+      trait: traitKeys[Math.floor(Math.random() * traitKeys.length)],
+      salary: salaryFor(skill)
+    });
+  }
+  return list;
+}
+
+// ----- döntések -----
 const actions = [
-  { label: 'Szerződés: kis weboldal (2 000 €)', can: () => S.contracts.length < 3, run() { addContract('Kis weboldal', 2000, 6); } },
-  { label: 'Szerződés: webshop (7 000 €)', can: () => S.contracts.length < 3 && S.quality >= 35, run() { addContract('Webshop', 7000, 14); } },
-  { label: 'Szerződés: bank-integráció (25 000 €)', can: () => S.contracts.length < 3 && S.rep >= 40 && S.quality >= 60, run() { addContract('Bank-integráció', 25000, 30); } },
-  { label: 'Refaktor (−15 adósság, +3 minőség)', can: () => true, run() { S.debt = Math.max(0, S.debt - 15); S.quality += 3; say('Refaktoroltunk. Kevesebb a rejtett adósság.'); } },
-  { label: 'Marketing (1 500 €, +hírnév)', can: () => S.cash >= 1500, run() { S.cash -= 1500; S.rep = Math.min(100, S.rep + 6); say('Kampány futott. Többen ismernek minket.'); } },
-  { label: 'Fejlesztő felvétele (3 000 €)', can: () => S.devs.length < capacity() && S.cash >= 3000 && S.rep >= 15, run() { hire(); } },
-  { label: 'Fejlesztő elbocsátása', can: () => S.devs.length > 1, run() { const d = S.devs.pop(); say(`${d.name} távozott. Morál csökkent.`); S.morale = Math.max(0, S.morale - 8); } },
-  { label: 'Iroda bérlése (5 000 € belépő, több hely)', can: () => !S.office && S.cash >= 5000 && S.rep >= 25, run() { S.cash -= 5000; S.office = true; say('Irodába költöztünk. Több fejlesztő fér el.'); } },
-  { label: 'Pihenő a csapatnak (+15 morál)', can: () => true, run() { S.morale = Math.min(100, S.morale + 15); say('A csapat kipihente magát.'); } }
+  { label: 'Szerződés: kis weboldal', sub: '2 625 € · 6 munka', can: () => S.contracts.length < 3, run() { addContract('Kis weboldal', 2625, 6); } },
+  { label: 'Szerződés: webshop', sub: '7 875 € · 14 munka', can: () => S.contracts.length < 3 && S.quality >= 30, run() { addContract('Webshop', 7875, 14); } },
+  { label: 'Szerződés: bank', sub: '26 250 € · 30 munka', can: () => S.contracts.length < 3 && S.rep >= 40 && S.quality >= 60, run() { addContract('Bank-integráció', 26250, 30); } },
+  { label: 'Refaktor', sub: '−15 adósság, +3 minőség', can: () => true, run() { S.debt = Math.max(0, S.debt - 15); S.quality += 3; say('Refaktor: kevesebb rejtett adósság.'); } },
+  { label: 'Marketing', sub: '1 500 € · +6 hírnév', can: () => S.cash >= 1500, run() { S.cash -= 1500; S.rep = Math.min(100, S.rep + 6); say('Kampány futott.'); } },
+  { label: 'Iroda bérlése', sub: '5 000 € · +4 hely', can: () => !S.office && S.cash >= 5000 && S.rep >= 25, run() { S.cash -= 5000; S.office = true; say('Irodába költöztünk.'); } },
+  { label: 'Csapat pihenő', sub: '+15 morál', can: () => true, run() { S.morale = Math.min(100, S.morale + 15); say('A csapat kipihente magát.'); } },
+  { label: 'Fejlesztő elbocsátása', sub: 'legutóbbi, morál −8', can: () => S.devs.length > 1, run() { const d = S.devs.pop(); say(`${d.name} távozott.`); S.morale = Math.max(0, S.morale - 8); } }
 ];
 
 function addContract(name, pay, work) {
   S.contracts.push({ id: ++contractId, name, pay, work, done: 0, deadline: S.week + 8 + Math.ceil(work / 4) });
   say(`Új szerződés: ${name} (${fmt(pay)}).`);
 }
-function hire() {
-  const name = NAMES[S.devs.length % NAMES.length] + (S.devs.length > 7 ? '2' : '');
-  const skill = 2 + Math.floor(Math.random() * 3);
-  S.devs.push({ name, skill });
-  S.cash -= 3000;
-  say(`Új fejlesztő: ${name} (tudás ${skill}).`);
+
+function hire(idx) {
+  const c = S.candidates[idx];
+  if (!c || S.devs.length >= capacity() || S.cash < 1000) return;
+  S.cash -= 1000; // belépési díj
+  S.devs.push({ name: c.name, skill: c.skill, trait: c.trait, salary: c.salary });
+  S.candidates.splice(idx, 1);
+  say(`Felvéve: ${c.name} (tudás ${c.skill}, ${c.trait}).`);
 }
 
 // ----- heti szimuláció -----
 const EVENTS = [
-  { p: 0.15, run() { S.rep = Math.max(0, S.rep - 5); say('Hiba került élesbe. Az ügyfél morgott (−5 hírnév).'); } },
-  { p: 0.10, run() { S.morale = Math.max(0, S.morale - 10); say('Csúcsidőszak: a csapat kimerült (−10 morál).'); } },
-  { p: 0.08, run() { S.cash += 2500; say('Visszatérő ügyfél fizetett előleget (+2 500 €).'); } },
-  { p: 0.06, run() { S.debt += 10; say('Sürgős kérés, gyors megoldás: több adósság (+10).'); } }
+  { p: 0.18, run() { S.rep = Math.max(0, S.rep - 5); say('Hiba élesben. Az ügyfél morgott (−5 hírnév).'); } },
+  { p: 0.12, run() { S.morale = Math.max(0, S.morale - 10); say('Csúcsidőszak: a csapat kimerült (−10 morál).'); } },
+  { p: 0.08, run() { S.cash += 1500; say('Visszatérő ügyfél előlege (+1 500 €).'); } },
+  { p: 0.08, run() { S.debt += 10; say('Sürgős kérés, gyors megoldás: +10 adósság.'); } },
+  { p: 0.05, run() { if (S.devs.length > 1) { const d = S.devs.pop(); say(`${d.name} elment egy jobb ajánlatért.`); } } }
 ];
 
 function simulateWeek() {
-  // munka a szerződésekre
   let power = workPower();
+  let debtGain = 0;
   for (const c of S.contracts) {
     if (power <= 0) break;
     const step = Math.min(power, c.work - c.done);
     c.done += step;
     power -= step;
-    S.debt += step * 0.15; // gyors munka adósságot termel
+    debtGain += step * 0.2 * avgDebtMult();
   }
-  // minőség lassan nő, ha van idő tisztítani
+  S.debt += debtGain;
   if (power > 0.5) S.quality = Math.min(100, S.quality + 1);
 
-  // szerződések lezárása
   S.contracts = S.contracts.filter(c => {
     if (c.done >= c.work) {
       S.cash += c.pay;
@@ -103,73 +136,97 @@ function simulateWeek() {
     }
     if (S.week >= c.deadline) {
       S.rep = Math.max(0, S.rep - 8);
-      say(`Lejárt határidő: ${c.name}. Az ügyfél elment (−8 hírnév).`);
+      say(`Lejárt határidő: ${c.name}. −8 hírnév.`);
       return false;
     }
     return true;
   });
 
-  // morál lassan regenerálódik, ha nincs túlterhelés
-  S.morale = Math.min(100, S.morale + (S.contracts.length ? -2 : 3));
-  S.debt = Math.max(0, S.debt - 1); // a csapat lassan rendet rak maga után
+  S.morale = Math.min(100, S.morale + (S.contracts.length ? -2 : 3) + S.devs.reduce((s, d) => s + TRAITS[d.trait].morale, 0) * 0.5);
+  S.debt = Math.max(0, S.debt - 1);
 
-  // bérek havonta (4 hetente)
   if (S.week % 4 === 0) {
     const cost = monthlyCost();
     S.cash -= cost;
     say(`Havi költség: −${fmt(cost)}.`);
   }
 
-  // véletlen események
   for (const e of EVENTS) if (Math.random() < e.p) e.run();
 
-  // stabilitás
-  // stabilitás: egymást követő hetek, amikor a készpénz legalább 500 000 €
-  S.stableWeeks = S.cash >= 500000 ? S.stableWeeks + 1 : 0;
+  // új jelöltek minden héten (a régiek elmennek)
+  S.candidates = makeCandidates();
+
+  S.stableWeeks = S.cash >= 750000 ? S.stableWeeks + 1 : 0;
   if (S.cash < 0) S.over = 'csőd';
   if (S.stableWeeks >= 12) S.over = 'győzelem';
+  if (!S.over && S.week >= 156) S.over = 'idő';
   S.week++;
+}
+
+function avgDebtMult() {
+  return S.devs.reduce((s, d) => s + TRAITS[d.trait].debt, 0) / S.devs.length;
 }
 
 // ----- UI -----
 function render() {
   document.getElementById('stats').innerHTML =
-    `Hét: <b>${S.week}</b> | Pénz: <b>${fmt(S.cash)}</b> | Hírnév: <b>${Math.round(S.rep)}</b> | Minőség: <b>${Math.round(S.quality)}</b><br>` +
-    `Csapat: <b>${S.devs.length}/${capacity()}</b> | Morál: <b>${Math.round(S.morale)}</b> | Adósság: <b>${Math.round(S.debt)}</b> | Havi költség: <b>${fmt(monthlyCost())}</b><br>` +
-    `Szerződések: ${S.contracts.map(c => `${c.name} ${Math.round(c.done)}/${c.work}`).join(' · ') || 'nincs'}`;
+    `Hét <b>${S.week}</b> · Pénz <b>${fmt(S.cash)}</b> · Hírnév <b>${Math.round(S.rep)}</b><br>` +
+    `Minőség <b>${Math.round(S.quality)}</b> · Morál <b>${Math.round(S.morale)}</b> · Adósság <b>${Math.round(S.debt)}</b><br>` +
+    `Csapat <b>${S.devs.length}/${capacity()}</b> · Havi <b>${fmt(monthlyCost())}</b> · Stabil <b>${S.stableWeeks}/12</b><br>` +
+    `<small>${S.contracts.map(c => `${c.name} ${Math.round(c.done)}/${c.work}`).join(' · ') || 'nincs szerződés'}</small>`;
   document.getElementById('log').textContent = S.log.join('\n');
+
+  const cands = document.getElementById('cands');
+  cands.innerHTML = '';
+  if (S.over) {
+    cands.innerHTML = '';
+  } else {
+    S.candidates.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'cand';
+      b.innerHTML = `${c.name} · tudás ${c.skill}<br><small>${c.trait} · ${fmt(c.salary)}/hó</small>`;
+      b.disabled = S.devs.length >= capacity() || S.cash < 1000;
+      b.onclick = () => { hire(i); endWeek(false); };
+      cands.appendChild(b);
+    });
+    if (!S.candidates.length) cands.innerHTML = '<small class="full">Nincs jelölt.</small>';
+  }
+
   const box = document.getElementById('actions');
   box.innerHTML = '';
   if (S.over) {
     const p = document.createElement('p');
-    p.className = 'end';
-    p.textContent = S.over === 'győzelem' ? '🏆 A cég stabil! Nyertél.' : '💀 Csőd. A cég megszűnt.';
+    p.className = 'end full';
+    p.textContent = S.over === 'győzelem' ? '🏆 A cég stabil! Nyertél.' : S.over === 'idő' ? '⏳ Lejárt a 3 év. A cég nem lett elég stabil.' : '💀 Csőd. A cég megszűnt.';
     box.appendChild(p);
     const b = document.createElement('button');
+    b.className = 'full';
     b.textContent = 'Új játék';
     b.onclick = () => location.reload();
     box.appendChild(b);
     return;
   }
-  actions.forEach((a, i) => {
+  actions.forEach(a => {
     const b = document.createElement('button');
-    b.textContent = a.label;
+    b.innerHTML = `${a.label}<br><small>${a.sub}</small>`;
     b.disabled = !a.can();
-    b.onclick = () => { a.run(); endWeek(); };
+    b.onclick = () => { a.run(); endWeek(true); };
     box.appendChild(b);
   });
   const skip = document.createElement('button');
+  skip.className = 'full';
   skip.textContent = 'Nincs döntés (következő hét)';
-  skip.onclick = () => endWeek();
+  skip.onclick = () => endWeek(true);
   box.appendChild(skip);
 }
 
-function endWeek() {
-  simulateWeek();
+function endWeek(advance) {
+  if (advance) simulateWeek();
   render();
 }
 
-say('Garázs, 10 000 €, egy fejlesztő: te. Cél: 500 000 € és 12 stabil hét.');
+say('Garázs, 10 000 €, egy fejlesztő: te. Cél: 750 000 € és 12 stabil hét.');
+S.candidates = makeCandidates();
 render();
 </script>
 </body>
