@@ -73,17 +73,17 @@ Diagnózis:
 
 ### 4.1 Munka és csapat
 
-- **Munkapont/hó** = tudás (1–5★) × 4 × tulajdonság × stresszszorzó × kódkosz-szorzó × (hajtásban 1,3).
+- **Munkapont/hó** = tudás (1–5★) × 4 × tulajdonság × stresszszorzó × kódkáosz-szorzó × (hajtásban 1,3).
   - Stresszszorzó: 60% fölött 0,85, 80% fölött 0,65.
-  - Kódkosz-szorzó: 1 − kódkosz/200, legalább 0,5.
+  - Kódkáosz-szorzó: 1 − kódkáosz/200, legalább 0,5.
 - **Brooks-törvény:** projekten fejenként −8% hatékonyság, terméken −5%, legfeljebb −40%. Nem éri meg mindenkit egy feladatra tenni.
 - **Bér** = (600 + 500 × tudás) €/hó × tulajdonság. A felvételi díj fél havi bér, a végkielégítés egy havi bér, és elbocsátáskor a többiek stressze +5.
 - **Fejlődés:** dolgozva 10 tapasztalat/hó, ami mentor mellett másfélszeres, juniornál kétszeres. A szintlépéshez 20 + 20 × tudás kell. Szintlépés után béremelést kérnek: ez esemény.
 
 | Tulajdonság | Hatás |
 |---|---|
-| Precíz | 10%-kal lassabb, kódkosz ×0,4 |
-| Gyors kezű | +25% tempó, kódkosz ×2 |
+| Precíz | 10%-kal lassabb, kódkáosz ×0,4 |
+| Gyors kezű | +25% tempó, kódkáosz ×2 |
 | Zseni | +40% tempó, stressz ×1,5, bér ×1,3 |
 | Csapatjátékos | a társak stressze −3/hó |
 | Mentor | a társak másfélszer gyorsabban fejlődnek |
@@ -119,15 +119,15 @@ Következmények:
 - Az alapító 100%-nál kiég, és egy hónapig kényszerpihenőn van.
 - A „kötelező szabadság” kapcsolóval a 70% fölöttiek automatikusan pihennek. Ez kényelmi funkció a nagy csapathoz, nem csalás: a kieső munka valódi ár.
 
-### 4.2 Kódkosz
+### 4.2 Kódkáosz
 
-- Minden fejlesztési munkapont 0,12 kódkoszt termel. Ezt a tulajdonság és a hajtás (×1,6) szorozza.
+- Minden fejlesztési munkapont 0,12 kódkáoszt termel. Ezt a tulajdonság és a hajtás (×1,6) szorozza.
 - A karbantartás csökkenti; előbb az üzemeltetési szerződések igényét szolgálja ki.
-- **Éles hiba esélye** = (kódkosz/100)² × 0,8, havonta.
-  - 30-as kódkosznál 7%, 50-nél 20%, 70-nél 39%.
+- **Éles hiba esélye** = (kódkáosz/100)² × 0,8, havonta.
+  - 30-as kódkáosznál 7%, 50-nél 20%, 70-nél 39%.
   - Ára: javítási költség, −3 hírnév, élő terméknél −5% felhasználó.
-- A kódkosz a termék lemorzsolódását is növeli: +kódkosz/800 havonta. 40-es kódkosz +5% lemorzsolódást jelent.
-- A kódkosz lassít is (kódkosz-szorzó), tehát önmagát gerjeszti.
+- A kódkáosz a termék lemorzsolódását is növeli: +kódkáosz/800 havonta. 40-es kódkáosz +5% lemorzsolódást jelent.
+- A kódkáosz lassít is (kódkáosz-szorzó), tehát önmagát gerjeszti.
 
 ### 4.3 Ügyfélmunka
 
@@ -147,7 +147,7 @@ Ajánlatok:
 Projektek:
 - **Előleg:** a díj 30%-a azonnal. A többi leszállításkor jár.
 - **Csúszás:** havonta −2 hírnév és 15% kötbér a hátralévő díjból. Három késett hónap után az ügyfél felbontja a szerződést (−8 hírnév).
-- **Minőség:** az átlagos tudás emeli; a kódkosz, a hajtás és a késés rontja. Ez dönti el a hírnévjutalmat és az üzemeltetési ajánlat esélyét.
+- **Minőség:** az átlagos tudás emeli; a kódkáosz, a hajtás és a késés rontja. Ez dönti el a hírnévjutalmat és az üzemeltetési ajánlat esélyét.
 
 Címkék (az ajánlatok felén):
 
@@ -181,7 +181,7 @@ Az első leszállított projekt után indítható, 3 000 €-ért. Három ötlet
 | AI ügyfélszolgálat | 120 | 149 € | 450 | 1 300 € | 3,0% | 0,7 |
 
 **Élesítés:**
-- A kezdő minőség a fejlesztők átlagos tudásától és a kódkosztól függ.
+- A kezdő minőség a fejlesztők átlagos tudásától és a kódkáosztól függ.
 - A **piaci illeszkedés** rejtett, és csak élesítéskor derül ki: 0,3–1,6 (gyenge, közepes, erős, kiváló). Ez a játék fő „pókerlapja”.
   - A béta-teszt esemény javít rajta, a jó minőség is.
   - Rossz illeszkedésnél **pivot** jön szóba: 2 000 €, új ötlet, a kód 35%-a megmarad.
@@ -191,7 +191,7 @@ Az első leszállított projekt után indítható, 3 000 €-ért. Három ötlet
 - *organikus* = piac × 0,003 × szájhagyomány × illeszkedés × minőség × hírnév;
 - *szájhagyomány* = felhasználók × 0,025 × szájhagyomány × illeszkedés × minőség;
 - az új felhasználókat a telítettség (1 − felhasználók/piac) csökkenti;
-- *lemorzsolódás* = alap × (1,4 − minőség/100) × (1,3 − 0,3 × illeszkedés) + kódkosz/800.
+- *lemorzsolódás* = alap × (1,4 − minőség/100) × (1,3 − 0,3 × illeszkedés) + kódkáosz/800.
 
 **Bevétel:** MRR × 0,9 (fizetési díjak után).
 
@@ -355,12 +355,12 @@ Mit mutatnak a számok:
   - Eljárással rajzolt SVG, ami az irodával együtt változik: garázs → coworking → kis iroda → iroda → székház városképpel.
   - Minden ember látszik a gépénél. A monitor színe mutatja a feladatát: zöld az ügyfélmunka, türkiz a termék, sárga a karbantartás, kék az értékesítés.
   - A pihenők a kanapén ülnek.
-- **Állapotsor:** pénz és havi változás vagy kifutás, hírnév csillagokban, kódkosz és hibaesély, cégérték és részesedés. A változó értékek felvillannak.
+- **Állapotsor:** pénz és havi változás vagy kifutás, hírnév csillagokban, kódkáosz és hibaesély, cégérték és részesedés. A változó értékek felvillannak.
 - **Előrejelzés mindenhol:**
   - projektsáv a várható havi haladással;
   - „Kész: 25. hónap végére (határidő: 25.)”;
   - stressz „53→52%”;
-  - a beosztásválasztó minden lehetőségnél kiírja a hatást („+11 pont/hó”, „kódkosz −18/hó”, „+0,6 ajánlat/hó”, „stressz −40”);
+  - a beosztásválasztó minden lehetőségnél kiírja a hatást („+11 pont/hó”, „kódkáosz −18/hó”, „+0,6 ajánlat/hó”, „stressz −40”);
   - az ajánlatokon jelzés, hogy belefér-e a szabad kapacitásba;
   - az alsó sávban a várható egyenleg és a legfontosabb figyelmeztetés.
 - **Havi jelentés:**
@@ -374,7 +374,7 @@ Mit mutatnak a számok:
 - **Bevezetés:**
   - rövid nyitókártya;
   - a következő cél mindig fent;
-  - helyzethez kötött, egyszer megjelenő tippek (első ajánlat, csúszás, stressz, kódkosz, termék, gyenge illeszkedés).
+  - helyzethez kötött, egyszer megjelenő tippek (első ajánlat, csúszás, stressz, kódkáosz, termék, gyenge illeszkedés).
 - **Mentés és újrajátszás:**
   - automatikus mentés minden lépés után, „Folytatás” a kezdőképernyőn;
   - legjobb eredmény, kitüntetések, feloldott alapítók;

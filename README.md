@@ -4,7 +4,7 @@ Kis böngészős játékok telefonra, egyetlen HTML-fájlként, külső függős
 
 ## Garázsból cég (`manager.html`)
 
-Körökre osztott cégépítő játék. Egy garázsból indulsz, és 36 hónap alatt kell felépítened a lehető legértékesebb szoftvercéget. Havonta beosztod a csapatot ügyfélprojektekre, saját termékre, értékesítésre, karbantartásra vagy szabadságra. Közben figyeled a pénzt, a stresszt és a kódkoszt. A pontszámod a cégértékből a te részed.
+Körökre osztott cégépítő játék. Egy garázsból indulsz, és 36 hónap alatt kell felépítened a lehető legértékesebb szoftvercéget. Havonta beosztod a csapatot ügyfélprojektekre, saját termékre, értékesítésre, karbantartásra vagy szabadságra. Közben figyeled a pénzt, a stresszt és a kódkáoszt. A pontszámod a cégértékből a te részed.
 
 - **Indítás:** nyisd meg a `manager.html` fájlt egy böngészőben (telefonon is). Nem kell hozzá szerver vagy internet.
 - **Mentés:** automatikus, a böngésző helyi tárolójába. A kezdőképernyőn „Folytatás”.

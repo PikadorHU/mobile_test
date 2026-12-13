@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Garázsból cég</title>
-<meta name="claude:search" content="Körökre osztott cégépítő játék telefonra: egy garázsból indulva három év alatt kell felépíteni a lehető legértékesebb szoftvercéget. Havonta beosztod a csapatot ügyfélprojektekre, saját termékre, értékesítésre, karbantartásra vagy szabadságra, közben figyeled a pénzt, a stresszt és a kódkoszt. Sötét, zöld árnyalatú felület irodajelenettel, havi jelentésekkel és döntéskártyákkal. Tycoon, menedzserjáték, startup szimulátor.">
+<meta name="claude:search" content="Körökre osztott cégépítő játék telefonra: egy garázsból indulva három év alatt kell felépíteni a lehető legértékesebb szoftvercéget. Havonta beosztod a csapatot ügyfélprojektekre, saját termékre, értékesítésre, karbantartásra vagy szabadságra, közben figyeled a pénzt, a stresszt és a kódkáoszt. Sötét, zöld árnyalatú felület irodajelenettel, havi jelentésekkel és döntéskártyákkal. Tycoon, menedzserjáték, startup szimulátor.">
 <meta name="theme-color" content="#0b100d">
 <style>
 :root{color-scheme:dark;--bg:#0b100d;--panel:#111a14;--panel2:#17231b;--line:#24362a;--ink:#e6f2e9;--dim:#94ab9c;--acc:#3ddc84;--acc-ink:#04170b;--warn:#f5b84b;--bad:#ff6b6b;--info:#6cb6ff;--prod:#4fd1c5;--r:14px;--num:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
@@ -234,8 +234,8 @@ function fmtK(n) { const a = Math.abs(n), s = n < 0 ? '−' : ''; return a >= 1e
 const TRAITS = {
   alapito: { name: 'Alapító', desc: 'Mindenhez ért egy kicsit, jól értékesít.', work: 1, debt: 1, stress: 1, sales: 1.5, xp: 1 },
   uzleti:  { name: 'Született üzletember', desc: 'Bármit elad, befektetőknél is jobb eséllyel indul. Kódolni lassan kódol.', work: 0.8, debt: 1.3, stress: 0.9, sales: 3, xp: 1, fund: 0.15 },
-  precis:  { name: 'Precíz', desc: '10%-kal lassabb, de alig termel kódkoszt.', work: 0.9, debt: 0.4, stress: 1, sales: 0.8, xp: 1 },
-  gyors:   { name: 'Gyors kezű', desc: '+25% tempó, de dupla kódkosz.', work: 1.25, debt: 2, stress: 1, sales: 1, xp: 1 },
+  precis:  { name: 'Precíz', desc: '10%-kal lassabb, de alig termel kódkáoszt.', work: 0.9, debt: 0.4, stress: 1, sales: 0.8, xp: 1 },
+  gyors:   { name: 'Gyors kezű', desc: '+25% tempó, de dupla kódkáosz.', work: 1.25, debt: 2, stress: 1, sales: 1, xp: 1 },
   zseni:   { name: 'Zseni', desc: '+40% tempó, de könnyen stresszel és drága.', work: 1.4, debt: 1, stress: 1.5, sales: 0.6, xp: 1, pay: 1.3 },
   csapat:  { name: 'Csapatjátékos', desc: 'Akik vele dolgoznak, kevésbé stresszelnek.', work: 1, debt: 1, stress: 0.9, sales: 1.1, xp: 1, aura: 'calm' },
   mentor:  { name: 'Mentor', desc: 'Akik vele dolgoznak, másfélszer gyorsabban fejlődnek.', work: 0.95, debt: 0.8, stress: 1, sales: 1, xp: 1, aura: 'mentor' },
@@ -453,7 +453,7 @@ function plan(S) {
   P.supportNeed = S.retainers.reduce((a, r) => a + r.need, 0);
   P.supportWP = Math.min(maintWP, P.supportNeed);
   P.served = P.supportNeed > 0 ? P.supportWP / P.supportNeed : 1;
-  P.maint = (maintWP - P.supportWP) * 0.9;   // ami az üzemeltetés után marad, a kódkoszt csökkenti
+  P.maint = (maintWP - P.supportWP) * 0.9;   // ami az üzemeltetés után marad, a kódkáoszt csökkenti
   for (const p of g.sales || []) { const s = p.skill * TRAITS[p.trait].sales * stressMult(p.stress) * slow * (isLight(p) ? LIGHT : 1); P.per[p.id] = s; P.sales += s; }
   // besegítők: töredék teljesítménnyel oda mennek, ahol a legnagyobb a lemaradás
   const helpers = g.bench || [];
@@ -735,7 +735,7 @@ function endMonth(S) {
   if (prod && prod.stage === 'mvp') { prod.progress = Math.min(prod.need, prod.progress + P.prod); prod.wp += P.prod; prod.skillWP += P.prodSkill; }
   else if (prod) prod.quality = clamp(prod.quality + P.prod * 0.6 * (1 - prod.quality / 110) - qualityDecay(S), 0, 100);
 
-  // 2) kódkosz
+  // 2) kódkáosz
   S.debt = clamp(S.debt + P.debt - P.maint, 0, 100);
 
   // 3) stressz, tapasztalat, szintlépés
@@ -847,7 +847,7 @@ function endMonth(S) {
     if (S.loan.left <= 0) { S.loan = null; R.items.push(item('info', 'A hitelt visszafizetted.')); }
   }
 
-  // 8) éles hiba (a kódkosz négyzetével nő)
+  // 8) éles hiba (a kódkáosz négyzetével nő)
   if (chance(S, incidentRisk(S.debt))) {
     const c = r100(500 + S.debt * 50);
     addCash(S, -c, 'incident'); S.rep = clamp(S.rep - 3, 0, 100); S.stats.incidents++;
@@ -1017,7 +1017,7 @@ function fxChips(S, fx, ctx) {
   const add = (t, g) => out.push({ t, g });
   if (fx.cash) add(sg(fx.cash) + NB + '€', fx.cash > 0);
   if (fx.rep) add('Hírnév ' + sg(fx.rep), fx.rep > 0);
-  if (fx.debt) add('Kódkosz ' + sg(fx.debt), fx.debt < 0);
+  if (fx.debt) add('Kódkáosz ' + sg(fx.debt), fx.debt < 0);
   if (fx.dilute) add(`Részesedésed −${(fx.dilute * 100).toFixed(1).replace('.', ',').replace(',0', '')}%`, false);
   if (fx.stressAll) add('Stressz ' + sg(fx.stressAll) + ' (mindenki)', fx.stressAll < 0);
   if (fx.stressTeam) add('Csapat stressze ' + sg(fx.stressTeam), fx.stressTeam < 0);
@@ -1309,7 +1309,7 @@ const ACH = [
   { id: 'boot', name: 'Bootstrap', desc: 'Legalább 500 000 €, befektető nélkül.', check: S => S.equity >= 0.999 && S.over.score >= 5e5 },
   { id: 'exit', name: 'Exit', desc: 'Eladtad a céget.', check: S => S.over.reason === 'exit' },
   { id: 'family', name: 'Családias légkör', desc: 'Legalább 6 felvétel, és senki sem mondott fel.', check: S => S.stats.hired >= 6 && S.stats.quit === 0 },
-  { id: 'clean', name: 'Tiszta kód', desc: 'A végén 10 alatti kódkosz legalább 5 fővel.', check: S => S.debt < 10 && S.people.length >= 5 },
+  { id: 'clean', name: 'Tiszta kód', desc: 'A végén 10 alatti kódkáosz legalább 5 fővel.', check: S => S.debt < 10 && S.people.length >= 5 },
   { id: 'saas', name: 'SaaS-király', desc: 'Legalább 50 000 € MRR.', check: S => S.stats.peakMrr >= 50000 },
   { id: 'phoenix', name: 'Főnixmadár', desc: 'Mínuszból kapaszkodtál vissza.', check: S => S.stats.comeback }
 ];
@@ -1518,7 +1518,7 @@ function effectOf(p, target) {
   if (w === 'rest') return `stressz ${sgnS(dS)}`;
   if (w === 'bench') return out ? `+${Math.round(out)} pont/hó, stressz ${sgnS(dS)}` : `stressz ${sgnS(dS)}`;
   if (w === 'sales') return `+${dec(out / 5)} ajánlat/hó, stressz ${sgnS(dS)}`;
-  if (w === 'maint') return (S.retainers.length ? `+${Math.round(out)} pont/hó` : `kódkosz −${Math.round(out * 0.9)}/hó`) + `, stressz ${sgnS(dS)}`;
+  if (w === 'maint') return (S.retainers.length ? `+${Math.round(out)} pont/hó` : `kódkáosz −${Math.round(out * 0.9)}/hó`) + `, stressz ${sgnS(dS)}`;
   if (w === 'fund') return `${pct(E.fundChance(S))} esély`;
   return `+${Math.round(out)} pont/hó, stressz ${sgnS(dS)}`;
 }
@@ -1567,7 +1567,7 @@ function renderHUD(F) {
   $('#hud').innerHTML =
     `<div class="stat"><small>Pénz</small><b class="num ${S.cash < 0 ? 'b' : ''}">${fmtK(S.cash)}</b>${run}</div>` +
     `<div class="stat"><small>Hírnév</small><b class="stars" aria-label="${Math.floor(S.rep / 20)} csillag az ötből">${starStr(S.rep)}</b><em>${Math.round(S.rep)}/100</em></div>` +
-    `<div class="stat"><small>Kódkosz</small><b class="num ${S.debt >= 50 ? 'b' : S.debt >= 30 ? 'w' : ''}">${Math.round(S.debt)}</b><em class="${F.risk >= 0.2 ? 'b' : F.risk >= 0.08 ? 'w' : ''}">hibaesély ${pct(F.risk)}</em></div>` +
+    `<div class="stat"><small>Kódkáosz</small><b class="num ${S.debt >= 50 ? 'b' : S.debt >= 30 ? 'w' : ''}">${Math.round(S.debt)}</b><em class="${F.risk >= 0.2 ? 'b' : F.risk >= 0.08 ? 'w' : ''}">hibaesély ${pct(F.risk)}</em></div>` +
     `<div class="stat"><small>Cégérték</small><b class="num">${fmtK(V.total)}</b><em>részed ${pct(S.equity)}</em></div>`;
   if (ui.hud) document.querySelectorAll('#hud .stat').forEach((el, k) => { if (vals[k] !== ui.hud[k]) el.classList.add('pop', vals[k] > ui.hud[k] === (k !== 2) ? 'up' : 'down'); });
   ui.hud = vals;
@@ -1590,7 +1590,7 @@ const HINTS = [
   ['first', () => S.month === 1 && !S.projects.length, 'Az első lépés: vállalj el egy megbízást lent. Az előleget azonnal megkapod, a többit leszállításkor.'],
   ['late', F => S.projects.some(pr => F.proj[pr.id].status === 'late' || F.proj[pr.id].status === 'idle'), 'A piros projekt nem lesz kész határidőre. Tegyél rá még valakit (Ember +), vagy kapcsold be a hajtást a Csapat fülön.'],
   ['stress', F => S.people.some(p => F.per[p.id].stress >= 60), '60% stressz felett mindenki lassabb, 70% felett fel is mondhat. Küldd szabadságra, vagy kapcsold be a kötelező szabadságot.'],
-  ['debt', () => S.debt >= 25, 'A kódkosz lassít, és egyre gyakoribb éles hibákat okoz. Tegyél valakit karbantartásra.'],
+  ['debt', () => S.debt >= 25, 'A kódkáosz lassít, és egyre gyakoribb éles hibákat okoz. Tegyél valakit karbantartásra.'],
   ['product', () => S.goals.ship && !S.product, 'Feloldottad a saját terméket! Lassan indul, de a havi visszatérő bevétel (MRR) sokszorosát éri a cégértékben.'],
   ['fit', () => E.live(S) && S.product.fit < 0.7, 'A termék nem talált igazi piacot. Fejleszd tovább, vagy próbálj pivotot: új irány, a kód egy része megmarad.']
 ];
@@ -1694,7 +1694,7 @@ function productHTML(F) {
   const churn = E.churnRate(S), last = S.report && S.report.prodDelta;
   h += `<article class="card prod"><div class="row between"><b>${esc(I.name)}</b><span class="tag support">Élő${pr.intl ? ' · nemzetközi' : ''}</span></div><div class="sub">${esc(I.who)}</div>
     <div class="bigsum"><span class="small dim">Havi visszatérő bevétel</span><b class="num p">${fmt(pr.mrr)}</b></div>
-    <div class="facts"><span><b>${E.num(pr.users)}</b> felhasználó${last != null ? ` <span class="${last >= 0 ? 'g' : 'b'}">(${sgn(last)})</span>` : ''}</span><span>lemorzsolódás <b>${dec(churn * 100)}%</b>/hó${S.debt >= 8 ? ` <span class="w">(ebből ${dec(S.debt / 8)}% a kódkosz miatt)</span>` : ''}</span><span>piaci illeszkedés: <b class="${pr.fit >= 1 ? 'g' : pr.fit >= 0.7 ? '' : 'b'}">${E.fitLabel(pr.fit)}</b></span></div>
+    <div class="facts"><span><b>${E.num(pr.users)}</b> felhasználó${last != null ? ` <span class="${last >= 0 ? 'g' : 'b'}">(${sgn(last)})</span>` : ''}</span><span>lemorzsolódás <b>${dec(churn * 100)}%</b>/hó${S.debt >= 8 ? ` <span class="w">(ebből ${dec(S.debt / 8)}% a kódkáosz miatt)</span>` : ''}</span><span>piaci illeszkedés: <b class="${pr.fit >= 1 ? 'g' : pr.fit >= 0.7 ? '' : 'b'}">${E.fitLabel(pr.fit)}</b></span></div>
     <div class="small dim">Minőség ${Math.round(pr.quality)}/100 · ebben a hónapban ${f.dq >= 0 ? '+' : ''}${f.dq.toFixed(1).replace('.', ',')} (kopás ${f.decay.toFixed(1).replace('.', ',')}/hó, a bevétellel nő)</div>
     ${bar(pr.quality / 100, 'pr')}
     ${contribHTML('product')}<div class="row between" style="margin-top:4px"><div class="row"><span class="team">${teamHTML(team)}</span><span class="small dim">${f.rate ? `+${Math.round(f.rate)} pont/hó` : ''}</span></div><button class="btn sm" data-act="pickfor" data-t="product">Ember +</button></div>
@@ -1717,7 +1717,7 @@ function viewTeam(F) {
   const cr = S.crunch;
   let h = `<h2>Csapat <span class="small dim">${S.people.length}/${E.cap(S)} fő · bérek ${fmt(E.payroll(S))}/hó</span></h2>
   <article class="card">
-    <label class="sw"><span><b>Hajtás ebben a hónapban</b><br><span class="small dim">+30% tempó, de +10 stressz és több kódkosz mindenkinek, aki fejleszt.</span></span><input type="checkbox" data-act="crunch" ${cr ? 'checked' : ''}></label>
+    <label class="sw"><span><b>Hajtás ebben a hónapban</b><br><span class="small dim">+30% tempó, de +10 stressz és több kódkáosz mindenkinek, aki fejleszt.</span></span><input type="checkbox" data-act="crunch" ${cr ? 'checked' : ''}></label>
     <label class="sw"><span><b>Kötelező szabadság</b><br><span class="small dim">Aki 70% stressz fölé ér, automatikusan pihenni megy (te nem).</span></span><input type="checkbox" data-act="autorest" ${S.autoRest ? 'checked' : ''}></label>
   </article>`;
   const hot = S.people.filter(p => F.per[p.id].stress >= 60).length;
