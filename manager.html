@@ -1848,11 +1848,15 @@ function viewCompany(F) {
 // ---------- modális ablakok ----------
 function openModal(html, cls) {
   const m = $('#modal'), sh = m.querySelector('.sheet');
+  // ugyanannak a lapnak az újrarajzolásakor a görgetés és a fókusz megmarad
+  const same = !m.hidden && ui.modalKey && ui.modalKey === ui.nextKey;
+  const top = sh.scrollTop, fk = same ? focusKey(document.activeElement) : null;
+  ui.modalKey = ui.nextKey || null; ui.nextKey = null;
   sh.className = 'sheet ' + (cls || '');
   sh.innerHTML = html;
   m.hidden = false;
-  sh.scrollTop = 0;
-  const f = sh.querySelector('[data-focus]') || sh.querySelector('button:not([disabled])');
+  sh.scrollTop = same ? top : 0;
+  const f = (fk && sh.querySelector(fk)) || (same ? null : sh.querySelector('[data-focus]') || sh.querySelector('button:not([disabled])'));
   if (f) f.focus({ preventScroll: true });
 }
 function closeModal() { $('#modal').hidden = true; $('#modal .sheet').innerHTML = ''; }
@@ -1902,6 +1906,7 @@ function showIdeas(pv) {
     <button class="btn big" data-act="close" style="margin-top:12px">Mégse</button>`);
 }
 function showPick(target) {
+  ui.nextKey = 'pick:' + target;
   const lbl = whereLabel(target);
   openModal(`<p class="kicker">Beosztás</p><h2 id="mTitle">Ki dolgozzon itt?</h2><p class="small dim">${esc(lbl)}</p>
     ${S.people.map(p => { const here = p.assign === target; return `<button class="choice" data-act="pick" data-id="${p.id}" data-t="${target}" ${here ? 'disabled' : ''}><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">Most: ${esc(whereLabel(E.where(S, p)))} · stressz ${Math.round(p.stress)}%</span></span><span class="small g">${here ? 'itt van' : esc(effectOf(p, target))}</span></span></button>`; }).join('')}
@@ -1909,6 +1914,7 @@ function showPick(target) {
 }
 // rákoppintás egy emberre a jelenetben: névjegy és gyors átosztás
 function showWho(pid) {
+  ui.nextKey = 'who:' + pid;
   const p = S.people.find(x => x.id === pid); if (!p) return;
   const F = E.forecast(S), f = F.per[p.id], w = f.where;
   const task = w === 'bench' ? (F.helpTo ? 'Besegít: ' + whereLabel(F.helpTo) : 'Nincs hol besegítenie') : whereLabel(w);
