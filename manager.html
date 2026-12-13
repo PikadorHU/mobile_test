@@ -20,6 +20,8 @@ small,.small{font-size:13px}
 #top{position:relative;background:#0e1511;border-bottom:1px solid var(--line)}
 #scene svg{display:block;width:100%;height:auto;aspect-ratio:360/150}
 #sceneLabel{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 0;font-size:13px;pointer-events:none}
+#sceneLegend{position:absolute;left:8px;bottom:6px;display:flex;align-items:center;gap:4px;font-size:11px;color:#cfe3d5;background:rgba(6,12,8,.72);padding:2px 8px;border-radius:999px;pointer-events:none}
+#sceneLegend i{width:8px;height:8px;border-radius:2px;display:inline-block}
 #sceneLabel span{background:rgba(6,12,8,.72);padding:3px 9px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sticky{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 #hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:8px 6px 4px}
@@ -183,6 +185,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   <header id="top">
     <div id="scene"></div>
     <div id="sceneLabel"></div>
+    <div id="sceneLegend" aria-hidden="true"><span>Monitor = stressz:</span><i style="background:#3ddc84"></i><i style="background:#f5b84b"></i><i style="background:#ff9f43"></i><i style="background:#ff6b6b"></i><span>· zZ lazább · laptop: karbantart</span></div>
   </header>
   <div id="sticky">
     <section id="hud" aria-label="A cég állapota"></section>
@@ -1407,7 +1410,7 @@ function toast(msg, kind) {
 const SKIN = ['#f3cfb1', '#e2ae88', '#c68c63', '#9b6645', '#6a442f'];
 const HAIR = ['#2a1c13', '#5b3a21', '#a9742e', '#e3c47c', '#b34b2b', '#3e3f4a'];
 const SHIRT = ['#3ddc84', '#4fd1c5', '#6cb6ff', '#f5b84b', '#ff8a65', '#c39bf0', '#e6f2e9', '#8fa3ad'];
-const SCREEN = { client: '#3ddc84', product: '#4fd1c5', maint: '#f5b84b', sales: '#6cb6ff', fund: '#f2f7f3', bench: '#8fa3ad' };
+const SCREEN = { client: '#3ddc84', product: '#4fd1c5', maint: '#f5b84b', sales: '#6cb6ff', fund: '#f2f7f3', bench: '#1e2b23' };
 const kindOf = w => (w.startsWith('p:') ? 'client' : w);
 function head(L, x, y, r, face) {
   const hc = HAIR[L.hair], sk = SKIN[L.skin];
@@ -1471,7 +1474,14 @@ function desk(x, y, sc, p, w) {
   else s += `<rect x="${x - 6 * sc}" y="${y - 9 * sc}" width="${12 * sc}" height="${10 * sc}" rx="${3 * sc}" fill="#24312a"/>`;
   s += `<rect x="${x - 16 * sc}" y="${y}" width="${32 * sc}" height="${3.6 * sc}" rx="1" fill="#7a5c3e"/><rect x="${x - 16 * sc}" y="${y + 3.6 * sc}" width="${32 * sc}" height="${1.2 * sc}" fill="#4b3826"/>`;
   s += `<rect x="${x - 14 * sc}" y="${y + 4.8 * sc}" width="${2 * sc}" height="${9 * sc}" fill="#3a2c1e"/><rect x="${x + 12 * sc}" y="${y + 4.8 * sc}" width="${2 * sc}" height="${9 * sc}" fill="#3a2c1e"/>`;
-  s += `<rect x="${x + 3 * sc}" y="${y - 9.5 * sc}" width="${12 * sc}" height="${8.6 * sc}" rx="${1.2 * sc}" fill="#0b120e"/><rect class="${p && k !== 'bench' ? 'scr' : ''}" x="${x + 4 * sc}" y="${y - 8.5 * sc}" width="${10 * sc}" height="${6.6 * sc}" fill="${SCREEN[k] || SCREEN.bench}"/><rect x="${x + 8.4 * sc}" y="${y - 0.9 * sc}" width="${1.2 * sc}" height="${1 * sc}" fill="#0b120e"/>`;
+  // monitor színe = stressz; karbantartó laptopon dolgozik; lazább tempó: zZ
+  const scol = !p ? SCREEN.bench : p.stress >= 70 ? '#ff6b6b' : p.stress >= 60 ? '#ff9f43' : p.stress >= 40 ? '#f5b84b' : '#3ddc84';
+  if (p && w === 'maint') {
+    s += `<path d="M${x + 2 * sc} ${y} l${2 * sc} ${-6.5 * sc} h${10 * sc} l${-2 * sc} ${6.5 * sc} z" fill="#c9d3cc"/><path d="M${x + 4.6 * sc} ${y - 1 * sc} l${1.5 * sc} ${-4.6 * sc} h${7 * sc} l${-1.5 * sc} ${4.6 * sc} z" class="scr" fill="${scol}"/><rect x="${x} " y="${y - 0.6 * sc}" width="${15 * sc}" height="${1.2 * sc}" rx="${0.5 * sc}" fill="#9aa59e"/>`;
+  } else {
+    s += `<rect x="${x + 3 * sc}" y="${y - 9.5 * sc}" width="${12 * sc}" height="${8.6 * sc}" rx="${1.2 * sc}" fill="#0b120e"/><rect class="${p && k !== 'bench' ? 'scr' : ''}" x="${x + 4 * sc}" y="${y - 8.5 * sc}" width="${10 * sc}" height="${6.6 * sc}" fill="${p ? scol : SCREEN.bench}"/><rect x="${x + 8.4 * sc}" y="${y - 0.9 * sc}" width="${1.2 * sc}" height="${1 * sc}" fill="#0b120e"/>`;
+  }
+  if (p && p.tempo === 'light' && w !== 'bench') s += `<text x="${x - 9 * sc}" y="${y - 22 * sc}" font-size="${6 * sc}" fill="#9fc9c0" font-family="sans-serif" font-weight="700">zZ</text>`;
   return s;
 }
 function sceneSVG() {
