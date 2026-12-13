@@ -91,6 +91,11 @@ Diagnózis:
 | Lelkes junior | kétszeres tanulás, bér ×0,8 |
 | Rendíthetetlen | feleannyi stressz |
 
+**Tempó és besegítés:**
+- Mindenkinek beállítható a tempója: **lazább** tempóban 60% teljesítmény, de projekten csak +3 stressz (+7 helyett), és kevesebb tapasztalat.
+- **Besegít, ahol kell** (a korábbi „nincs feladata” helyett): 35% teljesítménnyel oda megy, ahol a legnagyobb a lemaradás (csúszó projekt, különben a termék, különben karbantartás), közben a stressze −8. A szabadság gyorsabban pihentet, de nem termel.
+- A projekt- és termékkártyák személyenként mutatják, ki mennyi pontot tesz hozzá.
+
 **Stressz havonta:**
 
 | Tevékenység | Változás |
