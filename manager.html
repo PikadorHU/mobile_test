@@ -196,6 +196,33 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .pop{animation:pop .4s ease}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (min-width:600px){#view{padding:4px 18px 20px}}
+/* ---------- tablet: 2 oszlop álló, 3 oszlop fekvő helyzetben ---------- */
+.colh{display:none}
+body.wide #app{max-width:1600px;height:100vh;height:100dvh;padding-bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+body.w3 #app{grid-template-columns:minmax(380px,34%) minmax(0,1fr)}
+body.wide #top{grid-column:1;grid-row:1;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+body.wide #sticky{grid-column:2;grid-row:1;position:static;display:flex;flex-direction:column;padding:6px 10px 8px;min-width:0}
+body.wide #hud{padding:4px 2px}
+body.wide #headGoal .goal,body.wide #headGoal .hint{margin:6px 4px 0}
+body.wide #view{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:0 10px;min-height:0}
+body.w3 #view{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.wide .col{overflow-y:auto;min-height:0;padding:0 6px 28px;overscroll-behavior:contain}
+body.wide .colh{display:block;position:sticky;top:0;z-index:2;margin:0 -6px;padding:8px 6px 6px;background:var(--bg);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);border-bottom:1px solid var(--line)}
+body.w3 #tabs{display:none}
+body.wide:not(.w3) #tabs{grid-template-columns:repeat(2,1fr);padding:4px 2px 2px}
+body.wide:not(.w3) #tabs [data-tab=work]{display:none}
+body.wide #bar{position:static;grid-column:1/-1;grid-row:3;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+body.wide #bar>div{max-width:none;display:flex;align-items:center;justify-content:flex-end;gap:16px}
+body.wide #barInfo{margin:0;text-align:right}
+body.wide #endBtn{width:auto;min-width:300px;padding:0 28px}
+body.wide #modal{align-items:center}
+body.wide .sheet{max-width:640px;max-height:88%;border-radius:22px;border-bottom:1px solid var(--line)}
+body.wide .sheet.full{max-width:980px;height:auto;max-height:94%;border:1px solid var(--line);border-radius:22px;padding-top:18px}
+body.wide .lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+body.w3 .lanes{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.wide .founders{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.wide .founders .founder{height:100%}
+
 </style>
 </head>
 <body>
@@ -212,6 +239,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
       <button role="tab" data-act="tab" data-tab="team">Csapat<i></i></button>
       <button role="tab" data-act="tab" data-tab="company">Cég<i></i></button>
     </nav>
+    <div id="headGoal"></div>
   </div>
   <main id="view"><p class="empty">Betöltés…</p></main>
   <footer id="bar"><div><div id="barInfo"></div><button id="endBtn" data-act="end">Hónap lezárása</button></div></footer>
@@ -1934,6 +1962,12 @@ function focusKey(el) {
   const d = el.dataset;
   return ['act', 'id', 'tab', 't', 'k', 'l', 'i'].filter(k => d[k] != null).map(k => `[data-${k}="${CSS.escape(d[k])}"]`).join('');
 }
+// ---------- elrendezés: telefon (1 oszlop), álló tablet (2), fekvő tablet / asztali (3) ----------
+const MQ2 = window.matchMedia('(min-width: 760px)'), MQ3 = window.matchMedia('(min-width: 1180px)');
+function layoutCols() { return MQ3.matches ? 3 : MQ2.matches ? 2 : 1; }
+function applyLayout() { const n = layoutCols(); document.body.classList.toggle('wide', n > 1); document.body.classList.toggle('w3', n === 3); }
+applyLayout();
+for (const m of [MQ2, MQ3]) { const f = () => { applyLayout(); if (S) render(); }; if (m.addEventListener) m.addEventListener('change', f); else m.addListener(f); }
 function render() {
   if (!S) return;
   const fk = focusKey(document.activeElement);
@@ -1942,8 +1976,20 @@ function render() {
   $('#sceneLabel').innerHTML = `<span>${esc(S.name || 'Garázsból cég')}</span><span>${esc(E.LV(S).city)} · ${esc(E.OFFICES[S.office].name)} · <b class="num">${S.month}.</b>/${E.months(S)}</span>`;
   renderHUD(F);
   renderTabs(F);
-  const body = ui.tab === 'team' ? viewTeam(F) : ui.tab === 'company' ? viewCompany(F) : viewWork(F);
-  $('#view').innerHTML = goalHTML() + hintHTML(F) + body;
+  const n = layoutCols();
+  if (n === 1) {
+    const body = ui.tab === 'team' ? viewTeam(F) : ui.tab === 'company' ? viewCompany(F) : viewWork(F);
+    $('#headGoal').innerHTML = '';
+    $('#view').innerHTML = goalHTML() + hintHTML(F) + body;
+  } else {
+    // tablet: oszlopok egymás mellett, mindegyik saját görgetéssel
+    const keep = {}; document.querySelectorAll('#view .col').forEach(c => { keep[c.dataset.col] = c.scrollTop; });
+    $('#headGoal').innerHTML = goalHTML();
+    const cols = n === 3 ? ['work', 'team', 'company'] : ['work', ui.tab === 'company' ? 'company' : 'team'];
+    const VIEW = { work: viewWork, team: viewTeam, company: viewCompany }, NAME = { work: 'Munka', team: 'Csapat', company: 'Cég' };
+    $('#view').innerHTML = cols.map(k => `<div class="col" data-col="${k}"><p class="colh">${NAME[k]}</p>${k === 'work' ? hintHTML(F) : ''}${VIEW[k](F)}</div>`).join('');
+    document.querySelectorAll('#view .col').forEach(c => { if (keep[c.dataset.col]) c.scrollTop = keep[c.dataset.col]; });
+  }
   const idle = S.people.filter(p => F.per[p.id].where === 'bench' && !F.helpTo).length;
   const late = S.projects.filter(pr => F.proj[pr.id].status === 'late' || F.proj[pr.id].status === 'idle').length;
   const warn = F.cashEnd < 0 ? '<span class="b">mínuszba fordulsz!</span>' : idle ? `<span class="w">${idle} ember feladat nélkül</span>` : late ? `<span class="w">${late} projekt csúszik</span>` : '';
@@ -1968,7 +2014,8 @@ function renderTabs(F) {
   const late = S.projects.filter(pr => F.proj[pr.id].status !== 'ok').length + (F.support.served < 1 ? 1 : 0);
   for (const b of document.querySelectorAll('#tabs button')) {
     const t = b.dataset.tab;
-    b.setAttribute('aria-selected', String(t === ui.tab));
+    const cur = layoutCols() === 2 && ui.tab === 'work' ? 'team' : ui.tab;
+    b.setAttribute('aria-selected', String(t === cur));
     b.querySelector('i').textContent = t === 'work' ? (late || '') : t === 'team' ? (warn || '') : (F.cashEnd < 0 ? '!' : '');
   }
 }
@@ -2356,12 +2403,12 @@ function showBoard() {
   openModal(`<p class="kicker">Beosztási tábla · ${S.month}. hónap</p><h2 id="mTitle">Ki hova menjen?</h2>
     <p class="small ${badN ? 'w' : 'g'}">${badN ? `${badN} projekt nem lesz kész időre · ${missing} pont/hó hiányzik` : 'Minden projekt határidőre kész lesz.'}${helpers ? ` · ${helpers} besegítő` : ''}</p>
     <p class="small dim">${selP ? `<b class="g">${esc(selP.founder ? 'Te' : selP.name)}</b> kijelölve: koppints arra a sávra, ahová menjen.` : 'Koppints egy emberre, majd a sávra, ahová menjen. A pötty színe a stressz.'}</p>
-    ${lanes.map(l => { const ppl = S.people.filter(p => p.assign === l.t);
+    <div class="lanes">${lanes.map(l => { const ppl = S.people.filter(p => p.assign === l.t);
       const can = selP && selP.assign !== l.t && !(l.t === 'fund' && !selP.founder);
       return `<div class="lane ${l.cls} ${can ? 'target' : ''}" ${can ? `data-act="bput" data-t="${esc(l.t)}" role="button" tabindex="0"` : ''}>
         <div class="row between"><b>${esc(l.name)}</b><span class="small ${l.cls === 'bad' ? 'b' : l.cls === 'ok' ? 'g' : 'dim'}">${esc(l.stat)}</span></div>
         <div class="small dim">${esc(l.sub)}${l.miss ? ` · <span class="b">${l.miss} pont hiányzik</span>` : ''}</div>
-        <div class="pchips">${ppl.map(chip).join('') || '<span class="small dim">senki</span>'}</div></div>`; }).join('')}
+        <div class="pchips">${ppl.map(chip).join('') || '<span class="small dim">senki</span>'}</div></div>`; }).join('')}</div>
     <button class="btn pri big" data-act="close" style="margin-top:10px">Kész</button>`, 'full');
 }
 function startScreen() {
@@ -2533,7 +2580,7 @@ document.addEventListener('click', ev => {
   if (a === 'close') { closeModal(); if (S) render(); return; }
   if (!S) return;
   switch (a) {
-    case 'tab': ui.tab = b.dataset.tab; ui.confirm = null; sfx('tap'); render(); { const st = $('#sticky'); if (st.getBoundingClientRect().top <= 0) window.scrollTo(0, $('#top').offsetHeight); } return;
+    case 'tab': ui.tab = b.dataset.tab; ui.confirm = null; sfx('tap'); render(); if (layoutCols() > 1) return; { const st = $('#sticky'); if (st.getBoundingClientRect().top <= 0) window.scrollTo(0, $('#top').offsetHeight); } return;
     case 'end': buzz(10); endTurn(); return;
     case 'next': afterReport(); return;
     case 'choose': onChoose(+b.dataset.i); return;

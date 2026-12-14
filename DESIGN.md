@@ -441,6 +441,22 @@ Mit mutatnak a számok:
   - 16 px-es űrlapmezők (iOS-en nem nagyít rá).
 - **Offline:** rendszerbetűk, nincs külső függőség.
 
+### 6.x Tabletes nézet
+
+Az elrendezés a képernyő szélességétől függ:
+
+| Szélesség | Elrendezés |
+|---|---|
+| 760 px alatt | Telefonos nézet, ahogy eddig. |
+| 760 px-től (álló tablet) | Két oszlop. Bal oldalt mindig a Munka látszik, jobb oldalt a Csapat vagy a Cég, egy kétgombos fülsorral váltható. |
+| 1180 px-től (fekvő tablet, asztali gép) | Három oszlop: Munka, Csapat és Cég egyszerre. Nincs fülsor. |
+
+A tabletes nézet részletei:
+- **Fejléc:** bal oldalt az irodajelenet. Jobb oldalt a mutatók és az aktuális cél vagy figyelmeztetés (befektetői elvárás, válság).
+- **Oszlopok:** mindegyik külön görgethető, és újrarajzoláskor megtartja a görgetési helyét.
+- **Alsó sáv:** a hónap lezárása gomb jobbra igazítva, mellette a várható egyenleg.
+- **Ablakok:** a modális ablakok középre igazított párbeszédablakok. A beosztási tábla sávjai 2–3 oszlopban, a pályák és alapítók rácsban jelennek meg.
+
 ## 7. Továbbfejlesztési irányok
 
 - Nehézségi szintek: kezdőtőke, eseménygyakoriság, piaci illeszkedés szórása.
