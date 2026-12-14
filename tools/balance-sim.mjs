@@ -1,11 +1,5 @@
-// Balansz-szimulátor a Garázsból cég játékhoz.
-// Botok játszanak sok seeddel a manager.html motorjával, és statisztikát adnak
-// (csődarány, pontszám-eloszlás, MRR, csapatméret, célok időzítése, események).
-//
-// Használat:  node tools/balance-sim.mjs [manager.html] [futások száma] [stratégia...]
-//   pl.       node tools/balance-sim.mjs manager.html 300 agency product
-//   GOALS=1   a célok átlagos elérési hónapja
-//   EV=1      események gyakorisága
+// Balansz-szimulátor: botok játszanak sok seeddel, statisztikát ad.
+// Használat: node sim.mjs [engine.js|manager.html] [futások száma] [stratégia...]
 import fs from 'fs';
 import vm from 'vm';
 
@@ -177,7 +171,7 @@ function recklessTurn(E, S, cfg, T) {
 
 export function runGame(E, strat, seed, opts = {}) {
   const cfg = STRATS[strat];
-  const S = E.newGame({ seed, founder: opts.founder });
+  const S = E.newGame({ seed, founder: opts.founder, level: opts.level });
   const T = { dec: 0, turns: 0, idle: 0, loans: 0, events: {} };
   while (!S.over) {
     const d0 = T.dec;
@@ -219,9 +213,9 @@ export function report(E, strat, N, opts = {}) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const file = process.argv[2] || new URL('../manager.html', import.meta.url).pathname;
+  const file = process.argv[2] || new URL('./engine.js', import.meta.url).pathname;
   const N = +(process.argv[3] || 300);
   const strats = process.argv.slice(4);
   const E = loadEngine(file);
-  for (const s of (strats.length ? strats : Object.keys(STRATS))) report(E, s, N, { events: process.env.EV, goals: process.env.GOALS });
+  for (const s of (strats.length ? strats : Object.keys(STRATS))) { const r = report(E, s, N, { events: process.env.EV, goals: process.env.GOALS, level: process.env.LV }); if (process.env.LV) { const st = r.map(x => x.over === "bankrupt" ? 0 : E.starsFor({ level: process.env.LV }, x)); console.log("   csillag 0/1/2/3:", [0,1,2,3].map(k => Math.round(st.filter(v => v === k).length / N * 100) + "%").join(" ")); } }
 }

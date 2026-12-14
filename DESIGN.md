@@ -299,6 +299,37 @@ Cégérték = készpénz + termék + ügyfélkör + csapat − hátralévő hite
   - Adóellenőrzés.
   - Felvásárlási ajánlat.
 
+### 4.10 Kampány: pályák és helyszínek
+
+A játék pályákra bontott kampány, a Theme Hospitalhoz hasonlóan. Minden pálya új helyszín, más hossz és más szabályok. A pénz nem jön át a pályák között, így minden pálya tiszta lappal indul.
+
+- **Csillagok.** 1★ jár, ha túléled a pályát. 2★ és 3★ a részesedésed alapján jár. 1★ megnyitja a következő pályát.
+- **3★ jutalom.** A következő pályára egy hűséges, 3★-os régi kolléga is veled tart.
+- **Helyszín-szorzók.** Egy pálya ezeket állíthatja: bérek, bérleti díj, ügyfélmunka díja, piacméret, termékár, végkielégítés (hónapokban), a hajtás stressze.
+- **Létszámkorlát.** A 2. pályától legfeljebb 12 fő lehet a csapatban. A nagyobb cég több döntést jelent, nem több pakolást.
+- **Munkabónusz.** A 2. pályától, ha egy munka kiváló minőségű és határidőre kész, 40% eséllyel extrát ad. Ez lehet jutalom, ajánlás, jobb jelöltek, újrahasznosítható kód (−25% munka a következő megbízásnál) vagy sajtó.
+
+| Pálya | Hossz | Indulás | Ami más | 2★ / 3★ |
+|---|---|---|---|---|
+| 1. Budapest – Garázsból cég | 3 év | alapító, 8 000 € | az eredeti játék, változatlanul | 300 e / 1 M € |
+| 2. Budapest – Felnövés | 4 év | 4 fő, coworking, 35 000 €, élő számlázó termék | versenytárs a 4. hónaptól | 1,2 M / 3 M € |
+| 3. Berlin – Berlini startup | 5 év | 3 fő, kis iroda, 150 000 € befektetői pénz (80% a tiéd) | bérek ×1,6, díjak ×1,5, piac ×1,5, 3 havi végkielégítés, a hajtás stressze ×1,4; befektetői mérföldkő: 10 000 € MRR a 18. hónapig, különben −40% részesedés; adatvédelmi ellenőrzés | 2,5 M / 6 M € |
+| 4–6. Szilícium-völgy, Szingapúr, Nemzetközi | 5–7 év | hamarosan | | |
+
+**Versenytárs.** Ereje 0–100. Az ajánlatok száma a `str/250` arányában csökken, a termék organikus növekedése a `str/300` arányában. Gyakrabban jön az „Elcsábítanák” esemény. Saját eseményei vannak: árháború és ügyfél-elcsábítás. Havonta erősödik. Gyengíti a kiváló leszállított munka, a 70 feletti termékminőség és a jó hírnév.
+
+**Balansz** (`balance-sim`, `LV=<pálya>`):
+
+| Pálya | Stratégia | Csőd | Medián részesedés |
+|---|---|---|---|
+| Felnövés | ügynökség | 0% | ~2 M |
+| Felnövés | termék | ~4% | ~1,6 M |
+| Felnövés | VC | ~19% | ~1,3 M |
+| Berlin | termék | ~25% | ~2,8 M |
+| Berlin | VC | ~7% | ~3,2 M |
+
+A Berlin pálya szándékosan kemény.
+
 ## 5. Balansz
 
 A motor DOM nélküli, és a teljes állapot sima JSON, véletlenmagos véletlenszámokkal. Így robotok több ezer futást játszhatnak le másodpercek alatt. Eszköz: `tools/balance-sim.mjs`.
