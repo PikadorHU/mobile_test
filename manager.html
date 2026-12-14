@@ -1787,7 +1787,7 @@ let meta = loadMeta();
 if (!meta.camp) meta.camp = { stars: {}, best: {} };
 if (meta.finished > 0 && !meta.camp.stars.garage) meta.camp.stars.garage = meta.best >= 1e6 ? 3 : meta.best >= 3e5 ? 2 : 1;   // régi mentésekből
 // pálya-segédek
-function lvOpen(L) { if (L.soon) return false; if (L.n === 1) return true; const prev = E.LEVELS[L.n - 2]; return (meta.camp.stars[prev.key] || 0) >= 1; }
+function lvOpen(L) { return !L.soon; }   // minden pálya nyitva
 function starRow(n, of) { return `<span class="lstars" aria-label="${n} csillag a háromból">${'★'.repeat(n)}${'☆'.repeat((of || 3) - n)}</span>`; }
 function yearsOf(L) { return L.months / 12; }
 
