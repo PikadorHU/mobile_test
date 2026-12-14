@@ -21,7 +21,33 @@ small,.small{font-size:13px}
 #scene svg{display:block;width:100%;height:auto;aspect-ratio:360/150}
 #scene [data-act=who]{cursor:pointer}
 .choice span.small{display:block}
-.lockrow{margin-top:4px}.btn.locked{border-color:var(--info);color:var(--info)}
+.lockrow{margin-top:4px}
+.tf{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:6px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tf::-webkit-scrollbar{display:none}
+.tf button{flex:none;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}
+.tf button b{font-weight:800;color:var(--dim);margin-left:2px}
+.tf button[aria-selected=true]{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+.tf button[aria-selected=true] b{color:var(--acc-ink)}
+.tf button.zero{opacity:.45}
+body.wide .tf{flex-wrap:wrap;overflow:visible}
+.act{display:flex;align-items:center;gap:8px;margin:8px 0 2px;padding:6px 10px;border-radius:10px;background:#132219;border:1px solid #23402d;font-size:14px;font-weight:700}
+.act .ai{font-size:18px;line-height:1}
+.act .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act.rest{background:#13202a;border-color:#24405a}
+.act.maint{background:#1d1d12;border-color:#4a4420}
+.act.sales,.act.fund{background:#1d1626;border-color:#3d2f55}
+.act.bench{background:#171d19;border-color:var(--line);font-weight:600}
+.act .tz{font-size:12px;font-weight:700;color:var(--dim);white-space:nowrap}
+.act .num{color:var(--acc);font-size:13px}
+.trait{margin:4px 0 0}
+.trait summary{cursor:pointer;font-size:14px;color:var(--dim);list-style:none;min-height:28px;display:flex;align-items:center;gap:6px}
+.trait summary::-webkit-details-marker{display:none}
+.trait summary::after{content:'ⓘ';font-size:13px;opacity:.8}
+.trait p{margin:2px 0 0}
+.selrow{gap:8px;margin-top:6px;align-items:stretch}
+.selrow select{flex:1;min-width:0;margin-top:0}
+.lockb{flex:none;min-width:48px;font-size:18px;padding:0}
+.bar.thin{height:5px;margin:6px 0 2px}.btn.locked{border-color:var(--info);color:var(--info)}
 .pchip.lk{opacity:.75;cursor:default;border-style:dashed}.lki{font-size:10px;background:var(--info);color:#04121f;border-radius:4px;padding:0 4px}
 select:disabled{opacity:.6}
 .hiring{margin:26px -14px 0;padding:6px 14px 12px;background:#0f1822;border-top:2px solid #2a4a66;border-bottom:1px solid #1d3346}
@@ -1929,6 +1955,32 @@ function whereLabel(w) {
   if (w.startsWith('p:')) { const pr = E.project(S, +w.slice(2)); return pr ? `${pr.type} (${pr.client})` : 'Nincs feladata'; }
   return { product: 'Saját termék', sales: 'Értékesítés', maint: S.retainers.length ? 'Karbantartás és üzemeltetés' : 'Karbantartás', rest: 'Szabadság', fund: 'Befektetői tárgyalás', bench: 'Besegít, ahol kell' }[w] || w;
 }
+// tevékenység ikonja és rövid neve a kártyákhoz
+function actOf(p, f) {
+  const w = f.where;
+  if (w === 'rest') return { i: '🏖️', t: p.sick ? 'Beteg' : 'Szabadságon', c: 'rest' };
+  if (w === 'bench') return { i: '🤝', t: helpLabel(), c: 'bench' };
+  if (w === 'maint') return { i: '🔧', t: S.retainers.length ? 'Karbantart és üzemeltet' : 'Karbantart', c: 'maint' };
+  if (w === 'sales') return { i: '📞', t: 'Értékesít', c: 'sales' };
+  if (w === 'fund') return { i: '💼', t: 'Befektetőkkel tárgyal', c: 'fund' };
+  if (w === 'product') return { i: '🚀', t: S.product ? E.idea(S.product.key).name : 'Saját termék', c: 'work' };
+  const pr = w.startsWith('p:') && E.project(S, +w.slice(2));
+  return { i: '💻', t: pr ? `${pr.type} · ${pr.client}` : 'Projekt', c: 'work' };
+}
+function helpLabel() { const h = ui.F && ui.F.helpTo; if (!h) return 'Besegítene, de nincs hol'; const pr = h.startsWith('p:') && E.project(S, +h.slice(2)); return 'Besegít: ' + (pr ? pr.type : whereLabel(h)); }
+// a Csapat fül szűrői
+const TEAM_FILTERS = [['all', 'Mindenki'], ['work', '💻 Dolgozik'], ['light', '😌 Lazán'], ['rest', '🏖️ Szabin'], ['maint', '🔧 Karbantart'], ['sales', '📞 Értékesít'], ['bench', '🤝 Besegít'], ['hire', '➕ Felvétel']];
+function teamCat(p, f) {
+  const w = f.where;
+  if (w === 'rest' || w === 'bench' || w === 'maint' || w === 'sales') return w;
+  return 'work';
+}
+function inFilter(tf, p, f) {
+  if (tf === 'all') return true;
+  if (tf === 'light') return p.tempo === 'light' && !['rest', 'bench', 'fund'].includes(f.where);
+  if (tf === 'work') return teamCat(p, f) === 'work' && p.tempo !== 'light';
+  return teamCat(p, f) === tf;
+}
 // mit hozna, ha ide tennénk (próbaszámítás a motorral)
 function effectOf(p, target) {
   const old = p.assign; p.assign = target;
@@ -1995,6 +2047,7 @@ function render() {
   const warn = F.cashEnd < 0 ? '<span class="b">mínuszba fordulsz!</span>' : idle ? `<span class="w">${idle} ember feladat nélkül</span>` : late ? `<span class="w">${late} projekt csúszik</span>` : '';
   $('#barInfo').innerHTML = `Várható egyenleg a hónap végén: <b class="num ${F.cashEnd < 0 ? 'b' : ''}">${fmt(F.cashEnd)}</b>${warn ? ' · ' + warn : ''}`;
   $('#endBtn').textContent = S.month >= E.months(S) ? 'Az utolsó hónap lezárása' : `${S.month}. hónap lezárása`;
+  const tsel = document.querySelector('.tf [aria-selected=true]'); if (tsel) tsel.parentElement.scrollLeft = Math.max(0, tsel.offsetLeft - tsel.parentElement.offsetLeft - 40);
   if (fk && $('#modal').hidden) { const el = document.querySelector(fk); if (el) el.focus({ preventScroll: true }); }
 }
 function renderHUD(F) {
@@ -2189,34 +2242,43 @@ function expandHTML() {
 function viewTeam(F) {
   const cr = S.crunch;
   let h = `<button class="btn big" data-act="board" style="margin-top:10px">Beosztási tábla · ki hova menjen</button><h2>Csapat <span class="small dim">${S.people.length}/${E.cap(S)} fő · bérek ${fmt(E.payroll(S))}/hó</span></h2>
-  <article class="card">
+`;
+  const crunchCard = `  <article class="card">
     <label class="sw"><span><b>Hajtás ebben a hónapban</b><br><span class="small dim">+30% tempó, de +10 stressz és több kódkáosz mindenkinek, aki fejleszt.</span></span><input type="checkbox" data-act="crunch" ${cr ? 'checked' : ''}></label>
     <label class="sw"><span><b>Kötelező szabadság</b><br><span class="small dim">Aki 70% stressz fölé ér, automatikusan pihenni megy (te nem).</span></span><input type="checkbox" data-act="autorest" ${S.autoRest ? 'checked' : ''}></label>
   </article>`;
+  const tf = ui.tf || 'all';
+  const cnt = { hire: S.candidates.length };
+  for (const [k] of TEAM_FILTERS) if (k !== 'hire') cnt[k] = S.people.filter(p => inFilter(k, p, F.per[p.id])).length;
+  h += `<div class="tf" role="tablist" aria-label="Szűrés">${TEAM_FILTERS.map(([k, l]) => `<button role="tab" data-act="tf" data-k="${k}" aria-selected="${tf === k}" ${!cnt[k] && tf !== k ? 'class="zero"' : ''}>${l} <b>${cnt[k]}</b></button>`).join('')}</div>`;
+  const shown = S.people.filter(p => inFilter(tf, p, F.per[p.id]));
+  if (tf !== 'all' && tf !== 'hire' && !shown.length) h += `<p class="empty">Ebben a csoportban most nincs senki.</p>`;
+  if (tf === 'all') h += crunchCard;
   const hot = S.people.filter(p => F.per[p.id].stress >= 60).length;
   const avgSt = S.people.reduce((a, p) => a + p.stress, 0) / S.people.length;
-  h += `<p class="small dim">Átlagos stressz ${Math.round(avgSt)}%${hot ? ` · <span class="w">${hot} ember 60% fölött a hónap végén</span>` : ''}. 60% fölött lassul a munka, 70% fölött felmondhatnak.</p>`;
-  for (const p of S.people) {
-    const f = F.per[p.id], T = E.TRAITS[p.trait], st = p.stress;
+  if (tf === 'all') h += `<p class="small dim">Átlagos stressz ${Math.round(avgSt)}%${hot ? ` · <span class="w">${hot} ember 60% fölött a hónap végén</span>` : ''}. 60% fölött lassul a munka, 70% fölött felmondhatnak.</p>`;
+  for (const p of tf === 'hire' ? [] : shown) {
+    const f = F.per[p.id], T = E.TRAITS[p.trait], st = p.stress, A = actOf(p, f);
     const stCls = f.stress >= 70 ? 'hi' : f.stress >= 60 ? 'mid' : '';
-    const warn = f.burn ? '<span class="chip b">Kiégés küszöbén!</span>' : f.quit ? `<span class="chip b">Felmondhat: ${pct(f.quit)}</span>` : f.where === 'bench' ? (F.helpTo ? `<span class="chip">Besegít: ${esc(whereLabel(F.helpTo))}</span>` : '<span class="chip w">Nincs hol besegítenie</span>') : '';
+    const warn = f.burn ? '<span class="chip b">🔥 Kiégés küszöbén!</span>' : f.quit ? `<span class="chip b">🚪 Felmondhat: ${pct(f.quit)}</span>` : '';
     const forced = f.where !== p.assign && f.where === 'rest' ? (p.sick ? 'Beteg, ebben a hónapban pihen.' : p.founder ? 'Kényszerpihenő ebben a hónapban.' : 'Kötelező szabadságon ebben a hónapban.') : '';
     const confirming = ui.confirm === 'fire:' + p.id;
     const fire = p.founder ? '' : `<button class="link" data-act="fire" data-id="${p.id}">Elbocsátás</button>`;
     h += `<article class="card person ${f.quit || f.burn ? 'dang' : ''}">
-      <div class="row">${avatar(p, 40)}<div class="grow"><div class="row between"><b>${esc(p.founder ? 'Te (alapító)' : p.name + ' ' + p.last)}</b><span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}${'☆'.repeat(5 - p.skill)}</span></div>
-      <div class="row between sub"><span>${esc(T.name)} · ${p.founder ? 'nincs fizetésed' : fmt(p.salary) + '/hó'}${p.loyal ? ' · hűséges' : ''}</span>${fire}</div></div></div>
-      <p class="small dim" style="margin:2px 0 0">${esc(T.desc)}</p>
-      <div class="duo"><div><div class="row between small"><span>Stressz</span><span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span></div>${bar(st / 100, 'st ' + stCls)}</div>
-      ${p.skill < 5 ? `<div><div class="row between small"><span>Fejlődés</span><span class="num">${p.skill + 1}★-ig</span></div>${bar(p.xp / E.xpNeed(p), 'xp')}</div>` : '<div class="small dim">Mesterszint<br>(5★)</div>'}</div>
+      <div class="row">${avatar(p, 40)}<div class="grow"><div class="row between"><b>${esc(p.founder ? 'Te (alapító)' : p.name + ' ' + p.last)}${p.loyal ? ' <span title="Hűséges" aria-label="hűséges">💚</span>' : ''}</b><span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}${'☆'.repeat(5 - p.skill)}</span></div>
+      <div class="row between sub"><span>${p.founder ? 'nincs fizetésed' : '💶 ' + fmt(p.salary) + '/hó'}</span>${fire}</div></div></div>
+      <div class="act ${A.c}"><span class="ai" aria-hidden="true">${A.i}</span><span class="grow">${esc(A.t)}</span>${p.tempo === 'light' && !['rest', 'bench', 'fund'].includes(f.where) ? '<span class="tz" title="Lazább tempó">😌 lazán</span>' : ''}${p.locked ? '<span title="Rögzítve" aria-label="rögzítve">🔒</span>' : ''}${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? `<span class="num">+${Math.round(f.out)}</span>` : ''}</div>
+      <details class="trait"><summary>${esc(T.name)}</summary><p class="small dim">${esc(T.desc)}</p></details>
+      <div class="duo"><div><div class="row between small"><span>😓 Stressz</span><span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span></div>${bar(st / 100, 'st ' + stCls)}</div>
+      ${p.skill < 5 ? `<div><div class="row between small"><span>📈 Fejlődés</span><span class="num">${p.skill + 1}★-ig</span></div>${bar(p.xp / E.xpNeed(p), 'xp')}</div>` : '<div class="small dim">Mesterszint<br>(5★)</div>'}</div>
       ${forced ? `<p class="small w">${forced}</p>` : ''}
-      <div class="row between lockrow"><span class="small ${p.locked ? 'i' : 'dim'}">${p.locked ? 'Rögzítve: máshonnan nem helyezhető át' : 'Feladat'}</span><button class="btn sm ${p.locked ? 'locked' : ''}" data-act="lock" data-id="${p.id}" aria-pressed="${!!p.locked}">${p.locked ? 'Feloldás' : 'Rögzítés'}</button></div>
-      <select data-act="assign" data-id="${p.id}" ${p.locked ? 'disabled' : ''} aria-label="${esc(p.founder ? 'A te feladatod' : p.name + ' feladata')}">${assignOptions(p).map(([v, l]) => `<option value="${v}" ${v === p.assign ? 'selected' : ''}>${esc(l)} · ${esc(effectOf(p, v))}</option>`).join('')}</select>
-      ${['rest', 'bench', 'fund'].includes(f.where) ? '' : `<div class="seg tempo" role="group" aria-label="Tempó"><button data-act="tempo" data-id="${p.id}" data-l="light" aria-pressed="${p.tempo === 'light'}">Lazább<br><span class="dim">60%, stressz +3</span></button><button data-act="tempo" data-id="${p.id}" data-l="normal" aria-pressed="${p.tempo !== 'light'}">Normál<br><span class="dim">100%, stressz +7</span></button></div>`}
+      <div class="row selrow"><select data-act="assign" data-id="${p.id}" ${p.locked ? 'disabled' : ''} aria-label="${esc(p.founder ? 'A te feladatod' : p.name + ' feladata')}">${assignOptions(p).map(([v, l]) => `<option value="${v}" ${v === p.assign ? 'selected' : ''}>${esc(l)} · ${esc(effectOf(p, v))}</option>`).join('')}</select><button class="btn sm lockb ${p.locked ? 'locked' : ''}" data-act="lock" data-id="${p.id}" aria-pressed="${!!p.locked}" title="${p.locked ? 'Feloldás' : 'Rögzítés ehhez a feladathoz'}" aria-label="${p.locked ? 'Rögzítés feloldása' : 'Rögzítés ehhez a feladathoz'}">${p.locked ? '🔒' : '🔓'}</button></div>
+      ${['rest', 'bench', 'fund'].includes(f.where) ? '' : `<div class="seg tempo" role="group" aria-label="Tempó"><button data-act="tempo" data-id="${p.id}" data-l="light" aria-pressed="${p.tempo === 'light'}">😌 Lazább<br><span class="dim">60%, stressz +3</span></button><button data-act="tempo" data-id="${p.id}" data-l="normal" aria-pressed="${p.tempo !== 'light'}">💪 Normál<br><span class="dim">100%, stressz +7</span></button></div>`}
       ${warn ? `<div class="chips">${warn}</div>` : ''}
       ${confirming ? `<div class="row between wrap confirm"><span class="small">Végkielégítés ${fmt(E.fireCost(S, p))}${E.mod(S, 'fire') > 1 ? ' (itt szigorú a munkajog)' : ''}, a többiek stressze +5.</span><span class="row"><button class="btn dang sm" data-act="fireok" data-id="${p.id}">Elbocsátom</button><button class="btn sm" data-act="nofire">Mégse</button></span></div>` : ''}
     </article>`;
   }
+  if (tf !== 'all' && tf !== 'hire') return h;
   h += `<section class="hiring" aria-label="Felvétel"><h2>Felvétel: új jelöltek <span class="small dim">havonta frissül</span></h2><p class="small dim">Ők még nem tartoznak a csapathoz.</p>`;
   const full = S.people.length >= E.cap(S);
   if (full) h += `<p class="small w">Megtelt az iroda. Nagyobb irodát a Cég fülön találsz.</p>`;
@@ -2369,7 +2431,7 @@ function showWho(pid) {
   openModal(`<p class="kicker">Névjegy</p><div class="row">${avatar(p, 48)}<div class="grow"><h2 id="mTitle" style="margin:0">${esc(p.founder ? 'Te' : p.name + ' ' + p.last)} <span class="stars">${'★'.repeat(p.skill)}</span></h2>
     <p class="small dim" style="margin:2px 0">${esc(task)}${p.tempo === 'light' && w !== 'rest' && w !== 'bench' ? ' · lazán' : ''}${out ? ' · ' + out : ''} · stressz ${Math.round(p.stress)}% → ${Math.round(f.stress)}%</p></div></div>
     ${f.quit ? `<p class="small b">Felmondhat: ${pct(f.quit)}</p>` : ''}
-    ${['rest', 'bench', 'fund'].includes(w) ? '' : `<div class="seg tempo" role="group" aria-label="Tempó"><button data-act="whotempo" data-id="${p.id}" data-l="light" aria-pressed="${p.tempo === 'light'}">Lazább<br><span class="dim">60%, stressz +3</span></button><button data-act="whotempo" data-id="${p.id}" data-l="normal" aria-pressed="${p.tempo !== 'light'}">Normál<br><span class="dim">100%, stressz +7</span></button></div>`}
+    ${['rest', 'bench', 'fund'].includes(w) ? '' : `<div class="seg tempo" role="group" aria-label="Tempó"><button data-act="whotempo" data-id="${p.id}" data-l="light" aria-pressed="${p.tempo === 'light'}">😌 Lazább<br><span class="dim">60%, stressz +3</span></button><button data-act="whotempo" data-id="${p.id}" data-l="normal" aria-pressed="${p.tempo !== 'light'}">💪 Normál<br><span class="dim">100%, stressz +7</span></button></div>`}
     <h3>Átosztás</h3>${p.locked ? '<p class="small i">Rögzítve van. A Csapat fülön oldhatod fel.</p>' : ''}
     ${assignOptions(p).map(([v, l]) => `<button class="choice" data-act="whoset" data-id="${p.id}" data-t="${esc(v)}" ${v === p.assign || p.locked ? 'disabled' : ''}><b>${esc(l)}</b><span class="small ${v === p.assign ? 'g' : 'dim'}">${v === p.assign ? 'jelenlegi feladat' : esc(effectOf(p, v))}</span></button>`).join('')}
     <button class="btn big" data-act="close" style="margin-top:8px">Kész</button>`);
@@ -2383,11 +2445,12 @@ function showBoard() {
     const f = F.proj[pr.id], rem = pr.work - pr.done, late = S.month > pr.deadline;
     const need = late ? rem : rem / (pr.deadline - S.month + 1);
     const ok = f.rate >= need - 0.01;
-    lanes.push({ t: 'p:' + pr.id, name: pr.type, sub: pr.client, stat: `+${Math.round(f.rate)} pont/hó · ${Math.ceil(need)} kell`, cls: ok ? 'ok' : 'bad', miss: ok ? 0 : Math.ceil(need - f.rate) });
+    const mLeft = pr.deadline - S.month + 1;
+    lanes.push({ t: 'p:' + pr.id, name: pr.type, sub: `${pr.client} · még ${Math.ceil(rem)} / ${pr.work} pont · ${late ? `${S.month - pr.deadline} hónapja csúszik` : mLeft === 1 ? 'ez az utolsó hónap' : `${mLeft} hónap van hátra`}`, prog: pr.done / pr.work, stat: `+${Math.round(f.rate)} pont/hó · ${Math.ceil(need)} kell`, cls: ok ? 'ok' : 'bad', miss: ok ? 0 : Math.ceil(need - f.rate) });
   }
   if (S.product) {
     const pr = S.product, f = F.prod;
-    lanes.push({ t: 'product', name: E.idea(pr.key).name, sub: pr.stage === 'mvp' ? `MVP, még ${Math.ceil(pr.need - pr.progress)} pont` : 'élő termék',
+    lanes.push({ t: 'product', name: E.idea(pr.key).name, prog: pr.stage === 'mvp' ? pr.progress / pr.need : pr.v2 ? pr.v2.progress / pr.v2.need : null, sub: pr.stage === 'mvp' ? `MVP · még ${Math.ceil(pr.need - pr.progress)} / ${pr.need} pont${f.rate ? ` · kb. ${Math.max(1, f.eta - S.month + 1)} hónap` : ''}` : pr.v2 ? `2.0 · még ${Math.ceil(pr.v2.need - pr.v2.progress)} / ${pr.v2.need} pont` : 'élő termék',
       stat: pr.stage === 'mvp' ? `+${Math.round(f.rate)} pont/hó${f.rate ? ` · élesítés: ${f.eta}. hó` : ''}` : `minőség ${f.dq >= 0 ? '+' : ''}${dec(f.dq)}/hó`, cls: pr.stage === 'mvp' ? (f.rate ? '' : 'bad') : (f.dq >= 0 ? 'ok' : 'bad'), miss: 0 });
   }
   lanes.push({ t: 'maint', name: 'Karbantartás', sub: `kódkáosz ${Math.round(S.debt)} → ${Math.round(F.debtNext)}`, stat: F.support.need ? `üzemeltetés ${Math.round(F.support.cap)} / ${Math.round(F.support.need)} pont` : '', cls: F.support.served < 1 ? 'bad' : '' });
@@ -2407,7 +2470,7 @@ function showBoard() {
       const can = selP && selP.assign !== l.t && !(l.t === 'fund' && !selP.founder);
       return `<div class="lane ${l.cls} ${can ? 'target' : ''}" ${can ? `data-act="bput" data-t="${esc(l.t)}" role="button" tabindex="0"` : ''}>
         <div class="row between"><b>${esc(l.name)}</b><span class="small ${l.cls === 'bad' ? 'b' : l.cls === 'ok' ? 'g' : 'dim'}">${esc(l.stat)}</span></div>
-        <div class="small dim">${esc(l.sub)}${l.miss ? ` · <span class="b">${l.miss} pont hiányzik</span>` : ''}</div>
+        <div class="small dim">${esc(l.sub)}${l.miss ? ` · <span class="b">${l.miss} pont/hó hiányzik</span>` : ''}</div>${l.prog != null ? bar(l.prog, 'pr thin') : ''}
         <div class="pchips">${ppl.map(chip).join('') || '<span class="small dim">senki</span>'}</div></div>`; }).join('')}</div>
     <button class="btn pri big" data-act="close" style="margin-top:10px">Kész</button>`, 'full');
 }
@@ -2580,6 +2643,7 @@ document.addEventListener('click', ev => {
   if (a === 'close') { closeModal(); if (S) render(); return; }
   if (!S) return;
   switch (a) {
+    case 'tf': ui.tf = b.dataset.k; sfx('tap'); break;
     case 'tab': ui.tab = b.dataset.tab; ui.confirm = null; sfx('tap'); render(); if (layoutCols() > 1) return; { const st = $('#sticky'); if (st.getBoundingClientRect().top <= 0) window.scrollTo(0, $('#top').offsetHeight); } return;
     case 'end': buzz(10); endTurn(); return;
     case 'next': afterReport(); return;
