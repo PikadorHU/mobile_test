@@ -208,7 +208,7 @@ export function report(E, strat, N, opts = {}) {
     const { S, T } = runGame(E, strat, 7000 + i * 13, opts);
     for (const k in T.events) evc[k] = (evc[k] || 0) + T.events[k];
     for (const g in S.goals) { goalAt[g] = goalAt[g] || []; goalAt[g].push(S.goals[g]); }
-    res.push({ over: S.over.reason, score: S.over.score, month: S.over.month, mrr: S.stats.peakMrr, team: S.people.length, quit: S.stats.quit, inc: S.stats.incidents, deliv: S.stats.delivered, late: S.stats.cancelled, eq: S.equity, idle: T.idle / Math.max(1, T.turns), product: !!S.product, live: E.live(S), loans: T.loans, ach: S.over.ach.length, val: S.over.val.total, pivots: S.stats.pivots, fit: S.product && S.product.fit || 0 });
+    res.push({ stars: S.over.stars, over: S.over.reason, score: S.over.score, month: S.over.month, mrr: S.stats.peakMrr, team: S.people.length, quit: S.stats.quit, inc: S.stats.incidents, deliv: S.stats.delivered, late: S.stats.cancelled, eq: S.equity, idle: T.idle / Math.max(1, T.turns), product: !!S.product, live: E.live(S), loans: T.loans, ach: S.over.ach.length, val: S.over.val.total, pivots: S.stats.pivots, fit: S.product && S.product.fit || 0 });
   }
   const by = r => res.filter(x => x.over === r).length / N * 100;
   const sc = res.map(r => r.score);
