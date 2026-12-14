@@ -315,7 +315,10 @@ A játék pályákra bontott kampány, a Theme Hospitalhoz hasonlóan. Minden p�
 | 2. Budapest – Felnövés | 4 év | 4 fő, coworking, 35 000 €, élő számlázó termék | versenytárs a 4. hónaptól | 1,2 M / 3 M € |
 | 3. Berlin – Berlini startup | 5 év | 3 fő, kis iroda, 150 000 € befektetői pénz (80% a tiéd) | bérek ×1,6, díjak ×1,5, piac ×1,5, 3 havi végkielégítés, a hajtás stressze ×1,4; befektetői mérföldkő: 10 000 € MRR a 18. hónapig, különben −40% részesedés; adatvédelmi ellenőrzés | 2,5 M / 6 M € |
 | 4. Szilícium-völgy – Hype-gép | 5 év | 2 fő, coworking, 450 000 € VC-pénz (70% a tiéd) | bérek ×2,2, bérleti díj ×2,5, díjak ×1,8, piac ×2,5; a hype szorzó 1,6-ról 0,7-re csökken 36 hónap alatt; trend 8 havonta fordul; dupla elcsábítás; MegaCorp Labs versenytárs; 40 000 € MRR a 24. hónapig | 4,5 M / 12 M € |
-| 5–6. Szingapúr, Nemzetközi | 6–7 év | hamarosan | | |
+| 5. Szingapúr – Mentőakció | 6 év | átvett cég: 8 kiégett ember, 60 Kódkáosz, 30 hónapos gépek, futó hitel, 3 elégedetlen üzemeltetési ügyfél, gyenge Menzaapp | bérek ×0,9, díjak ×1,3, piac ×1,8, termékár ×0,8; válság a 34. hónaptól 6 hónapig | 4 M / 14 M € |
+| 6. Nemzetközi – Világcég | 7 év | 10 tapasztalt ember, 300 000 €, 55% részesedés, csúcson túli HR-szoftver (~150 000 € MRR), Globex versenytárs | bérek ×1,8, díjak ×1,7, piac ×2; válság a 40. hónaptól 9 hónapig; tőzsdei bevezetés (IPO) | 12 M / 25 M € |
+
+A 2. pályától a csillaghatárokat a szimulációk alapján úgy hangoltam, hogy a 3★-ot a legjobb bot-stratégia is csak kb. 10–25%-ban érje el.
 
 **Extrák a 2. pályától** (`extras`):
 - **Új embertípusok.**
@@ -326,6 +329,16 @@ A játék pályákra bontott kampány, a Theme Hospitalhoz hasonlóan. Minden p�
 - **Piackutatás.** Kiderül belőle a mostani és a következő trend, és az ötletek várható illeszkedése, mert ez előre ki van sorsolva. Élő termék esetén félévente +0,05 illeszkedést ad.
 - **Arculatváltás.** Grafikus kell hozzá, évente egyszer lehet. Hatása: +12 minőség, +0,12 illeszkedés, +5% felhasználó, +2 hírnév.
 - **Gépek.** Öregszenek. 24 hónaptól −7%, 36 hónaptól −15% teljesítményt okoznak, és jöhet a „Bedöglött egy gép” esemény. A gépcsere fejenként 1 500 €, a bérleti díj szorzójával.
+
+**Késői extrák (5–6. pálya, `late`, `lifecycle`, `crisis`, `ipo`):**
+- **Új embertípusok.**
+  - Termékmenedzser: a terméken +15% növekedés és −10% lemorzsolódás.
+  - Biztonsági szakértő: feleannyi éles hiba, nincs hackertámadás, karbantartásban +30%.
+- **Életciklus.** `lifecycle` hónap után a termék piaca havonta 2,5%-kal szűkül, legfeljebb 65%-kal. A megújítás (2.0) fejlesztési munka a terméken, a termék MVP-igényének 70%-a. Közben a minőség kopik. Ha kész, újraindul az életkor, és a termék +15 minőséget és +0,1 illeszkedést kap.
+- **Termékeladás** (a 2. pályától): az éves bevétel × cégérték-szorzó × 0,85, egy összegben. Utána új termék indítható.
+- **Válság.** 0,6× ajánlat, 0,8× piac, 0,7× organikus növekedés, +1% lemorzsolódás. Ilyenkor nincs befektetői kör és nincs IPO. Egy hónappal előre jelez.
+- **IPO** (6. pálya): a 36. hónaptól, legalább 150 000 € MRR és 70 hírnév mellett. A cégérték 1,4-szerese a pontszám, és a pálya véget ér.
+- **Minőségkopás.** A 2. pályától a minőségkopás 80 000 € MRR-nél megáll (21,5/hó), különben egy nagy termék kezelhetetlen lenne.
 
 **Versenytárs.** Ereje 0–100. Az ajánlatok száma a `str/250` arányában csökken, a termék organikus növekedése a `str/300` arányában. Gyakrabban jön az „Elcsábítanák” esemény. Saját eseményei vannak: árháború és ügyfél-elcsábítás. Havonta erősödik. Gyengíti a kiváló leszállított munka, a 70 feletti termékminőség és a jó hírnév.
 
