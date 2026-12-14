@@ -357,6 +357,19 @@ const OFFICES = [
   { name: 'Székház', cap: 16, rent: 11000, move: 40000, calm: 3, rep: 65, mrr: 25000 }
 ];
 const MARKETING = [0, 1000, 3000, 8000, 20000];
+// irodafejlesztések: egyszeri ár (cost), havi fenntartás (fix: up, fejenként: upP), kis állandó bónusz
+const UPGRADES = [
+  { key: 'coffee', name: 'Kávégép', desc: 'Havonta −1 stressz mindenkinek.', cost: 800, calm: 1 },
+  { key: 'net', name: 'Gyorsabb internet', desc: '+3% teljesítmény.', cost: 1500, up: 150, work: 0.03 },
+  { key: 'pcs', name: 'Erősebb gépek, két monitor', desc: '+4% teljesítmény.', cost: 6000, work: 0.04, noGear: true },
+  { key: 'chairs', name: 'Ergonomikus székek', desc: 'Havonta −1 stressz mindenkinek.', cost: 5000, calm: 1, office: 1 },
+  { key: 'kitchen', name: 'Konyha az irodában', desc: 'Havonta −1 stressz mindenkinek.', cost: 8000, calm: 1, office: 2 },
+  { key: 'snacks', name: 'Gyümölcs és péksütemény', desc: 'Havonta −1 stressz mindenkinek.', upP: 40, calm: 1, need: 'kitchen' },
+  { key: 'server', name: 'Saját build- és tesztszerver', desc: '+3% teljesítmény, 15%-kal kevesebb kódkáosz.', cost: 15000, up: 400, work: 0.03, debt: 0.15, office: 2 },
+  { key: 'security', name: 'Biztonsági rendszer', desc: 'Tűzfal, mentések, éves audit: negyedével kisebb az éles hiba esélye, és nincs hackertámadás.', cost: 25000, up: 600, sec: true, office: 2 },
+  { key: 'training', name: 'Képzési keret', desc: 'Konferenciák, kurzusok: +25% tapasztalat.', upP: 150, xp: 0.25, office: 1 },
+  { key: 'lounge', name: 'Pihenőszoba', desc: 'Havonta −1 stressz mindenkinek, a szabadság is pihentetőbb.', cost: 20000, calm: 1, office: 3 }
+];
 const MKT_NAMES = ['Nincs', 'Kicsi', 'Közepes', 'Nagy', 'Óriási'];
 const MKT_REP = [0, 0.6, 1.2, 2, 3];
 const MKT_LEADS = [0, 0.2, 0.4, 0.7, 1];
@@ -501,6 +514,11 @@ const secOn = S => S.people.some(p => TRAITS[p.trait].sec && where(S, p) !== 're
 const pmOn = S => S.people.some(p => TRAITS[p.trait].pm && where(S, p) === 'product');
 const renewCost = S => r100(6000 * mod(S, 'wage'));
 const leadOn = S => S.people.some(p => TRAITS[p.trait].aura === 'lead' && where(S, p) !== 'rest' && where(S, p) !== 'bench');
+const hasUpg = (S, k) => !!(S.upg && S.upg[k]);
+const upgSum = (S, f) => UPGRADES.reduce((a, u) => a + (hasUpg(S, u.key) ? (u[f] || 0) : 0), 0);
+const upgUpkeep = S => r50(UPGRADES.reduce((a, u) => a + (hasUpg(S, u.key) ? ((u.up || 0) + (u.upP || 0) * S.people.length) * mod(S, 'rent') : 0), 0));
+const upgCost = (S, u) => r100((u.cost || 0) * mod(S, 'rent'));
+const upgSec = S => hasUpg(S, 'security');
 const designOn = (S, grp) => (grp || []).some(p => TRAITS[p.trait].design);
 
 const FIRST = ['Anna', 'Bence', 'Csilla', 'Dániel', 'Eszter', 'Ferenc', 'Gábor', 'Hanna', 'Ivett', 'Jenő', 'Kata', 'Levente', 'Márk', 'Nóra', 'Olivér', 'Petra', 'Réka', 'Soma', 'Tamás', 'Vivien', 'Zsófi', 'Ádám', 'Bálint', 'Dóra', 'Emese', 'Gergő', 'Lili', 'Máté', 'Zoltán', 'Boglárka', 'Kristóf', 'Luca'];
@@ -518,12 +536,12 @@ const rentOf = (S, i) => r50(OFFICES[i == null ? S.office : i].rent * mod(S, 're
 const moveCost = (S, i) => r100(OFFICES[i].move * mod(S, 'rent'));
 const stars = S => Math.floor(S.rep / 20);
 const payroll = S => S.people.reduce((a, p) => a + p.salary, 0);
-const burn = S => payroll(S) + rentOf(S) + MARKETING[S.marketing] + (S.loan ? S.loan.pay : 0);
+const burn = S => payroll(S) + rentOf(S) + upgUpkeep(S) + MARKETING[S.marketing] + (S.loan ? S.loan.pay : 0);
 function salaryFor(skill, trait, S) { return r50((600 + skill * 500) * (TRAITS[trait].pay || 1) * (S ? mod(S, 'wage') : 1)); }
 function hireFee(c) { return r50(c.salary * 0.5); }
 function xpNeed(p) { return 20 + p.skill * 20; }
 function say(S, t) { S.log.unshift({ m: S.month, t }); if (S.log.length > 80) S.log.length = 80; }
-function newLedger(S) { S.ledger = { open: S.cash, upfront: 0, final: 0, support: 0, product: 0, otherIn: 0, otherOut: 0, salary: 0, rent: 0, marketing: 0, loan: 0, hiring: 0, invest: 0, incident: 0 }; }
+function newLedger(S) { S.ledger = { open: S.cash, upfront: 0, final: 0, support: 0, product: 0, otherIn: 0, otherOut: 0, salary: 0, rent: 0, perks: 0, marketing: 0, loan: 0, hiring: 0, invest: 0, incident: 0 }; }
 function addCash(S, n, cat) { n = Math.round(n); if (cat === 'other') cat = n >= 0 ? 'otherIn' : 'otherOut'; S.cash += n; S.ledger[cat] = (S.ledger[cat] || 0) + n; }
 function item(kind, text) { return { kind, text }; }
 
@@ -591,7 +609,7 @@ function newGame(o) {
     cash: F.cash, rep: F.rep, debt: 0, equity: F.equity || 1, office: 0, marketing: 0, crunch: false, autoRest: false,
     people: [], projects: [], offers: [], candidates: [], retainers: [], product: null, ideas: null,
     loan: null, rounds: {}, fundBlock: 0, goals: {}, flags: {}, cd: {}, event: null, later: [],
-    hist: [], services: [], ledger: null, insolvent: 0, lastShip: 0, uid: 0,
+    hist: [], services: [], upg: {}, ledger: null, insolvent: 0, lastShip: 0, uid: 0,
     stats: { accepted: 0, delivered: 0, late: 0, cancelled: 0, hired: 0, quit: 0, fired: 0, incidents: 0, peakMrr: 0, comeback: false, crunch: 0, pivots: 0 },
     log: [], over: null, report: null
   };
@@ -658,12 +676,12 @@ function where(S, p) {
   return a;
 }
 function plan(S) {
-  const crunch = S.crunch ? 1.3 : 1, slow = (S.flags.slow ? 0.8 : 1) * gearMult(S) * (leadOn(S) ? 1.05 : 1), dm = debtMult(S);
+  const crunch = S.crunch ? 1.3 : 1, slow = (S.flags.slow ? 0.8 : 1) * gearMult(S) * (leadOn(S) ? 1.05 : 1) * (1 + upgSum(S, 'work')), dm = debtMult(S);
   const g = {};
   for (const p of S.people) { const a = where(S, p); (g[a] = g[a] || []).push(p); }
   const P = { g, per: {}, proj: {}, prod: 0, prodSkill: 0, prodN: 0, maint: 0, sales: 0, debt: 0, dStress: {}, xp: {} };
   const power = p => p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * dm * crunch * slow * (isLight(p) ? LIGHT : 1);
-  const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1);
+  const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt'));
   for (const pr of S.projects) {
     const team = g['p:' + pr.id] || [];
     const eff = Math.min(1, Math.max(0.6, 1 - 0.08 * (team.length - 1)));
@@ -708,7 +726,7 @@ function plan(S) {
   for (const p of S.people) {
     const a = where(S, p), T = TRAITS[p.trait], mates = (g[a] || []).filter(m => m !== p);
     let d;
-    if (a === 'rest') d = -40;
+    if (a === 'rest') d = hasUpg(S, 'lounge') ? -45 : -40;
     else if (a === 'bench') d = P.helpTo ? -8 : -12;
     else {
       d = a === 'sales' ? 5 : a === 'maint' ? 3 : a === 'fund' ? 8 : 7;
@@ -718,11 +736,11 @@ function plan(S) {
       d *= T.stress;
       if (mates.some(m => TRAITS[m.trait].aura === 'calm')) d -= 3;
     }
-    d -= OFFICES[S.office].calm + (S.flags.remote ? 1 : 0);
+    d -= OFFICES[S.office].calm + (S.flags.remote ? 1 : 0) + upgSum(S, 'calm');
     if (a !== 'rest' && a !== 'bench' && S.gear != null && leadOn(S)) d -= 2;
     if (S.insolvent) d += 8;
     P.dStress[p.id] = d;
-    P.xp[p.id] = a === 'rest' || (a === 'bench' && !P.helpTo) ? 0 : (a === 'bench' ? 5 : isLight(p) ? 7 : 10) * T.xp * (mates.some(m => TRAITS[m.trait].aura === 'mentor') ? 1.5 : 1);
+    P.xp[p.id] = a === 'rest' || (a === 'bench' && !P.helpTo) ? 0 : (a === 'bench' ? 5 : isLight(p) ? 7 : 10) * T.xp * (1 + upgSum(S, 'xp')) * (mates.some(m => TRAITS[m.trait].aura === 'mentor') ? 1.5 : 1);
   }
   return P;
 }
@@ -770,7 +788,7 @@ function forecast(S) {
   const debtNext = clamp(S.debt + P.debt - P.maint, 0, 100);
   const recurring = prodInc - costs;
   return { P, proj, per, prod, inc, prodInc, costs, net: inc + prodInc - costs, cashEnd: S.cash + inc + prodInc - costs,
-    debtNext, dDebt: P.debt - P.maint, helpTo: P.helpTo, risk: incidentRisk(debtNext), sales: P.sales, maxTier: maxTier(S, P.sales),
+    debtNext, dDebt: P.debt - P.maint, helpTo: P.helpTo, risk: incidentRisk(debtNext) * (upgSec(S) ? 0.75 : 1), sales: P.sales, maxTier: maxTier(S, P.sales),
     runway: recurring < 0 ? Math.floor(Math.max(0, S.cash) / -recurring) : Infinity,
     fund: where(S, founder(S)) === 'fund' ? fundChance(S) : 0,
     support: { need: P.supportNeed, cap: P.maintWP, served: P.served, fees: supportFees(S) } };
@@ -1024,6 +1042,30 @@ function replaceGear(S) {
   say(S, 'Új gépek érkeztek. Mindenki örül.');
   return { ok: true };
 }
+function upgradeList(S) {
+  return UPGRADES.filter(u => !(u.noGear && S.gear != null)).map(u => {
+    const owned = hasUpg(S, u.key), cost = upgCost(S, u);
+    const why = owned ? '' : u.office && S.office < u.office ? `Legalább ${OFFICES[u.office].name} kell hozzá` : u.need && !hasUpg(S, u.need) ? `Előbb: ${UPGRADES.find(x => x.key === u.need).name}` : S.cash < cost ? `Kell ${fmt(cost)}` : '';
+    return { ...u, owned, price: cost, upkeep: r50(((u.up || 0) + (u.upP || 0) * S.people.length) * mod(S, 'rent')), ok: !owned && !why, why };
+  });
+}
+function buyUpgrade(S, key) {
+  const u = upgradeList(S).find(x => x.key === key);
+  if (!u) return fail('Nincs ilyen fejlesztés.');
+  if (!u.ok) return fail(u.why || 'Már megvan.');
+  if (u.price) addCash(S, -u.price, 'invest');
+  S.upg = S.upg || {}; S.upg[key] = S.month;
+  say(S, `Irodafejlesztés: ${u.name}.`);
+  return { ok: true };
+}
+function cancelUpgrade(S, key) {
+  const u = UPGRADES.find(x => x.key === key);
+  if (!u || !hasUpg(S, key)) return fail('Nincs ilyen fejlesztés.');
+  if (u.cost) return fail('Egyszeri beruházás, nem mondható le.');
+  delete S.upg[key];
+  for (const x of UPGRADES) if (x.need === key && !x.cost) delete S.upg[x.key];
+  return { ok: true };
+}
 function setAutoRest(S, on) { S.autoRest = !!on; return { ok: true }; }
 function setMarketing(S, lvl) { S.marketing = clamp(lvl | 0, 0, MARKETING.length - 1); return { ok: true }; }
 function setCrunch(S, on) { S.crunch = !!on; return { ok: true }; }
@@ -1191,6 +1233,7 @@ function endMonth(S) {
   // 7) költségek
   addCash(S, -payroll(S), 'salary');
   addCash(S, -rentOf(S), 'rent');
+  if (upgUpkeep(S)) addCash(S, -upgUpkeep(S), 'perks');
   addCash(S, -MARKETING[S.marketing], 'marketing');
   if (S.loan) {
     addCash(S, -S.loan.pay, 'loan'); S.loan.left--;
@@ -1198,7 +1241,7 @@ function endMonth(S) {
   }
 
   // 8) éles hiba (a kódkáosz négyzetével nő)
-  if (chance(S, incidentRisk(S.debt) * (secOn(S) ? 0.5 : 1))) {
+  if (chance(S, incidentRisk(S.debt) * (secOn(S) ? 0.5 : 1) * (upgSec(S) ? 0.75 : 1))) {
     const c = r100(500 + S.debt * 50);
     addCash(S, -c, 'incident'); S.rep = clamp(S.rep - 3, 0, 100); S.stats.incidents++;
     if (live(S)) prod.users = Math.round(prod.users * 0.95);
@@ -1572,7 +1615,7 @@ const EVENTS = [
       { label: 'Kiveszek egy hónap szabadságot', fx: { founderRest: true } },
       { label: 'Kávé és tovább', fx: { stressFounder: 5 } }] },
   { id: 'hack', w: 2, cd: 10, title: 'Hackertámadás',
-    when: S => S.month >= 5 && (live(S) || S.projects.length >= 2) && !(S.gear != null && secOn(S)),
+    when: S => S.month >= 5 && (live(S) || S.projects.length >= 2) && !(S.gear != null && secOn(S)) && !upgSec(S),
     text: () => 'Valaki betört az egyik szerverünkre. Egyelőre úgy tűnik, adat nem szivárgott ki.',
     choices: S => [
       { label: 'Biztonsági céget hívok', fx: { cash: -r100(3000 + S.office * 1200) } },
@@ -1754,6 +1797,7 @@ function finish(S) {
 root.TycoonEngine = {
   lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
+  UPGRADES, upgradeList, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
@@ -2347,6 +2391,16 @@ function viewCompany(F) {
   else h += `<p class="small dim">Ez a legnagyobb iroda. Innen már csak felfelé – a toronyház tetejére.</p>`;
   if (S.gear != null) { const gm = E.gearMult(S); h += `<div class="row between wrap" style="margin-top:10px"><span class="small ${gm < 1 ? 'w' : 'dim'}">Gépek: ${S.gear} hónaposak${gm < 1 ? ` · −${Math.round((1 - gm) * 100)}% teljesítmény` : S.gear >= 18 ? ' · hamarosan elavulnak (24 hónapnál −7%)' : ''}</span><button class="btn sm ${gm < 1 ? 'pri' : ''}" data-act="gear" ${S.gear < 6 ? 'disabled' : ''}>Gépcsere · ${fmt(E.gearCost(S))}</button></div>`; }
   h += `</article>`;
+  // irodafejlesztések
+  const ups = E.upgradeList(S), upk = E.upgUpkeep(S);
+  h += `<h2>Irodafejlesztések</h2><article class="card"><p class="small dim" style="margin-top:0">Kis, de állandó előnyök a fölösleges pénzért: kevesebb stressz, gyorsabb munka, kevesebb hiba.${upk ? ` Fenntartás most: <b>${fmt(upk)}/hó</b>.` : ''}</p>`;
+  for (const u of ups) {
+    const price = [u.price ? fmt(u.price) : '', u.upkeep ? `${fmt(u.upkeep)}/hó` : ''].filter(Boolean).join(' + ');
+    const btn = u.owned ? (u.cost ? `<span class="small g">Megvan ✓</span>` : `<button class="btn sm" data-act="unupg" data-k="${u.key}">Lemondom</button>`)
+      : `<button class="btn sm ${u.ok ? 'pri' : ''}" data-act="upg" data-k="${u.key}" ${u.ok ? '' : 'disabled'}>${u.cost ? 'Megveszem' : 'Bevezetem'} · ${price}</button>`;
+    h += `<div class="row between wrap" style="margin-top:10px"><span class="small"><b>${esc(u.name)}</b><br><span class="dim">${esc(u.desc)}${u.owned && u.upkeep ? ` · ${fmt(u.upkeep)}/hó` : ''}</span>${!u.owned && u.why ? `<br><span class="w">${esc(u.why)}</span>` : ''}</span>${btn}</div>`;
+  }
+  h += `</article>`;
   // marketing
   h += `<h2>Marketing</h2><article class="card"><div class="row between"><b>Havi keret</b><span class="money">${fmt(E.MARKETING[S.marketing])}/hó</span></div>
     <div class="seg" role="group" aria-label="Marketing szint">${E.MKT_NAMES.map((n, l) => `<button data-act="mkt" data-l="${l}" aria-pressed="${l === S.marketing}">${n}<br><span class="dim">${l ? fmtK(E.MARKETING[l]) : '0'}</span></button>`).join('')}</div>
@@ -2400,7 +2454,7 @@ const fmtSigned = n => (n > 0 ? '+' : '') + fmt(n);
 function showReport(R) {
   const L = R.ledger;
   const inc = [['Előlegek', L.upfront], ['Végszámlák', L.final], ['Üzemeltetés', L.support], ['Termékbevétel', L.product], ['Egyéb bevétel', L.otherIn]].filter(x => x[1]);
-  const out = [['Bérek', L.salary], ['Bérleti díj', L.rent], ['Marketing', L.marketing], ['Hitel', L.loan], ['Felvétel, végkielégítés', L.hiring], ['Beruházás', L.invest], ['Hibajavítás', L.incident], ['Egyéb kiadás', L.otherOut]].filter(x => x[1]);
+  const out = [['Bérek', L.salary], ['Bérleti díj', L.rent], ['Irodai juttatások', L.perks], ['Marketing', L.marketing], ['Hitel', L.loan], ['Felvétel, végkielégítés', L.hiring], ['Beruházás', L.invest], ['Hibajavítás', L.incident], ['Egyéb kiadás', L.otherOut]].filter(x => x[1]);
   const net = R.close - R.open;
   const order = { goal: 0, good: 1, level: 2, info: 3, bad: 4 };
   const items = R.items.slice().sort((a, b) => order[a.kind] - order[b.kind]);
@@ -2710,6 +2764,8 @@ document.addEventListener('click', ev => {
     case 'ipo': ui.confirm = 'ipo'; break;
     case 'ipook': { ui.confirm = null; const r = E.ipo(S); if (r.ok) { save(); render(); showEnd(); return; } act(r); break; }
     case 'rebrand': act(E.rebrand(S), 'Arculatváltás kész: új külső, több felhasználó', 'good'); break;
+    case 'upg': { const u = E.UPGRADES.find(x => x.key === b.dataset.k); act(E.buyUpgrade(S, b.dataset.k), u ? `${u.name}: ${u.desc.charAt(0).toLowerCase() + u.desc.slice(1)}` : '', 'good'); break; }
+    case 'unupg': act(E.cancelUpgrade(S, b.dataset.k), 'Lemondva', 'tap'); break;
     case 'gear': act(E.replaceGear(S), 'Új gépek: gyorsabb munka, jobb hangulat', 'good'); break;
     case 'fund': act(E.assign(S, E.founder(S).id, 'fund'), 'Ebben a hónapban befektetőkkel tárgyalsz'); break;
     case 'expand': act(E.expand(S), 'Irány a nemzetközi piac!', 'good'); break;

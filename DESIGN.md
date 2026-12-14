@@ -228,6 +228,25 @@ Az első leszállított projekt után indítható, 3 000 €-ért. Három ötlet
 - Költözéskor mindenki stressze −15, a hírnév +2.
 - Nagy irodában jobb jelöltek jönnek.
 
+### 4.6b Irodafejlesztések
+
+Pénznyelő a felhalmozott készpénzre: egyszeri beruházások és havi juttatások kis, állandó bónusszal (Cég fül → Irodafejlesztések). Az árak a pálya bérleti szorzójával skálázódnak, költözéskor megmaradnak.
+
+| Fejlesztés | Ár | Fenntartás | Hatás | Feltétel |
+|---|---|---|---|---|
+| Kávégép | 800 € | – | −1 stressz/hó | – |
+| Gyorsabb internet | 1 500 € | 150 €/hó | +3% teljesítmény | – |
+| Erősebb gépek, két monitor | 6 000 € | – | +4% teljesítmény | csak gépcsere nélküli pályán |
+| Ergonomikus székek | 5 000 € | – | −1 stressz/hó | Coworking |
+| Konyha | 8 000 € | – | −1 stressz/hó | Kis iroda |
+| Gyümölcs és péksütemény | – | 40 €/fő/hó | −1 stressz/hó | Konyha (lemondható) |
+| Build- és tesztszerver | 15 000 € | 400 €/hó | +3% teljesítmény, −15% kódkáosz | Kis iroda |
+| Biztonsági rendszer | 25 000 € | 600 €/hó | −25% éleshiba-esély, nincs hackertámadás | Kis iroda |
+| Képzési keret | – | 150 €/fő/hó | +25% tapasztalat | Coworking (lemondható) |
+| Pihenőszoba | 20 000 € | – | −1 stressz/hó, szabadság −45 | Iroda |
+
+Szimuláció (200 futás): a fejlesztéseket vásárló robot medián pontszáma 10–18%-kal jobb, kevesebb a felmondás, a csődarány nem változik.
+
 ### 4.7 Pénzügyek
 
 - **Csőd:** ha két egymást követő hónap végén mínuszban vagy. Az első mínuszos hónap figyelmeztetés, és jöhet egy uzsorás gyorskölcsön-ajánlat (15 000 €, 4 × 4 500 €).

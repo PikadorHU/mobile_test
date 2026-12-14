@@ -130,6 +130,8 @@ function smartTurn(E, S, cfg, T) {
     if (!c || S.cash < E.hireFee(c) + (E.burn(S) + c.salary) * cfg.cashMonths) break;
     E.hire(S, c.id); T.dec++;
   }
+  // irodafejlesztések, ha bőven van tartalék
+  if (E.upgradeList && !process.env.NOUPG) for (const u of E.upgradeList(S)) if (u.ok && S.cash > u.price + (E.burn(S) + u.upkeep) * 6) { E.buyUpgrade(S, u.key); T.dec++; }
   // 2. pályától: gépcsere, piackutatás, arculatváltás
   if (E.LEVELS) {
   if (S.gear != null && S.gear >= 24 && S.cash > E.gearCost(S) + E.burn(S) * 4) { E.replaceGear(S); T.dec++; }
