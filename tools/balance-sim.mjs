@@ -84,7 +84,7 @@ function smartTurn(E, S, cfg, T) {
   if (S.over) return;
   if (!S.autoRest) { E.setAutoRest(S, true); T.dec++; }
   const F = E.founder(S);
-  const ideaScore = I => (I.market * I.price) / I.need / (1 + I.churn * 10);
+  const ideaScore = I => (I.market * I.price) / I.need / (1 + I.churn * 10) * (S.fitBase && S.known && S.known[I.key] ? S.fitBase[I.key] : 1) * (E.hot(S, I) ? 1.3 : 1);
   // saját termék
   if (cfg.product && !S.product && E.canStartProduct(S).ok && S.cash > 9000) {
     const best = E.productIdeas(S).slice().sort((a, b) => ideaScore(b) - ideaScore(a))[0];
@@ -130,6 +130,10 @@ function smartTurn(E, S, cfg, T) {
     if (!c || S.cash < E.hireFee(c) + (E.burn(S) + c.salary) * cfg.cashMonths) break;
     E.hire(S, c.id); T.dec++;
   }
+  // 2. pályától: gépcsere, piackutatás, arculatváltás
+  if (S.gear != null && S.gear >= 24 && S.cash > E.gearCost(S) + E.burn(S) * 4) { E.replaceGear(S); T.dec++; }
+  if (cfg.product && E.canResearch(S).ok && ((S.ideas && !S.product) || (E.live(S) && S.month - (S.tunedAt || -99) >= 6)) && S.cash > E.researchCost(S) + E.burn(S) * 5 && !(S.research && S.month - S.research.month < 6)) { E.research(S); T.dec++; }
+  if (cfg.product && E.canRebrand(S).ok && S.cash > E.rebrandCost(S) + E.burn(S) * 5) { E.rebrand(S); T.dec++; }
   // terjeszkedés
   if (cfg.expand && E.canExpand(S).ok && S.cash > E.EXPAND.cost + E.burn(S) * 6) { E.expand(S); T.dec++; }
   // iroda

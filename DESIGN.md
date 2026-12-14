@@ -314,7 +314,18 @@ A játék pályákra bontott kampány, a Theme Hospitalhoz hasonlóan. Minden p�
 | 1. Budapest – Garázsból cég | 3 év | alapító, 8 000 € | az eredeti játék, változatlanul | 300 e / 1 M € |
 | 2. Budapest – Felnövés | 4 év | 4 fő, coworking, 35 000 €, élő számlázó termék | versenytárs a 4. hónaptól | 1,2 M / 3 M € |
 | 3. Berlin – Berlini startup | 5 év | 3 fő, kis iroda, 150 000 € befektetői pénz (80% a tiéd) | bérek ×1,6, díjak ×1,5, piac ×1,5, 3 havi végkielégítés, a hajtás stressze ×1,4; befektetői mérföldkő: 10 000 € MRR a 18. hónapig, különben −40% részesedés; adatvédelmi ellenőrzés | 2,5 M / 6 M € |
-| 4–6. Szilícium-völgy, Szingapúr, Nemzetközi | 5–7 év | hamarosan | | |
+| 4. Szilícium-völgy – Hype-gép | 5 év | 2 fő, coworking, 450 000 € VC-pénz (70% a tiéd) | bérek ×2,2, bérleti díj ×2,5, díjak ×1,8, piac ×2,5; a hype szorzó 1,6-ról 0,7-re csökken 36 hónap alatt; trend 8 havonta fordul; dupla elcsábítás; MegaCorp Labs versenytárs; 40 000 € MRR a 24. hónapig | 4,5 M / 12 M € |
+| 5–6. Szingapúr, Nemzetközi | 6–7 év | hamarosan | | |
+
+**Extrák a 2. pályától** (`extras`):
+- **Új embertípusok.**
+  - Grafikus: 0,7× kódolás. A projektje +0,1 minőséget kap, a termék minősége 1,3× gyorsabban nő. Arculatváltáshoz kell.
+  - Csapatvezető: amíg dolgozik, mindenki +5% teljesítményt ad, és 2-vel kevesebb stresszt kap havonta.
+- **Terméktípusok** (üzleti szoftver, mobilapp, játék) és három új ötlet: mobiljáték („sláger vagy bukás”: illeszkedés 0,3–1,7), nyelvtanuló app, HR-szoftver.
+- **Trendek.** Egy típus mindig „menő”: ×1,25 piac és ×1,3 organikus növekedés. A trend `trendEvery` havonta fordul, és a következő trend előre ki van sorsolva.
+- **Piackutatás.** Kiderül belőle a mostani és a következő trend, és az ötletek várható illeszkedése, mert ez előre ki van sorsolva. Élő termék esetén félévente +0,05 illeszkedést ad.
+- **Arculatváltás.** Grafikus kell hozzá, évente egyszer lehet. Hatása: +12 minőség, +0,12 illeszkedés, +5% felhasználó, +2 hírnév.
+- **Gépek.** Öregszenek. 24 hónaptól −7%, 36 hónaptól −15% teljesítményt okoznak, és jöhet a „Bedöglött egy gép” esemény. A gépcsere fejenként 1 500 €, a bérleti díj szorzójával.
 
 **Versenytárs.** Ereje 0–100. Az ajánlatok száma a `str/250` arányában csökken, a termék organikus növekedése a `str/300` arányában. Gyakrabban jön az „Elcsábítanák” esemény. Saját eseményei vannak: árháború és ügyfél-elcsábítás. Havonta erősödik. Gyengíti a kiváló leszállított munka, a 70 feletti termékminőség és a jó hírnév.
 
