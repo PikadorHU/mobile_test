@@ -513,7 +513,7 @@ const LEVELS = [
       ['Rhein Telekom', 'Spree Energie AG', 'Adler Airlines']
     ],
     stars: [1, 2000000, 6000000] },
-  { key: 'sv', n: 4, city: 'Szilícium-völgy', name: 'Hype-gép', months: 36, teamMax: 12, bonus: true, extras: true, trendEvery: 10, gear: 0, poach: 2,
+  { key: 'sv', n: 4, city: 'Szilícium-völgy', name: 'Hype-gép', months: 32, teamMax: 12, bonus: true, extras: true, trendEvery: 10, gear: 0, poach: 2,
     mod: { wage: 2.2, rent: 2.5, pay: 1.2, market: 2.5, price: 1.2, crunch: 0.8 },
     trendPow: { market: 1.4, grow: 1.4, out: 0.8, outLen: 6 },
     crash: { from: 10, ratio: 0.7, months: 3, grace: 3 },
@@ -531,7 +531,7 @@ const LEVELS = [
       ['Pacific Bank', 'Redwood Insurance', 'Valley Credit', 'Harbor Freight Lines'],
       ['Westcom Telecom', 'Sierra Power', 'Skyline Air']
     ],
-    stars: [1, 4500000, 11000000] },
+    stars: [1, 3500000, 8000000] },
   { key: 'asia', n: 5, city: 'Szingapúr', name: 'Mentőakció', months: 72, teamMax: 12, bonus: true, extras: true, late: true, lifecycle: 30, trendEvery: 12, gear: 30,
     mod: { wage: 0.9, rent: 1.1, pay: 1.3, market: 1.8, price: 0.8 },
     crisis: { at: 34, len: 6 },
@@ -2148,7 +2148,7 @@ function finish(S) {
   o.stars = starsFor(S, o);
   if (o.reason === 'failed') o.rank = 'A befektető kiszállt';
   o.ach = ACH.filter(a => { try { return a.check(S); } catch (e) { return false; } }).map(a => a.id);
-  say(S, o.reason === 'failed' ? 'A befektető kiszállt, a pályának vége.' : o.reason === 'ipo' ? `Tőzsdén vagyunk! A részed: ${fmtK(o.score)}.` : o.reason === 'bankrupt' ? 'A cég csődbe ment.' : o.reason === 'exit' ? `Eladtad a céget. A részed: ${fmtK(o.score)}.` : `Letelt a(z) ${months(S) / 12} év. A részed: ${fmtK(o.score)}.`);
+  say(S, o.reason === 'failed' ? 'A befektető kiszállt, a pályának vége.' : o.reason === 'ipo' ? `Tőzsdén vagyunk! A részed: ${fmtK(o.score)}.` : o.reason === 'bankrupt' ? 'A cég csődbe ment.' : o.reason === 'exit' ? `Eladtad a céget. A részed: ${fmtK(o.score)}.` : `Letelt a(z) ${months(S) % 12 ? months(S) + ' hónap' : months(S) / 12 + ' év'}. A részed: ${fmtK(o.score)}.`);
   return o;
 }
 
@@ -2194,6 +2194,7 @@ if (meta.finished > 0 && !meta.camp.stars.garage) meta.camp.stars.garage = meta.
 function lvOpen(L) { return !L.soon; }   // minden pálya nyitva
 function starRow(n, of) { return `<span class="lstars" aria-label="${n} csillag a háromból">${'★'.repeat(n)}${'☆'.repeat((of || 3) - n)}</span>`; }
 function yearsOf(L) { return L.months / 12; }
+function durText(m) { return m % 12 ? `${m} hónap` : `${m / 12} év`; }
 
 // ---------- tárolás (localStorage hiányában is működik) ----------
 function defMeta() { return { best: 0, runs: 0, finished: 0, ach: {}, hints: {}, sound: true, vibe: true, daily: {}, camp: { stars: {}, best: {} } }; }
@@ -3001,7 +3002,7 @@ function startScreen() {
   const lvCards = E.LEVELS.map(L => { const open = lvOpen(L), st = meta.camp.stars[L.key] || 0;
     return `<button class="founder level" data-act="level" data-k="${L.key}" aria-pressed="${ui.level === L.key}" ${open ? '' : 'disabled'}>
       <span class="row between"><b>${L.n}. ${esc(L.city)} – ${esc(L.name)}</b>${open ? starRow(st) : ''}</span>
-      <span class="small dim">${L.soon ? 'Hamarosan · ' : open ? '' : 'Zárolva: szerezz legalább 1★-ot az előző pályán · '}${yearsOf(L)} év · ${esc(L.blurb)}${open && meta.camp.best[L.key] ? ` · legjobb: ${fmtK(meta.camp.best[L.key])}` : ''}</span></button>`; }).join('');
+      <span class="small dim">${L.soon ? 'Hamarosan · ' : open ? '' : 'Zárolva: szerezz legalább 1★-ot az előző pályán · '}${durText(L.months)} · ${esc(L.blurb)}${open && meta.camp.best[L.key] ? ` · legjobb: ${fmtK(meta.camp.best[L.key])}` : ''}</span></button>`; }).join('');
   openModal(`<p class="kicker">Tycoon · kampány · ${totStars}★</p><h1 class="title" id="mTitle">Garázsból cég</h1>
     <p class="lead">Építs szoftvercéget pályáról pályára: garázsból Berlinig, és tovább. Minden pálya új helyszín, új szabályok – a pénz nem jön veled.</p>
     ${saved ? `<button class="btn pri big" data-act="continue" data-focus>Folytatás · ${esc(saved.name || '')} · ${saved.month}. hónap</button>` : ''}
@@ -3041,7 +3042,7 @@ function showEnd() {
   save();
   const V = o.val;
   const L = E.LV(S), nextL = E.LEVELS[L.n];
-  const head = o.reason === 'failed' ? 'A befektető kiszállt' : o.reason === 'ipo' ? 'Tőzsdén vagytok!' : o.reason === 'bankrupt' ? 'Csődbe ment a cég' : o.reason === 'exit' ? 'Eladtad a céget!' : `Letelt a(z) ${yearsOf(L)} év`;
+  const head = o.reason === 'failed' ? 'A befektető kiszállt' : o.reason === 'ipo' ? 'Tőzsdén vagytok!' : o.reason === 'bankrupt' ? 'Csődbe ment a cég' : o.reason === 'exit' ? 'Eladtad a céget!' : `Letelt a(z) ${durText(L.months)}`;
   const t = L.stars || [1, 3e5, 1e6];
   const starBox = S.daily ? '' : `<div class="card"><div class="row between"><b>${L.n}. pálya · ${esc(L.city)}</b>${starRow(o.stars || 0)}</div>
     <p class="small dim" style="margin:6px 0 0">1★ túlélés · 2★ ${fmtK(t[1])} · 3★ ${fmtK(t[2])} részesedés${star3Text(L)}${L.star3 && o.score >= t[2] && !E.star3Ok(S) ? ' · <span class="w">a 3★ a hitel vagy a Kódkáosz miatt nem jött össze</span>' : ''}${(o.stars || 0) > (ui.prevStars || 0) ? ' · <span class="w">új csillag!</span>' : ''}</p>
@@ -3118,7 +3119,7 @@ function levelIntro(L) {
   if (L.ipo) rules.push('A cél a tőzsdei bevezetés: 150 000 € MRR és 70 hírnév felett a cégérték 1,4-szeresét éri');
   if (L.start && L.start.debt) rules.push(`Örökölt gondok: ${L.start.debt} Kódkáosz, kiégett csapat, futó hitel, elégedetlen üzemeltetési ügyfelek`);
   if (S.people.some(p => p.loyal && !p.founder)) rules.push('Egy hűséges régi kolléga is veled tart (3★ jutalom)');
-  openModal(`<p class="kicker">${L.n}. pálya · ${esc(L.city)} · ${yearsOf(L)} év</p><h2 id="mTitle">${esc(L.name)}</h2>
+  openModal(`<p class="kicker">${L.n}. pálya · ${esc(L.city)} · ${durText(L.months)}</p><h2 id="mTitle">${esc(L.name)}</h2>
     <p class="lead">${esc(L.story)}</p>
     <h3>Ami itt más</h3><ul class="rules">${rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
     <p class="small dim">Csillagok: 1★ túlélés · 2★ ${fmtK(t[1])} · 3★ ${fmtK(t[2])} részesedés${star3Text(L)}.</p>
