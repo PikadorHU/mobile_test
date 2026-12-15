@@ -21,6 +21,7 @@ export const STRATS = {
   agency:   { kind: 'smart', product: false, fund: false, slack: 1.1, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0, loans: true },
   product:  { kind: 'smart', product: true, fund: false, slack: 1.0, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0.5, mkt: true, loans: true },
   vc:       { kind: 'smart', product: true, fund: true, slack: 1.0, cashMonths: 3, restAt: 70, maintAt: 30, prodShare: 0.6, mkt: true, loans: true, exitMin: 4e6, expand: true },
+  serial:   { kind: 'smart', product: true, fund: true, slack: 1.0, cashMonths: 3, restAt: 70, maintAt: 30, prodShare: 0.6, mkt: true, loans: true, exitMin: 4e6, expand: true, next: true },
   reckless: { kind: 'reckless' }
 };
 
@@ -95,6 +96,15 @@ function smartTurn(E, S, cfg, T) {
     const best = E.pivotIdeas(S).slice().sort((a, b) => ideaScore(b) - ideaScore(a))[0];
     E.pivot(S, best.key); T.dec++; T.pivots = (T.pivots || 0) + 1;
   }
+  // következő termék: fél év élés után előre fejleszti az utódot, és vált, ha a régi hanyatlik vagy az új trendi
+  if (cfg.next && E.canStartNext && E.canStartNext(S).ok && S.month - S.product.launched >= 6 && S.month <= E.months(S) - 12) {
+    const best = E.productIdeas(S).slice().sort((a, b) => ideaScore(b) - ideaScore(a))[0];
+    if (S.cash > E.startCost(S, best) + E.burn(S) * 5) { E.startNext(S, best.key); T.dec++; }
+  }
+  if (cfg.next && S.next && E.nextReady(S) && E.canSellProduct(S).ok) {
+    const old = E.idea(S.product.key), nw = E.idea(S.next.key);
+    if ((E.lifeMult && E.lifeMult(S) < 0.9) || S.product.fit < 0.8 || (E.hot(S, nw) && !E.hot(S, old) && nw.kind !== old.kind)) { E.sellProduct(S); T.dec++; T.sold = (T.sold || 0) + 1; }
+  }
   // szerepek (stabil sorrend: a régebbiek maradnak a helyükön)
   const ppl = S.people.slice().sort((a, b) => a.id - b.id);
   const nonF = ppl.filter(p => !p.founder);
@@ -109,11 +119,12 @@ function smartTurn(E, S, cfg, T) {
   for (let k = 0; k < nMaint && maintC[k]; k++) role.set(maintC[k], 'maint');
   const prodC = ppl.filter(p => !role.has(p)).sort((a, b) => (b.assign === 'product') - (a.assign === 'product') || b.skill - a.skill);
   for (let k = 0; k < prodN && prodC[k]; k++) role.set(prodC[k], 'product');
+  if (S.next && !E.nextReady(S)) { const nc = ppl.filter(p => !p.founder && (!role.has(p) || role.get(p) === 'product')).sort((a, b) => (b.assign === 'next') - (a.assign === 'next') || a.skill - b.skill); for (let k = 0; k < Math.max(1, Math.round(S.people.length / 5)) && nc[k]; k++) role.set(nc[k], 'next'); }
   const before = S.people.map(p => p.assign).join();
   for (const p of ppl) {
     const r = role.get(p);
     if (r) { if (p.assign !== r) E.assign(S, p.id, r); continue; }
-    if (p.assign === 'maint' || p.assign === 'product' || p.assign === 'sales' || p.assign === 'fund' || p.assign === 'rest' || E.where(S, p) === 'bench') p.assign = 'bench';
+    if (p.assign === 'maint' || p.assign === 'product' || p.assign === 'next' || p.assign === 'sales' || p.assign === 'fund' || p.assign === 'rest' || E.where(S, p) === 'bench') p.assign = 'bench';
   }
   // ajánlatok: kapacitás = az ügyfélmunkára szánt emberek ereje
   const clientCap = () => S.people.filter(p => !role.has(p)).reduce((a, p) => a + power(E, p), 0) * 0.85 * (1 - S.debt / 250);
