@@ -201,6 +201,14 @@ Az első leszállított projekt után indítható, 3 000 €-ért. Három ötlet
 - Feltétel: Iroda, 8 000 € MRR, 50 000 €.
 - Háromszoros piac, de −10 minőség.
 
+### 4.4b A termék költségei
+
+- **Indulás típusonként** (a pálya bérszorzójával): üzleti szoftver 3 000 € (fejlesztői eszközök), mobilapp 6 000 € (tesztkészülékek, fejlesztői fiókok), játék 9 000 € (motorlicenc, grafikai csomagok).
+- **Üzemeltetés:** élő terméknél a felhasználók terhelést jelentenek: üzleti szoftveren 1, mobilappon 0,15, játékon 0,08 egység fejenként. 400 egység = 1 csomag. Felhőben az első csomag 100 €, a többi 300 €/hó (bérleti szorzóval).
+- **Saját szerver:** 12 000 €, 4 csomagot vált ki, havi 100 € áram, legfeljebb 6 darab.
+- **Saját adatközpont:** 200 000 €, Iroda kell hozzá. Havi 1 500 € fejében korlátlan kapacitás, 20%-kal ritkább éles hiba, +3 hírnév. A szervereket kiváltja.
+- Szimuláció: a terméken alapuló stratégiák pontszáma 0–7%-kal romlik. A berlini „product” robot csődaránya 24%-ról 27%-ra nő.
+
 ### 4.5 Marketing
 
 | Szint | Költség/hó | Hírnév/hó | Plusz ajánlat/hó | Hirdetési hatékonyság |

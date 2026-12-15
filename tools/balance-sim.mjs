@@ -130,6 +130,12 @@ function smartTurn(E, S, cfg, T) {
     if (!c || S.cash < E.hireFee(c) + (E.burn(S) + c.salary) * cfg.cashMonths) break;
     E.hire(S, c.id); T.dec++;
   }
+  // üzemeltetés: saját szerver, ha kiváltja a felhőt; adatközpont, ha a számla nagy
+  if (E.hosting && !process.env.NOINFRA) {
+    const H = E.hosting(S), sv = E.canBuyServer(S), dc = E.canBuyDC(S);
+    if (dc.ok && H.cost > 3000 && S.cash > dc.cost + E.burn(S) * 6) { E.buyDC(S); T.dec++; }
+    else if (sv.ok && H.cloudPacks >= E.INFRA.server.cap && S.cash > sv.cost + E.burn(S) * 5) { E.buyServer(S); T.dec++; }
+  }
   // irodafejlesztések, ha bőven van tartalék
   if (E.upgradeList && !process.env.NOUPG) for (const u of E.upgradeList(S)) if (u.ok && S.cash > u.price + (E.burn(S) + u.upkeep) * 6) { E.buyUpgrade(S, u.key); T.dec++; }
   // 2. pályától: gépcsere, piackutatás, arculatváltás
