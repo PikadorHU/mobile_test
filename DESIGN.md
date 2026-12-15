@@ -201,6 +201,14 @@ Az első leszállított projekt után indítható, 3 000 €-ért. Három ötlet
 - Feltétel: Iroda, 8 000 € MRR, 50 000 €.
 - Háromszoros piac, de −10 minőség.
 
+### 4.4b A termék költségei
+
+- **Indulás típusonként** (a pálya bérszorzójával): üzleti szoftver 3 000 € (fejlesztői eszközök), mobilapp 6 000 € (tesztkészülékek, fejlesztői fiókok), játék 9 000 € (motorlicenc, grafikai csomagok).
+- **Üzemeltetés:** élő terméknél a felhasználók terhelést jelentenek: üzleti szoftveren 1, mobilappon 0,15, játékon 0,08 egység fejenként. 400 egység = 1 csomag. Felhőben az első csomag 100 €, a többi 300 €/hó (bérleti szorzóval).
+- **Saját szerver:** 12 000 €, 4 csomagot vált ki, havi 100 € áram, legfeljebb 6 darab.
+- **Saját adatközpont:** 200 000 €, Iroda kell hozzá. Havi 1 500 € fejében korlátlan kapacitás, 20%-kal ritkább éles hiba, +3 hírnév. A szervereket kiváltja.
+- Szimuláció: a terméken alapuló stratégiák pontszáma 0–7%-kal romlik. A berlini „product” robot csődaránya 24%-ról 27%-ra nő.
+
 ### 4.5 Marketing
 
 | Szint | Költség/hó | Hírnév/hó | Plusz ajánlat/hó | Hirdetési hatékonyság |
@@ -227,6 +235,40 @@ Az első leszállított projekt után indítható, 3 000 €-ért. Három ötlet
 - A feltétel kétféle úton teljesíthető: az ügynökség hírnévvel, a termékcég bevétellel lép feljebb.
 - Költözéskor mindenki stressze −15, a hírnév +2.
 - Nagy irodában jobb jelöltek jönnek.
+
+### 4.6b Irodafejlesztések
+
+Pénznyelő a felhalmozott készpénzre: egyszeri beruházások és havi juttatások kis, állandó bónusszal (Cég fül → Irodafejlesztések). Az árak a pálya bérleti szorzójával skálázódnak, költözéskor megmaradnak.
+
+| Fejlesztés | Ár | Fenntartás | Hatás | Feltétel |
+|---|---|---|---|---|
+| Kávégép | 800 € | – | −1 stressz/hó | – |
+| Gyorsabb internet | 1 500 € | 150 €/hó | +3% teljesítmény | – |
+| Erősebb gépek, két monitor | 6 000 € | – | +4% teljesítmény | csak gépcsere nélküli pályán |
+| Ergonomikus székek | 5 000 € | – | −1 stressz/hó | Coworking |
+| Konyha | 8 000 € | – | −1 stressz/hó | Kis iroda |
+| Gyümölcs és péksütemény | – | 40 €/fő/hó | −1 stressz/hó | Konyha (lemondható) |
+| Build- és tesztszerver | 15 000 € | 400 €/hó | +3% teljesítmény, −15% kódkáosz | Kis iroda |
+| Biztonsági rendszer | 25 000 € | 600 €/hó | −25% éleshiba-esély, nincs hackertámadás | Kis iroda |
+| Képzési keret | – | 150 €/fő/hó | +25% tapasztalat | Coworking (lemondható) |
+| Pihenőszoba | 20 000 € | – | −1 stressz/hó, szabadság −45 | Iroda |
+
+Szimuláció (200 futás): a fejlesztéseket vásárló robot medián pontszáma 10–18%-kal jobb, kevesebb a felmondás, a csődarány nem változik.
+
+### 4.6c Pályánként feloldódó lehetőségek
+
+Minden pálya hoz egy-két új lehetőséget. A későbbi pályákon a korábbiak is megmaradnak, a 6. pályán (és a jövőbeli végtelen módban, `S.endless`) minden elérhető. Az ár a pálya bérszorzójával skálázódik.
+
+| Pálya | Lehetőség | Ár | Hatás |
+|---|---|---|---|
+| 1. | Hitel előtörlesztése | a hátralévő részletek 95%-a | nincs több havi részlet |
+| 2. | Csapatépítő út | 1 500 €/fő, évente egyszer | mindenki stressze −30, 50% eséllyel valaki hűséges lesz |
+| 2. | Fejvadász | 10 000 €, négyhavonta | három új jelölt +2 szinttel, ritka tulajdonságok is |
+| 3. | Külső tesztcsapat | 9 000 €/hó | +1 termékminőség havonta, −20% kódkáosz, −30% éleshiba-esély |
+| 4. | Kiszervezett ügyfélszolgálat | 6 000 € + 0,1 €/felhasználó havonta | −20% lemorzsolódás |
+| 5. | Cégfelvásárlás (az emberek a normál jelöltek erejével jönnek, hűségesek, és összeszokott csapatként együtt +10% teljesítmény, −2 stressz) | felhasználónkénti árbevétel × 12 × max(2, ARR-szorzó) × 1,1, plusz 4 000 € csillagonként | felhasználók a termékhez (a piac 2–7%-a), a 2–4 fős csapatukból válogathatsz (akit nem veszel át, 2 hónapig díj nélkül felvehető jelölt marad), +2 hírnév; félévente két új célpont |
+
+Szimuláció (150 futás, vc): a legtöbb pályán ±10%-on belül marad a pontszám. Szingapúrban a 3 csillag aránya 19%-ról 33%-ra nő: a drága szolgáltatások ott sokat érnek.
 
 ### 4.7 Pénzügyek
 
@@ -298,6 +340,17 @@ Cégérték = készpénz + termék + ügyfélkör + csapat − hátralévő hite
   - Béta-tesztelők: jobb illeszkedési esély.
   - Adóellenőrzés.
   - Felvásárlási ajánlat.
+
+### 4.9b Adatvédelmi hatóság (Szingapúr)
+
+- **Megfelelés** 0–100, kezdetben 50. Havonta −3 (új szabályok), 30 feletti kódkáosznál további −1/−2/−3.
+- **Javítja:** dolgozó biztonsági szakértő +4, biztonsági rendszer +2, külső tesztcsapat +1, saját adatközpont +1, karbantartó +2, jogi átvilágítás +20 (8 000 € a bérszorzóval, havonta egyszer).
+- **Ellenőrzés** a 12. hónapban, utána 8 havonta, egy hónappal előtte szól a játék. Az első csak figyelmeztetés.
+  - 60 felett: +3 hírnév.
+  - 40–59: 12 000 € bírság, −3 hírnév.
+  - 40 alatt: 35 000 € bírság, −8 hírnév, és 3 hónapig 60%-kal kevesebb új felhasználó.
+  - Utána +10 megfelelés, mert rendet raknak.
+- Szimuláció (200 futás, vc): a csőd 21%-ról 27%-ra nő, a 3 csillag aránya 33%-ról 28%-ra csökken.
 
 ### 4.10 Kampány: pályák és helyszínek
 
