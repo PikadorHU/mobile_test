@@ -437,15 +437,21 @@ const IDEAS = [
   // a 4. pályától: AI-eszközök (drága indulás, sok szerver)
   { key: 'copilot', kind: 'aitool', lv: 4, name: 'Kódsegéd', who: 'fejlesztőknek', need: 120, price: 29, market: 6000, cac: 150, churn: 0.04, viral: 1.2 },
   { key: 'aiimg', kind: 'aitool', lv: 4, name: 'Képgenerátor', who: 'tartalomgyártóknak', need: 90, price: 12, market: 15000, cac: 40, churn: 0.07, viral: 1.6, hit: true },
-  { key: 'notes', kind: 'aitool', lv: 4, name: 'Meeting-jegyzetelő', who: 'távmunkás csapatoknak', need: 80, price: 19, market: 8000, cac: 90, churn: 0.035, viral: 1.1 }
+  { key: 'notes', kind: 'aitool', lv: 4, name: 'Meeting-jegyzetelő', who: 'távmunkás csapatoknak', need: 80, price: 19, market: 8000, cac: 90, churn: 0.035, viral: 1.1 },
+  // a 4. pályától: nonszensz startupok – olcsó, nagyot szólnak, de hamar elfelejtik őket (mind sláger vagy bukás)
+  { key: 'toast', kind: 'absurd', lv: 4, name: 'Okos kenyérpirító-előfizetés', who: 'akik a pirítósukat is mérnék', need: 50, price: 9, market: 14000, cac: 30, churn: 0.1, viral: 1.9, hit: true },
+  { key: 'plants', kind: 'absurd', lv: 4, name: 'Szakmai közösségi oldal szobanövényeknek', who: 'ambiciózus fikuszoknak (és gazdáiknak)', need: 60, price: 5, market: 25000, cac: 12, churn: 0.09, viral: 2.1, hit: true },
+  { key: 'air', kind: 'absurd', lv: 4, name: 'Prémium levegő-előfizetés', who: 'nagyvárosi hipsztereknek', need: 40, price: 15, market: 7000, cac: 45, churn: 0.11, viral: 1.7, hit: true },
+  { key: 'nap', kind: 'absurd', lv: 4, name: 'Szundi-optimalizáló blokklánc', who: 'kiégett startupereknek', need: 75, price: 12, market: 12000, cac: 35, churn: 0.08, viral: 1.8, hit: true }
 ];
-const KINDS = { saas: 'Üzleti szoftver', app: 'Mobilapp', game: 'Játék', aitool: 'AI-eszköz' };
+const KINDS = { saas: 'Üzleti szoftver', app: 'Mobilapp', game: 'Játék', aitool: 'AI-eszköz', absurd: 'Nonszensz startup' };
 const KIND_KEYS = Object.keys(KINDS);
 // élesítéskor a termék saját (szándékosan béna, vicces) nevet kap
 const BRANDS = {
   saas: ['Táblázatkirály', 'Excelnél Is Jobb', 'Felhőfelhő', 'Ügyvitel Pro Max', 'Bürokrata 2000', 'SzinergiaHub', 'Pipa Pro', 'Irodapapucs', 'Akta Aladár', 'Kattintgató Business'],
   app: ['Appocska', 'Zsebcsoda', 'Pittyegő', 'Lájkolda', 'Tapikirály', 'Mobilka Plusz', 'Értesítő Elemér', 'Swipe Pista', 'Kütyüke', 'Zsebmanó'],
   game: ['Kocka Kaland 3', 'Csigafutam Turbo', 'Pixelpörkölt', 'Lufilövölde', 'Tyúkháború', 'Krumpli Királyság', 'Ugribugri Deluxe', 'Pocsolya Legendák', 'Bajusz Bajnokság', 'Görögdinnye Gáláns'],
+  absurd: ['Semmi.io', 'UberZokni', 'Blockchain Bácsi', 'Tök Mindegy Inc.', 'Pizzapapír NFT', 'Szuperkanál 2.0', 'Macskafelhő', 'Hűtőmágnes AI', 'Pirítós Protokoll', 'Disrupt Dezső'],
   aitool: ['GondolKodó', 'MesterségesÉszke', 'Promptika', 'Okoska.ai', 'Neuronka', 'GépAgy Gábor', 'Hallucinátor', 'TudomIsÉn AI', 'Szóturmix', 'BotBéla']
 };
 function brandFor(S, kind) {
@@ -457,10 +463,10 @@ function brandFor(S, kind) {
 const pname = pr => pr.brand || idea(pr.key).name;
 const PRODUCT_COST = 3000;
 // indulási költség típusonként: mobilapphoz tesztkészülékek és fejlesztői fiókok, játékhoz motorlicenc és grafikai csomagok
-const START_COST = { saas: 3000, app: 6000, game: 9000, aitool: 8000 };
-const START_WHAT = { saas: 'fejlesztői eszközök', app: 'tesztkészülékek, fejlesztői fiókok', game: 'játékmotor-licenc, grafikai csomagok', aitool: 'GPU-idő, modell-licencek' };
+const START_COST = { saas: 3000, app: 6000, game: 9000, aitool: 8000, absurd: 4000 };
+const START_WHAT = { saas: 'fejlesztői eszközök', app: 'tesztkészülékek, fejlesztői fiókok', game: 'játékmotor-licenc, grafikai csomagok', aitool: 'GPU-idő, modell-licencek', absurd: 'kabalaállat, hype-videó, babzsákfotelek' };
 // üzemeltetés: a felhasználók terhelést jelentenek (üzleti szoftveren egy felhasználó többet), a terhelés felhőcsomagokban fizetendő
-const INFRA = { load: { saas: 1, app: 0.15, game: 0.08, aitool: 2 }, pack: 400, cloud: 300, starter: 100,
+const INFRA = { load: { saas: 1, app: 0.15, game: 0.08, aitool: 2, absurd: 0.3 }, pack: 400, cloud: 300, starter: 100,
   server: { cost: 12000, cap: 4, up: 100, max: 6 }, dc: { cost: 200000, up: 1500, office: 3 } };
 
 const ROUNDS = [
