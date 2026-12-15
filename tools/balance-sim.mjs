@@ -136,6 +136,8 @@ function smartTurn(E, S, cfg, T) {
     if (dc.ok && H.cost > 3000 && S.cash > dc.cost + E.burn(S) * 6) { E.buyDC(S); T.dec++; }
     else if (sv.ok && H.cloudPacks >= E.INFRA.server.cap && S.cash > sv.cost + E.burn(S) * 5) { E.buyServer(S); T.dec++; }
   }
+  // adatvédelmi hatóság: átvilágítás az ellenőrzés előtt
+  if (E.regOn && E.regOn(S) && !process.env.NOREG) { const RG = E.LV(S).reg; if (S.reg + E.regGain(S).total * (S.regNext - S.month + 1) < RG.pass && S.regNext - S.month <= 2 && E.canRegAudit(S).ok && S.cash > E.regAuditCost(S) + E.burn(S) * 2) { E.regAudit(S); T.dec++; } }
   // pályánként feloldódó lehetőségek
   if (E.feat && !process.env.NOFEAT) {
     if (E.canPrepay(S).ok && S.cash > E.prepayAmount(S) + E.burn(S) * 6) { E.prepay(S); T.dec++; }

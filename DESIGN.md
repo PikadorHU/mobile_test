@@ -341,6 +341,17 @@ Cégérték = készpénz + termék + ügyfélkör + csapat − hátralévő hite
   - Adóellenőrzés.
   - Felvásárlási ajánlat.
 
+### 4.9b Adatvédelmi hatóság (Szingapúr)
+
+- **Megfelelés** 0–100, kezdetben 50. Havonta −3 (új szabályok), 30 feletti kódkáosznál további −1/−2/−3.
+- **Javítja:** dolgozó biztonsági szakértő +4, biztonsági rendszer +2, külső tesztcsapat +1, saját adatközpont +1, karbantartó +2, jogi átvilágítás +20 (8 000 € a bérszorzóval, havonta egyszer).
+- **Ellenőrzés** a 12. hónapban, utána 8 havonta, egy hónappal előtte szól a játék. Az első csak figyelmeztetés.
+  - 60 felett: +3 hírnév.
+  - 40–59: 12 000 € bírság, −3 hírnév.
+  - 40 alatt: 35 000 € bírság, −8 hírnév, és 3 hónapig 60%-kal kevesebb új felhasználó.
+  - Utána +10 megfelelés, mert rendet raknak.
+- Szimuláció (200 futás, vc): a csőd 21%-ról 27%-ra nő, a 3 csillag aránya 33%-ról 28%-ra csökken.
+
 ### 4.10 Kampány: pályák és helyszínek
 
 A játék pályákra bontott kampány, a Theme Hospitalhoz hasonlóan. Minden pálya új helyszín, más hossz és más szabályok. A pénz nem jön át a pályák között, így minden pálya tiszta lappal indul.

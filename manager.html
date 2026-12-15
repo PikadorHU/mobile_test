@@ -485,6 +485,7 @@ const LEVELS = [
   { key: 'asia', n: 5, city: 'Szingapúr', name: 'Mentőakció', months: 72, teamMax: 12, bonus: true, extras: true, late: true, lifecycle: 30, trendEvery: 12, gear: 30,
     mod: { wage: 0.9, rent: 1.1, pay: 1.3, market: 1.8, price: 0.8 },
     crisis: { at: 34, len: 6 },
+    reg: { start: 50, decay: 3, first: 12, every: 8, pass: 60, warn: 40, fine: [12000, 35000], ban: 3 },
     blurb: 'Átvett cég adóssággal és Kódkáosszal: rendbe tenni, nem építeni.',
     story: 'Megvetted egy csődközeli szingapúri szoftvercég többségét. Nyolc kiégett ember, óriási Kódkáosz, régi gépek, egy futó hitel, elégedetlen üzemeltetési ügyfelek és egy botladozó termék. Az ázsiai piac viszont gyorsan nő, és az ügyfelek jól fizetnek. Hat éved van, hogy rendbe tedd. Előbb túlélni, aztán építeni.',
     start: { cash: 75000, rep: 25, office: 3, debt: 60, stress: [45, 70], loan: { name: 'Átvett hitel', left: 12, pay: 3000 },
@@ -548,6 +549,22 @@ const TEAM_COST = 1500, HUNT_COST = 10000, QA_FEE = 9000, SUPPORT_FEE = 6000;
 const qaFee = S => S.qa ? r100(QA_FEE * mod(S, 'wage')) : 0;
 const supportFee = S => S.support ? r100((SUPPORT_FEE + (live(S) ? S.product.users * 0.1 : 0)) * mod(S, 'wage')) : 0;
 const crewMates = (S, p) => p.crew ? S.people.filter(m => m !== p && m.crew === p.crew) : [];
+// adatvédelmi hatóság (Szingapúr): a megfelelés havonta kopik, rendszeres ellenőrzés jön
+const regOn = S => S.reg != null && !!LV(S).reg;
+const regBanned = S => regOn(S) && S.month <= (S.regBan || 0);
+function regGain(S) {
+  if (!regOn(S)) return { total: 0, parts: [] };
+  const parts = [];
+  if (secOn(S)) parts.push(['Biztonsági szakértő dolgozik', 4]);
+  if (upgSec(S)) parts.push(['Biztonsági rendszer', 2]);
+  if (S.qa) parts.push(['Külső tesztcsapat', 1]);
+  if (S.infra && S.infra.dc) parts.push(['Saját adatközpont', 1]);
+  if (S.people.some(p => where(S, p) === 'maint')) parts.push(['Karbantartás', 2]);
+  parts.push(['Új szabályok', -LV(S).reg.decay]);
+  if (S.debt >= 30) parts.push(['Kódkáosz', -Math.round(S.debt / 30)]);
+  return { total: parts.reduce((a, x) => a + x[1], 0), parts };
+}
+const regAuditCost = S => r100(8000 * mod(S, 'wage'));
 const designOn = (S, grp) => (grp || []).some(p => TRAITS[p.trait].design);
 
 const FIRST = ['Anna', 'Bence', 'Csilla', 'Dániel', 'Eszter', 'Ferenc', 'Gábor', 'Hanna', 'Ivett', 'Jenő', 'Kata', 'Levente', 'Márk', 'Nóra', 'Olivér', 'Petra', 'Réka', 'Soma', 'Tamás', 'Vivien', 'Zsófi', 'Ádám', 'Bálint', 'Dóra', 'Emese', 'Gergő', 'Lili', 'Máté', 'Zoltán', 'Boglárka', 'Kristóf', 'Luca'];
@@ -681,6 +698,7 @@ function setupLevel(S, L, o) {
   }
   for (const t of st.offers || []) S.offers.push(makeOffer(S, t, null));
   if (L.investor) S.inv = { ...L.investor, done: false, ok: false };
+  if (L.reg) { S.reg = L.reg.start; S.regNext = L.reg.first; S.regBan = 0; S.regAudit = 0; }
   if (L.extras) { S.trend = pick(S, KIND_KEYS); S.nextTrend = pick(S, KIND_KEYS.filter(k => k !== S.trend)); S.trendAt = 1 + L.trendEvery; S.gear = L.gear || 0; S.fitBase = {}; S.known = {}; S.research = null; S.rebrandAt = 0; }
   // kezdő beosztás: a jobbak a terméken, a Kódkáoszra karbantartó jut
   const ppl = S.people.slice().sort((a, b) => b.skill - a.skill);
@@ -1228,6 +1246,20 @@ function buyCompany(S, tid, keep) {
   say(S, `Felvásároltuk: ${t.name}. +${t.users} felhasználó, ${kept.length} új kolléga${rest.length ? `, ${rest.length} fő a jelöltek között` : ''}.`);
   return { ok: true, users: t.users, kept: kept.length, rest: rest.length };
 }
+function canRegAudit(S) {
+  if (!regOn(S)) return { ok: false, why: 'Ezen a pályán nincs ilyen.' };
+  if (S.regAudit === S.month) return { ok: false, why: 'Ebben a hónapban már volt átvilágítás.' };
+  if (S.reg >= 95) return { ok: false, why: 'Minden rendben van.' };
+  if (S.cash < regAuditCost(S)) return { ok: false, why: `Kell ${fmt(regAuditCost(S))}` };
+  return { ok: true };
+}
+function regAudit(S) {
+  const c = canRegAudit(S); if (!c.ok) return fail(c.why);
+  addCash(S, -regAuditCost(S), 'otherOut'); S.regAudit = S.month;
+  S.reg = clamp(S.reg + 20, 0, 100);
+  say(S, 'Jogi átvilágítás: rendbe tettük az adatkezelést.');
+  return { ok: true };
+}
 function setAutoRest(S, on) { S.autoRest = !!on; return { ok: true }; }
 function setMarketing(S, lvl) { S.marketing = clamp(lvl | 0, 0, MARKETING.length - 1); return { ok: true }; }
 function setCrunch(S, on) { S.crunch = !!on; return { ok: true }; }
@@ -1354,8 +1386,8 @@ function endMonth(S) {
   } else if (live(S) && prod.launched < S.month) {
     const I = idea(prod.key), q = prod.quality;
     const fit = prod.fit;
-    const paid = MARKETING[S.marketing] / I.cac * MKT_EFF[S.marketing] * (0.5 + 0.5 * fit) * (0.6 + q / 125);
-    const rv = (S.rival ? 1 - S.rival.str / 300 : 1) * (hot(S, I) ? 1.3 : 1) * (pmOn(S) ? 1.15 : 1) * (inCrisis(S) ? 0.7 : 1);
+    const paid = (regBanned(S) ? 0.4 : 1) * MARKETING[S.marketing] / I.cac * MKT_EFF[S.marketing] * (0.5 + 0.5 * fit) * (0.6 + q / 125);
+    const rv = (regBanned(S) ? 0.4 : 1) * (S.rival ? 1 - S.rival.str / 300 : 1) * (hot(S, I) ? 1.3 : 1) * (pmOn(S) ? 1.15 : 1) * (inCrisis(S) ? 0.7 : 1);
     const organic = market(S) * 0.003 * I.viral * fit * (q / 60) * (1 + S.rep / 100) * rv;
     const wom = prod.users * 0.025 * I.viral * fit * (q / 60) * rv;
     const sat = Math.max(0, 1 - prod.users / market(S));
@@ -1454,6 +1486,22 @@ function endMonth(S) {
 
   // 11b3) termék-életciklus és válság
   if (live(S) && LV(S).lifecycle && !prod.v2 && S.month - prod.launched === LV(S).lifecycle) R.items.push(item('bad', `A(z) ${idea(prod.key).name} túl van a csúcson: a piaca innentől évről évre szűkül. Megújítással (2.0) újra frissé teheted, vagy eladhatod, amíg sokat ér.`));
+  // adatvédelmi hatóság
+  if (regOn(S)) {
+    const RG = LV(S).reg;
+    S.reg = clamp(S.reg + regGain(S).total, 0, 100);
+    if (S.month === S.regNext - 1) R.items.push(item('bad', `Jövő hónapban jön az adatvédelmi hatóság ellenőrzése. Megfelelés most: ${Math.round(S.reg)}/100, ${RG.pass} kell a tiszta lapra.`));
+    if (S.month === S.regNext) {
+      const first = S.regNext === RG.first;
+      S.regNext += RG.every;
+      if (first && S.reg < RG.pass) R.items.push(item('bad', `Első hatósági ellenőrzés: hiányosságok (${Math.round(S.reg)}/100). Most még csak figyelmeztetés, de a ${S.regNext}. hónapban már bírság jár, ${RG.warn} alatt tiltás is.`));
+      else if (S.reg >= RG.pass) { S.rep = clamp(S.rep + 3, 0, 100); R.items.push(item('good', `Hatósági ellenőrzés: minden rendben (${Math.round(S.reg)}/100). +3 hírnév.`)); }
+      else if (S.reg >= RG.warn) { const f = r100(RG.fine[0] * mod(S, 'wage')); addCash(S, -f, 'incident'); S.rep = clamp(S.rep - 3, 0, 100); R.items.push(item('bad', `Hatósági ellenőrzés: hiányosságok (${Math.round(S.reg)}/100). Bírság ${fmt(f)}, −3 hírnév.`)); }
+      else { const f = r100(RG.fine[1] * mod(S, 'wage')); addCash(S, -f, 'incident'); S.rep = clamp(S.rep - 8, 0, 100); S.regBan = S.month + RG.ban;
+        R.items.push(item('bad', `Hatósági ellenőrzés: súlyos szabálysértés (${Math.round(S.reg)}/100)! Bírság ${fmt(f)}, −8 hírnév, és ${RG.ban} hónapig alig szerezhetsz új felhasználót.`)); }
+      if (!first) S.reg = clamp(S.reg + 10, 0, 100);   // az ellenőrzés után rendet raknak
+    }
+  }
   const C = LV(S).crisis;
   if (C && S.month === C.at - 1) R.items.push(item('bad', 'Rossz hírek a gazdaságból: jövő hónaptól piaci válság jön. Kevesebb ajánlat, lassabb növekedés, a befektetők kivárnak. Tegyél félre pénzt!'));
   if (C && S.month === C.at + C.len - 1) R.items.push(item('good', 'Vége a válságnak: a piac újra éled.'));
@@ -1963,7 +2011,7 @@ function finish(S) {
 root.TycoonEngine = {
   lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
-  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates,
+  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
   START_COST, START_WHAT, startCost, minStartCost, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
   UPGRADES, upgradeList, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
@@ -2312,6 +2360,9 @@ function renderTabs(F) {
 function goalHTML() {
   const C = E.LV(S).crisis;
   if (C && E.inCrisis(S)) return `<div class="goal" style="border-color:var(--bad)"><span class="gl b">Piaci válság · még ${C.at + C.len - S.month} hónap</span><b>Kevesebb ajánlat, lassabb növekedés, több lemorzsolódás</b><small>A befektetők kivárnak, tőzsdére sem lehet menni. Vigyázz a pénzre.</small></div>`;
+  if (E.regOn(S) && (S.regNext - S.month <= 1 || E.regBanned(S))) { const RG = E.LV(S).reg, v = Math.round(S.reg); return E.regBanned(S)
+    ? `<div class="goal" style="border-color:var(--bad)"><span class="gl b">Hatósági tiltás · még ${S.regBan - S.month + 1} hónap</span><b>Alig jön új felhasználó</b><small>Közben javítsd a megfelelést, a következő ellenőrzés a ${S.regNext}. hónapban lesz.</small></div>`
+    : `<div class="goal" style="border-color:var(--${v >= RG.pass ? 'acc' : 'warn'})"><span class="gl">Hatósági ellenőrzés · ${S.regNext === S.month ? 'ennek a hónapnak a végén' : 'jövő hónapban'}</span><b>Megfelelés ${v}/100 · ${RG.pass} kell a tiszta laphoz</b><small>Cég fül → Adatvédelmi hatóság: átvilágítás, biztonsági szakértő, karbantartás.</small></div>`; }
   if (S.inv && !S.inv.done) { const left = S.inv.at - S.month; return `<div class="goal" ${S.inv.fail ? 'style="border-color:var(--warn)"' : ''}><span class="gl">Befektetői elvárás · még ${left + 1} hónap</span><b>${fmt(S.inv.mrr)} havi visszatérő bevétel a(z) ${S.inv.at}. hónap végéig</b><small>Most: ${fmt(E.mrr(S))}/hó${E.live(S) ? '' : ' · ehhez élő saját termék kell'} · ${S.inv.fail ? '<b class="b" style="display:inline;font-size:inherit">ha nem sikerül, a befektető kiszáll és a pályának vége</b>' : S.inv.cash ? `ha sikerül: +${fmt(S.inv.cash)} befektetés; ha nem: −15% részesedés` : 'ha nem sikerül, a befektető átveszi az irányítást (−40% részesedés)'}</small></div>`; }
   const g = E.nextGoals(S, 1)[0], done = E.GOALS.filter(x => S.goals[x.id]).length;
   if (!g) return `<div class="goal"><span class="gl">Minden mérföldkő megvan</span><b>Hozd ki a legtöbbet a hátralévő hónapokból.</b></div>`;
@@ -2585,6 +2636,11 @@ function viewCompany(F) {
     <div class="stack">${parts.map(p => `<i style="width:${(p[1] / tot * 100).toFixed(1)}%;background:${p[2]}"></i>`).join('')}</div>
     <div class="kv">${parts.map(p => `<span>${p[0]}</span><span>${fmt(p[1])}</span>`).join('')}${V.cash < 0 ? `<span>Mínusz</span><span class="b">${fmt(V.cash)}</span>` : ''}${V.loan ? `<span>Hitel</span><span class="b">${fmt(-V.loan)}</span>` : ''}<span class="tot">Összesen</span><span class="tot">${fmt(V.total)}</span></div>
     <p class="small dim">A termék az éves bevétel többszörösét éri (a minőségtől és a lemorzsolódástól függően), az ügyfélkör a fél évnyi projektbevétel másfélszeresét, plusz az üzemeltetési szerződéseket és a hírnevet.</p>${sparkSVG()}</article>`;
+  if (E.regOn(S)) { const RG = E.LV(S).reg, G = E.regGain(S), c = E.canRegAudit(S), v = Math.round(S.reg), left = S.regNext - S.month;
+    h += `<h2>Adatvédelmi hatóság</h2><article class="card"><div class="row between"><b>Megfelelés</b><span class="small ${v >= RG.pass ? 'g' : v >= RG.warn ? 'w' : 'b'}">${v}/100</span></div>${bar(v / 100, v < RG.warn ? 'st hi' : '')}
+      <p class="small">${E.regBanned(S) ? `<b class="b">Tiltás: még ${S.regBan - S.month + 1} hónapig alig jön új felhasználó.</b> ` : ''}Következő ellenőrzés: <b>${S.regNext}. hónap</b> (${left <= 0 ? 'ennek a hónapnak a végén' : left === 1 ? 'jövő hónap végén' : `${left} hónap múlva`}). ${S.regNext === RG.first ? 'Az első ellenőrzés még csak figyelmeztetés. Utána: ' : ''}${RG.pass}+ tiszta lap, ${RG.warn}–${RG.pass - 1} bírság, ${RG.warn} alatt nagy bírság és ${RG.ban} hónap tiltás.</p>
+      <p class="small dim">Havonta: ${G.parts.map(x => `${esc(x[0])} ${x[1] > 0 ? '+' : '−'}${Math.abs(x[1])}`).join(' · ')} = <b class="${G.total >= 0 ? 'g' : 'b'}">${G.total >= 0 ? '+' : '−'}${Math.abs(G.total)}</b></p>
+      <div class="row between wrap"><span class="small dim">Jogi átvilágítás: +20 megfelelés, havonta egyszer.</span><button class="btn sm ${c.ok && v < RG.pass ? 'pri' : ''}" data-act="regaudit" ${c.ok ? '' : 'disabled'}>Átvilágítás · ${fmt(E.regAuditCost(S))}</button></div>${c.ok ? '' : `<p class="small dim">${esc(c.why)}</p>`}</article>`; }
   // tőzsde
   if (E.LV(S).ipo) { const c = E.canIPO(S);
     h += `<h2>Tőzsdei bevezetés</h2><article class="card"><p class="small dim" style="margin-top:0">A pálya csúcsa: a cég a cégérték 1,4-szereséért kerül a tőzsdére, és a pálya ezzel véget ér. Feltétel: 36. hónaptól, legalább ${fmt(150000)} MRR, 70 hírnév, és ne legyen válság.</p>
@@ -2882,6 +2938,7 @@ function levelIntro(L) {
   if (L.late) rules.push('Új jelöltek: Termékmenedzser (gyorsabb növekedés, kevesebb lemorzsolódás) és Biztonsági szakértő (feleannyi éles hiba, nincs hackertámadás)');
   if (L.lifecycle) rules.push(`A termékek kb. ${L.lifecycle} hónap után kimennek a divatból: újítsd meg (2.0), vagy add el, amíg sokat ér`);
   for (const k in E.FEATS) if (E.FEATS[k].lv === L.n) rules.push('Új: ' + E.FEATS[k].text);
+  if (L.reg) rules.push(`Szigorú adatvédelmi hatóság: ${L.reg.every} havonta ellenőriz, a megfelelés havonta romlik. Ha alacsony, bírság és ideiglenes tiltás jár. Most ${L.reg.start}/100.`);
   if (L.crisis) rules.push(`Valamikor a ${L.crisis.at}. hónap körül piaci válság jön, ${L.crisis.len} hónapig tart – előre szólunk`);
   if (L.ipo) rules.push('A cél a tőzsdei bevezetés: 150 000 € MRR és 70 hírnév felett a cégérték 1,4-szeresét éri');
   if (L.start && L.start.debt) rules.push(`Örökölt gondok: ${L.start.debt} Kódkáosz, kiégett csapat, futó hitel, elégedetlen üzemeltetési ügyfelek`);
@@ -2980,6 +3037,7 @@ document.addEventListener('click', ev => {
     case 'unupg': act(E.cancelUpgrade(S, b.dataset.k), 'Lemondva', 'tap'); break;
     case 'server': act(E.buyServer(S), 'Új szerver a szerverszobában: kevesebb felhőszámla', 'coin'); break;
     case 'dc': act(E.buyDC(S), 'Saját adatközpont: vége a felhőszámláknak', 'win'); break;
+    case 'regaudit': act(E.regAudit(S), 'Átvilágítás kész: +20 megfelelés', 'good'); break;
     case 'prepay': act(E.prepay(S), 'A hitelt visszafizetted', 'coin'); break;
     case 'teambuild': { const r = E.teamBuild(S); act(r, r.ok ? `Csapatépítő: mindenki kipihente magát${r.loyal ? `, ${r.loyal} hűséges lett` : ''}` : '', 'win'); break; }
     case 'hunt': act(E.hunt(S), 'Új, erős jelöltek a Csapat fülön', 'good'); break;
