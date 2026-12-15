@@ -130,6 +130,8 @@ p{margin:6px 0}
 .btn.dang{border-color:var(--bad);color:var(--bad);background:transparent}
 .btn.sm{min-height:44px;padding:6px 12px;font-size:14px;white-space:nowrap;flex:none}
 .btn.big{width:100%;font-size:17px;min-height:52px}
+.btn.pin{position:sticky;bottom:calc(var(--barH,96px) + 6px);z-index:4;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+body.wide .btn.pin{bottom:8px}
 .btn:disabled{opacity:.42;cursor:default}
 .link{background:none;border:0;color:var(--dim);text-decoration:underline;padding:8px 4px;min-height:44px;cursor:pointer;font-size:14px}
 :focus-visible{outline:2px solid var(--info);outline-offset:2px}
@@ -2141,7 +2143,7 @@ function projStatus(pr, f) {
   return ['b', `Csúszni fog: kb. ${isFinite(f.eta) ? f.eta + '.' : '?'} hónap, a határidő ${pr.deadline}.`];
 }
 function viewWork(F) {
-  let h = `<button class="btn big" data-act="board" style="margin-top:10px">Beosztási tábla · ki hova menjen</button><h2>Ügyfélprojektek</h2>`;
+  let h = `<h2>Ügyfélprojektek</h2>`;
   if (!S.projects.length) h += '<p class="empty">Nincs futó projekt. Az ajánlatokat lent találod.</p>';
   for (const pr of S.projects) {
     const f = F.proj[pr.id], [cls, txt] = projStatus(pr, f);
@@ -2190,6 +2192,7 @@ function viewWork(F) {
       <div class="row between" style="margin-top:8px"><span class="small dim">${o.expires <= S.month ? '<span class="w">Utolsó hónap, utána elmegy</span>' : `Lejár: ${o.expires}. hónap végén`}</span><button class="btn pri" data-act="accept" data-id="${o.id}">Elvállalom</button></div></article>`;
   }
   if (teaser) h += productHTML(F);
+  h += `<button class="btn big pin" data-act="board" style="margin-top:14px">Beosztási tábla · ki hova menjen</button>`;
   return h;
 }
 function productHTML(F) {
@@ -2761,6 +2764,8 @@ if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.cla
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start);
 else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
 }
+// a lebegő beosztás gomb a fix alsó sáv fölött maradjon
+{ const bar = document.getElementById('bar'); if (bar && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--barH', bar.offsetHeight + 'px')).observe(bar); }
 </script>
 </body>
 </html>
