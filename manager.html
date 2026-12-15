@@ -566,7 +566,12 @@ const stars = S => Math.floor(S.rep / 20);
 const payroll = S => S.people.reduce((a, p) => a + p.salary, 0);
 const burn = S => payroll(S) + rentOf(S) + upgUpkeep(S) + hosting(S).cost + qaFee(S) + supportFee(S) + MARKETING[S.marketing] + (S.loan ? S.loan.pay : 0);
 function salaryFor(skill, trait, S) { return r50((600 + skill * 500) * (TRAITS[trait].pay || 1) * (S ? mod(S, 'wage') : 1)); }
-function hireFee(c) { return r50(c.salary * 0.5); }
+function hireFee(c) { return c.from ? 0 : r50(c.salary * 0.5); }
+const ACQ_STAY = 2;   // a felvásárolt cég át nem vett emberei ennyi hónapig felvehetők maradnak
+function refreshCands(S) {   // a felvásárolt cégből maradt jelöltek a frissítéskor is megmaradnak, amíg le nem jár az idejük
+  const keep = S.candidates.filter(c => c.from && c.until >= S.month);
+  S.candidates = []; S.candidates = keep.concat(makeCandidates(S));
+}
 function xpNeed(p) { return 20 + p.skill * 20; }
 function say(S, t) { S.log.unshift({ m: S.month, t }); if (S.log.length > 80) S.log.length = 80; }
 function newLedger(S) { S.ledger = { open: S.cash, upfront: 0, final: 0, support: 0, product: 0, otherIn: 0, otherOut: 0, salary: 0, rent: 0, perks: 0, hosting: 0, outsource: 0, marketing: 0, loan: 0, hiring: 0, invest: 0, incident: 0 }; }
@@ -1168,7 +1173,7 @@ function canHunt(S) {
 function hunt(S) {
   const c = canHunt(S); if (!c.ok) return fail(c.why);
   addCash(S, -huntCost(S), 'hiring'); S.huntAt = S.month;
-  S.flags.hunt = true; S.candidates = []; S.candidates = makeCandidates(S);
+  S.flags.hunt = true; refreshCands(S);
   say(S, 'A fejvadász három erős jelöltet hozott.');
   return { ok: true };
 }
@@ -1209,10 +1214,12 @@ function buyCompany(S, tid, keep) {
   const pr = S.product, I = idea(pr.key);
   pr.users += t.users; pr.mrr = Math.round(pr.users * I.price * pr.priceMult);
   for (const c of kept) { const p = makePerson(S, { name: c.name, last: c.last, skill: c.skill, trait: c.trait, salary: c.salary, look: c.look }); S.people.push(p); S.stats.hired++; autoAssign(S, p); }
+  const rest = t.ppl.filter(p => !kept.includes(p));
+  for (const c of rest) S.candidates.push({ ...c, from: t.name, until: S.month + ACQ_STAY - 1 });
   S.targets.list = S.targets.list.filter(x => x !== t);
   S.rep = clamp(S.rep + 2, 0, 100);
-  say(S, `Felvásároltuk: ${t.name}. +${t.users} felhasználó, ${kept.length} új kolléga.`);
-  return { ok: true, users: t.users, kept: kept.length };
+  say(S, `Felvásároltuk: ${t.name}. +${t.users} felhasználó, ${kept.length} új kolléga${rest.length ? `, ${rest.length} fő a jelöltek között` : ''}.`);
+  return { ok: true, users: t.users, kept: kept.length, rest: rest.length };
 }
 function setAutoRest(S, on) { S.autoRest = !!on; return { ok: true }; }
 function setMarketing(S, lvl) { S.marketing = clamp(lvl | 0, 0, MARKETING.length - 1); return { ok: true }; }
@@ -1487,7 +1494,7 @@ function endMonth(S) {
   S.later = S.later.filter(l => l.at > S.month);
   S.offers = S.offers.filter(o => o.expires >= S.month);
   genOffers(S, P.sales);
-  S.candidates = []; S.candidates = makeCandidates(S);
+  refreshCands(S);
   for (const p of freed) if (S.people.includes(p)) autoAssign(S, p);
   for (const p of S.people) if (where(S, p) === 'bench' && p.assign.startsWith('p:')) autoAssign(S, p);
   S.event = forced || rollEvent(S);
@@ -1589,7 +1596,7 @@ function applyFx(S, fx, ctx) {
   if (fx.founderRest) F.assign = 'rest';
   if (fx.slow) S.flags.slow = true;
   if (fx.flag) S.flags[fx.flag] = true;
-  if (fx.goodCands) { S.flags.goodCands = true; S.candidates = []; S.candidates = makeCandidates(S); }
+  if (fx.goodCands) { S.flags.goodCands = true; refreshCands(S); }
   if (fx.fundBlock) S.fundBlock = S.month + fx.fundBlock;
   if (fx.loan) { addCash(S, fx.loan.amount, 'other'); S.loan = { name: fx.loan.name, left: fx.loan.months, pay: fx.loan.pay }; }
   if (fx.later) S.later.push({ at: S.month + fx.later.in, fx: fx.later.fx || null, risk: fx.later.risk || null, text: fx.later.text || '', ctx });
@@ -1949,7 +1956,7 @@ function finish(S) {
 root.TycoonEngine = {
   lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
-  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany,
+  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY,
   START_COST, START_WHAT, startCost, minStartCost, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
   UPGRADES, upgradeList, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
@@ -2516,8 +2523,8 @@ function viewTeam(F) {
   for (const c of S.candidates) {
     const T = E.TRAITS[c.trait], fee = E.hireFee(c);
     h += `<article class="card cand"><div class="row">${avatar({ look: c.look }, 44)}<div class="grow"><div class="row between"><b>${esc(c.name + ' ' + c.last)}</b><span class="stars">${'★'.repeat(c.skill)}${'☆'.repeat(5 - c.skill)}</span></div><div class="sub">${esc(T.name)} · ${fmt(c.salary)}/hó · kb. ${Math.round(c.skill * 4 * T.work)} pont/hó</div></div></div>
-      <p class="small dim">${esc(T.desc)}</p>
-      <div class="row between"><span class="small ${S.cash < fee ? 'w' : 'dim'}">Felvételi díj ${fmt(fee)}${S.cash < fee ? ' – nincs rá elég pénz' : ''}</span><button class="btn hire" data-act="hire" data-id="${c.id}" ${full || S.cash < fee ? 'disabled' : ''}>Felveszem</button></div></article>`;
+      <p class="small dim">${esc(T.desc)}${c.from ? `<br><span class="g">A felvásárolt ${esc(c.from)} munkatársa, még ${c.until - S.month + 1} hónapig vár rád.</span>` : ''}</p>
+      <div class="row between"><span class="small ${S.cash < fee ? 'w' : 'dim'}">${fee ? `Felvételi díj ${fmt(fee)}` : 'Nincs felvételi díj'}${S.cash < fee ? ' – nincs rá elég pénz' : ''}</span><button class="btn hire" data-act="hire" data-id="${c.id}" ${full || S.cash < fee ? 'disabled' : ''}>Felveszem</button></div></article>`;
   }
   h += `</section>`;
   return h;
@@ -2558,9 +2565,9 @@ function showAcq(tid) {
   const room = E.cap(S) - S.people.length, n = ui.keep.length;
   openModal(`<p class="kicker">Felvásárlás</p><h2 id="mTitle">${esc(t.name)}</h2>
     <p class="small">Ár: <b>${fmt(t.price)}</b> · +${E.num(t.users)} felhasználó a termékedhez (+${fmt(Math.round(t.users * E.idea(S.product.key).price * S.product.priceMult))} MRR).</p>
-    <p class="small dim">Kiket tartasz meg? Akit nem, az végkielégítés nélkül távozik. Hely: ${room} fő.</p>
-    ${t.ppl.map(p => { const k = ui.keep.includes(p.id); return `<button class="choice" data-act="acqtog" data-id="${p.id}" aria-pressed="${k}"><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">${esc(E.TRAITS[p.trait].name)} · ${fmt(p.salary)}/hó</span></span><span class="small ${k ? 'g' : 'dim'}">${k ? 'marad ✓' : 'elküldve'}</span></span></button>`; }).join('')}
-    <button class="btn pri big" data-act="acqok" ${n > room || S.cash < t.price ? 'disabled' : ''} style="margin-top:8px">Megveszem (${n} fő marad)</button>${n > room ? `<p class="small w">Csak ${room} ember fér el.</p>` : S.cash < t.price ? `<p class="small w">Kell ${fmt(t.price)}</p>` : ''}
+    <p class="small dim">Kiket veszel át rögtön? A többiek ${E.ACQ_STAY} hónapig a jelöltek között maradnak (Csapat fül), felvételi díj nélkül felveheted őket, ha lesz hely. Hely most: ${room} fő.</p>
+    ${t.ppl.map(p => { const k = ui.keep.includes(p.id); return `<button class="choice" data-act="acqtog" data-id="${p.id}" aria-pressed="${k}"><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">${esc(E.TRAITS[p.trait].name)} · ${fmt(p.salary)}/hó</span></span><span class="small ${k ? 'g' : 'dim'}">${k ? 'átveszem ✓' : 'jelölt marad'}</span></span></button>`; }).join('')}
+    <button class="btn pri big" data-act="acqok" ${n > room || S.cash < t.price ? 'disabled' : ''} style="margin-top:8px">Megveszem (${n} fő jön át)</button>${n > room ? `<p class="small w">Csak ${room} ember fér el.</p>` : S.cash < t.price ? `<p class="small w">Kell ${fmt(t.price)}</p>` : ''}
     <button class="btn big" data-act="close" style="margin-top:8px">Mégse</button>`);
 }
 function viewCompany(F) {
@@ -2973,7 +2980,7 @@ document.addEventListener('click', ev => {
     case 'support': act(E.setOutsource(S, 'support', !S.support), S.support ? 'Ügyfélszolgálat szerződtetve' : 'Ügyfélszolgálat lemondva'); break;
     case 'acq': ui.keep = null; showAcq(id); return;
     case 'acqtog': ui.keep = ui.keep.includes(id) ? ui.keep.filter(x => x !== id) : ui.keep.concat(id); sfx('tap'); showAcq(ui.keepFor); return;
-    case 'acqok': { const r = E.buyCompany(S, ui.keepFor, ui.keep); if (r.ok) closeModal(); act(r, r.ok ? `Felvásárolva: +${E.num(r.users)} felhasználó, ${r.kept} új kolléga` : '', 'win'); break; }
+    case 'acqok': { const r = E.buyCompany(S, ui.keepFor, ui.keep); if (r.ok) closeModal(); act(r, r.ok ? `Felvásárolva: +${E.num(r.users)} felhasználó, ${r.kept} új kolléga${r.rest ? `, ${r.rest} fő a jelöltek között` : ''}` : '', 'win'); break; }
     case 'gear': act(E.replaceGear(S), 'Új gépek: gyorsabb munka, jobb hangulat', 'good'); break;
     case 'fund': act(E.assign(S, E.founder(S).id, 'fund'), 'Ebben a hónapban befektetőkkel tárgyalsz'); break;
     case 'expand': act(E.expand(S), 'Irány a nemzetközi piac!', 'good'); break;

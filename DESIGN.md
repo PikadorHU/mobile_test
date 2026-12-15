@@ -266,7 +266,7 @@ Minden pálya hoz egy-két új lehetőséget. A későbbi pályákon a korábbia
 | 2. | Fejvadász | 10 000 €, négyhavonta | három új jelölt +2 szinttel, ritka tulajdonságok is |
 | 3. | Külső tesztcsapat | 9 000 €/hó | +1 termékminőség havonta, −20% kódkáosz, −30% éleshiba-esély |
 | 4. | Kiszervezett ügyfélszolgálat | 6 000 € + 0,1 €/felhasználó havonta | −20% lemorzsolódás |
-| 5. | Cégfelvásárlás | felhasználónkénti árbevétel × 12 × max(2, ARR-szorzó) × 1,1, plusz 4 000 € csillagonként | felhasználók a termékhez (a piac 2–7%-a), a 2–4 fős csapatukból válogathatsz, +2 hírnév; félévente két új célpont |
+| 5. | Cégfelvásárlás | felhasználónkénti árbevétel × 12 × max(2, ARR-szorzó) × 1,1, plusz 4 000 € csillagonként | felhasználók a termékhez (a piac 2–7%-a), a 2–4 fős csapatukból válogathatsz (akit nem veszel át, 2 hónapig díj nélkül felvehető jelölt marad), +2 hírnév; félévente két új célpont |
 
 Szimuláció (150 futás, vc): a legtöbb pályán ±10%-on belül marad a pontszám. Szingapúrban a 3 csillag aránya 19%-ról 33%-ra nő: a drága szolgáltatások ott sokat érnek.
 
