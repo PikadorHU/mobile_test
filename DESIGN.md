@@ -255,6 +255,21 @@ Pénznyelő a felhalmozott készpénzre: egyszeri beruházások és havi juttat�
 
 Szimuláció (200 futás): a fejlesztéseket vásárló robot medián pontszáma 10–18%-kal jobb, kevesebb a felmondás, a csődarány nem változik.
 
+### 4.6c Pályánként feloldódó lehetőségek
+
+Minden pálya hoz egy-két új lehetőséget. A későbbi pályákon a korábbiak is megmaradnak, a 6. pályán (és a jövőbeli végtelen módban, `S.endless`) minden elérhető. Az ár a pálya bérszorzójával skálázódik.
+
+| Pálya | Lehetőség | Ár | Hatás |
+|---|---|---|---|
+| 1. | Hitel előtörlesztése | a hátralévő részletek 95%-a | nincs több havi részlet |
+| 2. | Csapatépítő út | 1 500 €/fő, évente egyszer | mindenki stressze −30, 50% eséllyel valaki hűséges lesz |
+| 2. | Fejvadász | 10 000 €, négyhavonta | három új jelölt +2 szinttel, ritka tulajdonságok is |
+| 3. | Külső tesztcsapat | 9 000 €/hó | +1 termékminőség havonta, −20% kódkáosz, −30% éleshiba-esély |
+| 4. | Kiszervezett ügyfélszolgálat | 6 000 € + 0,1 €/felhasználó havonta | −20% lemorzsolódás |
+| 5. | Cégfelvásárlás | felhasználónkénti árbevétel × 12 × max(2, ARR-szorzó) × 1,1, plusz 4 000 € csillagonként | felhasználók a termékhez (a piac 2–7%-a), a 2–4 fős csapatukból válogathatsz, +2 hírnév; félévente két új célpont |
+
+Szimuláció (150 futás, vc): a legtöbb pályán ±10%-on belül marad a pontszám. Szingapúrban a 3 csillag aránya 19%-ról 33%-ra nő: a drága szolgáltatások ott sokat érnek.
+
 ### 4.7 Pénzügyek
 
 - **Csőd:** ha két egymást követő hónap végén mínuszban vagy. Az első mínuszos hónap figyelmeztetés, és jöhet egy uzsorás gyorskölcsön-ajánlat (15 000 €, 4 × 4 500 €).

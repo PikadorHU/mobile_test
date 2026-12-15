@@ -136,6 +136,17 @@ function smartTurn(E, S, cfg, T) {
     if (dc.ok && H.cost > 3000 && S.cash > dc.cost + E.burn(S) * 6) { E.buyDC(S); T.dec++; }
     else if (sv.ok && H.cloudPacks >= E.INFRA.server.cap && S.cash > sv.cost + E.burn(S) * 5) { E.buyServer(S); T.dec++; }
   }
+  // pályánként feloldódó lehetőségek
+  if (E.feat && !process.env.NOFEAT) {
+    if (E.canPrepay(S).ok && S.cash > E.prepayAmount(S) + E.burn(S) * 6) { E.prepay(S); T.dec++; }
+    const avgSt = S.people.reduce((a, p) => a + p.stress, 0) / S.people.length;
+    if (E.canTeamBuild(S).ok && avgSt > 40 && S.cash > E.teamCost(S) + E.burn(S) * 5) { E.teamBuild(S); T.dec++; }
+    if (E.feat(S, 'qa') && !S.qa && E.live(S) && S.cash > E.burn(S) * 8) { E.setOutsource(S, 'qa', true); T.dec++; }
+    if (E.feat(S, 'support') && !S.support && E.live(S) && E.mrr(S) > 20000 && S.cash > E.burn(S) * 8) { E.setOutsource(S, 'support', true); T.dec++; }
+    if (S.qa && S.cash < E.burn(S) * 3) E.setOutsource(S, 'qa', false);
+    if (S.support && S.cash < E.burn(S) * 3) E.setOutsource(S, 'support', false);
+    for (const t of E.acqTargets(S)) if (S.cash > t.price + E.burn(S) * 6) { const room = E.cap(S) - S.people.length; E.buyCompany(S, t.id, t.ppl.filter(p => p.skill >= 3).slice(0, Math.max(0, room)).map(p => p.id)); T.dec++; break; }
+  }
   // irodafejlesztések, ha bőven van tartalék
   if (E.upgradeList && !process.env.NOUPG) for (const u of E.upgradeList(S)) if (u.ok && S.cash > u.price + (E.burn(S) + u.upkeep) * 6) { E.buyUpgrade(S, u.key); T.dec++; }
   // 2. pályától: gépcsere, piackutatás, arculatváltás

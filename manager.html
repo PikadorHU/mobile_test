@@ -534,6 +534,19 @@ function hosting(S) {
   const cloudPacks = Math.max(0, packs - servers * INFRA.server.cap);
   return { packs, own: servers * INFRA.server.cap, cloudPacks, cost: r50(((cloudPacks ? INFRA.starter + (cloudPacks - 1) * INFRA.cloud : 0) + servers * INFRA.server.up) * rm), servers, dc: false };
 }
+// pályánként feloldódó lehetőségek (a végtelen módban mind elérhető)
+const FEATS = {
+  prepay:  { lv: 1, name: 'Hitel előtörlesztése', text: 'A futó hitelt egyben, 5% kedvezménnyel visszafizetheted' },
+  team:    { lv: 2, name: 'Csapatépítő', text: 'Évente egyszer drága csapatépítő út: −30 stressz mindenkinek, valaki hűséges lehet' },
+  hunt:    { lv: 2, name: 'Fejvadász', text: 'Fejvadász: azonnal három jóval erősebb jelölt, akár ritka szakemberek' },
+  qa:      { lv: 3, name: 'Külső tesztcsapat', text: 'Külső tesztcsapat havidíjért: javuló termékminőség, kevesebb kódkáosz és éles hiba' },
+  support: { lv: 4, name: 'Ügyfélszolgálat', text: 'Kiszervezett ügyfélszolgálat havidíjért: 20%-kal kevesebb lemorzsolódás' },
+  acq:     { lv: 5, name: 'Cégfelvásárlás', text: 'Kisebb cégeket vásárolhatsz fel: felhasználókat hoznak a termékedhez, a csapatukból válogathatsz' }
+};
+const feat = (S, k) => !!(S.endless || LV(S).n >= FEATS[k].lv);
+const TEAM_COST = 1500, HUNT_COST = 10000, QA_FEE = 9000, SUPPORT_FEE = 6000;
+const qaFee = S => S.qa ? r100(QA_FEE * mod(S, 'wage')) : 0;
+const supportFee = S => S.support ? r100((SUPPORT_FEE + (live(S) ? S.product.users * 0.1 : 0)) * mod(S, 'wage')) : 0;
 const designOn = (S, grp) => (grp || []).some(p => TRAITS[p.trait].design);
 
 const FIRST = ['Anna', 'Bence', 'Csilla', 'Dániel', 'Eszter', 'Ferenc', 'Gábor', 'Hanna', 'Ivett', 'Jenő', 'Kata', 'Levente', 'Márk', 'Nóra', 'Olivér', 'Petra', 'Réka', 'Soma', 'Tamás', 'Vivien', 'Zsófi', 'Ádám', 'Bálint', 'Dóra', 'Emese', 'Gergő', 'Lili', 'Máté', 'Zoltán', 'Boglárka', 'Kristóf', 'Luca'];
@@ -551,12 +564,12 @@ const rentOf = (S, i) => r50(OFFICES[i == null ? S.office : i].rent * mod(S, 're
 const moveCost = (S, i) => r100(OFFICES[i].move * mod(S, 'rent'));
 const stars = S => Math.floor(S.rep / 20);
 const payroll = S => S.people.reduce((a, p) => a + p.salary, 0);
-const burn = S => payroll(S) + rentOf(S) + upgUpkeep(S) + hosting(S).cost + MARKETING[S.marketing] + (S.loan ? S.loan.pay : 0);
+const burn = S => payroll(S) + rentOf(S) + upgUpkeep(S) + hosting(S).cost + qaFee(S) + supportFee(S) + MARKETING[S.marketing] + (S.loan ? S.loan.pay : 0);
 function salaryFor(skill, trait, S) { return r50((600 + skill * 500) * (TRAITS[trait].pay || 1) * (S ? mod(S, 'wage') : 1)); }
 function hireFee(c) { return r50(c.salary * 0.5); }
 function xpNeed(p) { return 20 + p.skill * 20; }
 function say(S, t) { S.log.unshift({ m: S.month, t }); if (S.log.length > 80) S.log.length = 80; }
-function newLedger(S) { S.ledger = { open: S.cash, upfront: 0, final: 0, support: 0, product: 0, otherIn: 0, otherOut: 0, salary: 0, rent: 0, perks: 0, hosting: 0, marketing: 0, loan: 0, hiring: 0, invest: 0, incident: 0 }; }
+function newLedger(S) { S.ledger = { open: S.cash, upfront: 0, final: 0, support: 0, product: 0, otherIn: 0, otherOut: 0, salary: 0, rent: 0, perks: 0, hosting: 0, outsource: 0, marketing: 0, loan: 0, hiring: 0, invest: 0, incident: 0 }; }
 function addCash(S, n, cat) { n = Math.round(n); if (cat === 'other') cat = n >= 0 ? 'otherIn' : 'otherOut'; S.cash += n; S.ledger[cat] = (S.ledger[cat] || 0) + n; }
 function item(kind, text) { return { kind, text }; }
 
@@ -573,9 +586,9 @@ function makePerson(S, o) {
 }
 function makeCandidates(S) {
   const list = [];
-  const bonus = Math.floor(S.rep / 35) + (S.office >= 3 ? 1 : 0) + (S.flags.goodCands ? 1 : 0);
+  const bonus = Math.floor(S.rep / 35) + (S.office >= 3 ? 1 : 0) + (S.flags.goodCands ? 1 : 0) + (S.flags.hunt ? 2 : 0);
   for (let i = 0; i < 3; i++) {
-    const trait = pick(S, LV(S).late ? HIRE_TRAITS.concat(EXTRA_TRAITS, LATE_TRAITS) : LV(S).extras ? HIRE_TRAITS.concat(EXTRA_TRAITS) : HIRE_TRAITS), r = rnd(S);
+    const trait = pick(S, LV(S).late || S.flags.hunt ? HIRE_TRAITS.concat(EXTRA_TRAITS, LATE_TRAITS) : LV(S).extras ? HIRE_TRAITS.concat(EXTRA_TRAITS) : HIRE_TRAITS), r = rnd(S);
     let skill = (r < 0.45 ? 1 : r < 0.85 ? 2 : 3) + bonus;
     if (trait === 'junior') skill = Math.min(skill, 2);
     skill = clamp(skill, 1, 5);
@@ -583,7 +596,7 @@ function makeCandidates(S) {
     list.push({ id: ++S.uid, name: n.first, last: n.last, skill, trait, salary: salaryFor(skill, trait, S), look: makeLook(S) });
     S.candidates.push(list[list.length - 1]); // névütközés ellen ideiglenesen
   }
-  S.flags.goodCands = false;
+  S.flags.goodCands = false; S.flags.hunt = false;
   return list;
 }
 function maxTier(S, sales) { return clamp(stars(S) + (sales >= 4 ? 1 : 0), 0, 4); }
@@ -696,7 +709,7 @@ function plan(S) {
   for (const p of S.people) { const a = where(S, p); (g[a] = g[a] || []).push(p); }
   const P = { g, per: {}, proj: {}, prod: 0, prodSkill: 0, prodN: 0, maint: 0, sales: 0, debt: 0, dStress: {}, xp: {} };
   const power = p => p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * dm * crunch * slow * (isLight(p) ? LIGHT : 1);
-  const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt'));
+  const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt')) * (S.qa ? 0.8 : 1);
   for (const pr of S.projects) {
     const team = g['p:' + pr.id] || [];
     const eff = Math.min(1, Math.max(0.6, 1 - 0.08 * (team.length - 1)));
@@ -771,7 +784,7 @@ function qualityDecay(S) { return 1.5 + (LV(S).extras ? Math.min(mrr(S), 80000) 
 function market(S) { const pr = S.product; return idea(pr.key).market * (pr.intl ? EXPAND.mult : 1) * mod(S, 'market') * hypeMult(S) * (hot(S, idea(pr.key)) ? 1.25 : 1) * lifeMult(S) * (inCrisis(S) ? 0.8 : 1); }
 function supportFees(S) { return S.retainers.reduce((a, r) => a + r.fee, 0); }
 function fitLabel(f) { return f >= 1.3 ? 'Kiváló' : f >= 1 ? 'Erős' : f >= 0.7 ? 'Közepes' : 'Gyenge'; }
-function churnRate(S) { const pr = S.product, I = idea(pr.key); return I.churn * (1.4 - pr.quality / 100) * (1.3 - 0.3 * pr.fit) * (pmOn(S) ? 0.9 : 1) + S.debt / 800 + (inCrisis(S) ? 0.01 : 0); }
+function churnRate(S) { const pr = S.product, I = idea(pr.key); return I.churn * (1.4 - pr.quality / 100) * (1.3 - 0.3 * pr.fit) * (pmOn(S) ? 0.9 : 1) * (S.support ? 0.8 : 1) + S.debt / 800 + (inCrisis(S) ? 0.01 : 0); }
 function arrMult(S) { if (!live(S)) return 0; return (2 + S.product.quality / 30) * clamp(1.5 - churnRate(S) * 10, 0.5, 1.3); }
 
 // Előrejelzés a felületnek: mi lesz a hónap végén, ha így marad minden
@@ -803,7 +816,7 @@ function forecast(S) {
   const debtNext = clamp(S.debt + P.debt - P.maint, 0, 100);
   const recurring = prodInc - costs;
   return { P, proj, per, prod, inc, prodInc, costs, net: inc + prodInc - costs, cashEnd: S.cash + inc + prodInc - costs,
-    debtNext, dDebt: P.debt - P.maint, helpTo: P.helpTo, risk: incidentRisk(debtNext) * (upgSec(S) ? 0.75 : 1) * (S.infra && S.infra.dc ? 0.8 : 1), sales: P.sales, maxTier: maxTier(S, P.sales),
+    debtNext, dDebt: P.debt - P.maint, helpTo: P.helpTo, risk: incidentRisk(debtNext) * (upgSec(S) ? 0.75 : 1) * (S.infra && S.infra.dc ? 0.8 : 1) * (S.qa ? 0.7 : 1), sales: P.sales, maxTier: maxTier(S, P.sales),
     runway: recurring < 0 ? Math.floor(Math.max(0, S.cash) / -recurring) : Infinity,
     fund: where(S, founder(S)) === 'fund' ? fundChance(S) : 0,
     support: { need: P.supportNeed, cap: P.maintWP, served: P.served, fees: supportFees(S) } };
@@ -1114,6 +1127,93 @@ function buyDC(S) {
   say(S, 'Saját adatközpontunk van: nincs több felhőszámla.');
   return { ok: true };
 }
+// ---- pályánként feloldódó lehetőségek ----
+function prepayAmount(S) { return S.loan ? r50(S.loan.left * S.loan.pay * 0.95) : 0; }
+function canPrepay(S) {
+  if (!feat(S, 'prepay')) return { ok: false, why: 'Ezen a pályán nem elérhető.' };
+  if (!S.loan) return { ok: false, why: 'Nincs futó hiteled.' };
+  if (S.cash < prepayAmount(S)) return { ok: false, why: `Kell ${fmt(prepayAmount(S))}` };
+  return { ok: true };
+}
+function prepay(S) {
+  const c = canPrepay(S); if (!c.ok) return fail(c.why);
+  const a = prepayAmount(S); addCash(S, -a, 'loan');
+  say(S, `${S.loan.name}: előtörlesztve ${fmt(a)}-ért.`); S.loan = null;
+  return { ok: true, amount: a };
+}
+const teamCost = S => r100(TEAM_COST * S.people.length * mod(S, 'wage'));
+function canTeamBuild(S) {
+  if (!feat(S, 'team')) return { ok: false, why: 'Ezen a pályán nem elérhető.' };
+  if (S.teamAt && S.month - S.teamAt < 12) return { ok: false, why: `Évente egyszer: legközelebb a ${S.teamAt + 12}. hónapban.` };
+  if (S.cash < teamCost(S)) return { ok: false, why: `Kell ${fmt(teamCost(S))}` };
+  return { ok: true };
+}
+function teamBuild(S) {
+  const c = canTeamBuild(S); if (!c.ok) return fail(c.why);
+  addCash(S, -teamCost(S), 'otherOut'); S.teamAt = S.month;
+  for (const p of S.people) p.stress = clamp(p.stress - 30, 0, 100);
+  const cand = S.people.filter(p => !p.founder && !p.loyal);
+  let loyal = null;
+  if (cand.length && chance(S, 0.5)) { loyal = pick(S, cand); loyal.loyal = true; }
+  say(S, `Csapatépítő út${loyal ? `: ${loyal.name} azóta hűséges a céghez` : ''}.`);
+  return { ok: true, loyal: loyal && loyal.name };
+}
+const huntCost = S => r100(HUNT_COST * mod(S, 'wage'));
+function canHunt(S) {
+  if (!feat(S, 'hunt')) return { ok: false, why: 'Ezen a pályán nem elérhető.' };
+  if (S.huntAt && S.month - S.huntAt < 4) return { ok: false, why: `Legközelebb a ${S.huntAt + 4}. hónapban.` };
+  if (S.cash < huntCost(S)) return { ok: false, why: `Kell ${fmt(huntCost(S))}` };
+  return { ok: true };
+}
+function hunt(S) {
+  const c = canHunt(S); if (!c.ok) return fail(c.why);
+  addCash(S, -huntCost(S), 'hiring'); S.huntAt = S.month;
+  S.flags.hunt = true; S.candidates = []; S.candidates = makeCandidates(S);
+  say(S, 'A fejvadász három erős jelöltet hozott.');
+  return { ok: true };
+}
+function setOutsource(S, k, on) {
+  if (!feat(S, k)) return fail('Ezen a pályán nem elérhető.');
+  if (k === 'support' && on && !live(S)) return fail('Élő termék kell hozzá.');
+  S[k] = !!on; return { ok: true };
+}
+// cégfelvásárlás: két célpont félévente, a terméked piacáról
+function acqTargets(S) {
+  if (!feat(S, 'acq') || !live(S)) return [];
+  if (!S.targets || S.month - S.targets.at >= 6 || S.targets.key !== S.product.key) {
+    const I = idea(S.product.key), list = [];
+    const names = ['Pixelműhely', 'Kódkert', 'Bitfarm', 'Appműves', 'Felhőlakók', 'Szoftverkovács', 'Gyorsbit', 'Hálószövő'];
+    for (let i = 0; i < 2; i++) {
+      const users = Math.round(market(S) * (0.02 + rnd(S) * 0.05));
+      const ppl = [];
+      for (let j = 0, n = ri(S, 2, 4); j < n; j++) {
+        const nm = freshName(S), trait = pick(S, HIRE_TRAITS.concat(EXTRA_TRAITS, LATE_TRAITS)), skill = ri(S, 2, 4);
+        ppl.push({ id: ++S.uid, name: nm.first, last: nm.last, skill, trait, salary: salaryFor(skill, trait, S), look: makeLook(S) });
+      }
+      const price = r100((users * I.price * S.product.priceMult * 12 * Math.max(2, arrMult(S)) * 1.1 + ppl.reduce((a, p) => a + p.skill * 4000, 0)) * mod(S, 'wage'));
+      list.push({ id: ++S.uid, name: pick(S, names.filter(n => !list.some(x => x.name === n))) + (i ? ' Labs' : ' Kft.'), users, ppl, price });
+    }
+    S.targets = { at: S.month, key: S.product.key, list };
+  }
+  return S.targets.list;
+}
+function buyCompany(S, tid, keep) {
+  if (!feat(S, 'acq')) return fail('Ezen a pályán nem elérhető.');
+  if (!live(S)) return fail('Élő termék kell hozzá.');
+  const t = (S.targets && S.targets.list || []).find(x => x.id === tid);
+  if (!t) return fail('Ez a cég már nem eladó.');
+  if (S.cash < t.price) return fail(`Kell ${fmt(t.price)}`);
+  const kept = t.ppl.filter(p => (keep || []).includes(p.id));
+  if (S.people.length + kept.length > cap(S)) return fail(`Csak ${cap(S) - S.people.length} ember fér el.`);
+  addCash(S, -t.price, 'invest');
+  const pr = S.product, I = idea(pr.key);
+  pr.users += t.users; pr.mrr = Math.round(pr.users * I.price * pr.priceMult);
+  for (const c of kept) { const p = makePerson(S, { name: c.name, last: c.last, skill: c.skill, trait: c.trait, salary: c.salary, look: c.look }); S.people.push(p); S.stats.hired++; autoAssign(S, p); }
+  S.targets.list = S.targets.list.filter(x => x !== t);
+  S.rep = clamp(S.rep + 2, 0, 100);
+  say(S, `Felvásároltuk: ${t.name}. +${t.users} felhasználó, ${kept.length} új kolléga.`);
+  return { ok: true, users: t.users, kept: kept.length };
+}
 function setAutoRest(S, on) { S.autoRest = !!on; return { ok: true }; }
 function setMarketing(S, lvl) { S.marketing = clamp(lvl | 0, 0, MARKETING.length - 1); return { ok: true }; }
 function setCrunch(S, on) { S.crunch = !!on; return { ok: true }; }
@@ -1164,6 +1264,8 @@ function endMonth(S) {
     prod.quality = clamp(prod.quality - qualityDecay(S), 0, 100);
   }
   else if (prod) prod.quality = clamp(prod.quality + P.prod * 0.6 * (P.prodDesign ? 1.3 : 1) * (1 - prod.quality / 110) - qualityDecay(S), 0, 100);
+
+  if (S.qa && prod && prod.stage === 'live') prod.quality = clamp(prod.quality + 1, 0, 100);
 
   // 2) kódkáosz
   S.debt = clamp(S.debt + P.debt - P.maint, 0, 100);
@@ -1283,6 +1385,7 @@ function endMonth(S) {
   addCash(S, -rentOf(S), 'rent');
   if (upgUpkeep(S)) addCash(S, -upgUpkeep(S), 'perks');
   if (hosting(S).cost) addCash(S, -hosting(S).cost, 'hosting');
+  if (qaFee(S) + supportFee(S)) addCash(S, -(qaFee(S) + supportFee(S)), 'outsource');
   addCash(S, -MARKETING[S.marketing], 'marketing');
   if (S.loan) {
     addCash(S, -S.loan.pay, 'loan'); S.loan.left--;
@@ -1290,7 +1393,7 @@ function endMonth(S) {
   }
 
   // 8) éles hiba (a kódkáosz négyzetével nő)
-  if (chance(S, incidentRisk(S.debt) * (secOn(S) ? 0.5 : 1) * (upgSec(S) ? 0.75 : 1) * (S.infra && S.infra.dc ? 0.8 : 1))) {
+  if (chance(S, incidentRisk(S.debt) * (secOn(S) ? 0.5 : 1) * (upgSec(S) ? 0.75 : 1) * (S.infra && S.infra.dc ? 0.8 : 1) * (S.qa ? 0.7 : 1))) {
     const c = r100(500 + S.debt * 50);
     addCash(S, -c, 'incident'); S.rep = clamp(S.rep - 3, 0, 100); S.stats.incidents++;
     if (live(S)) prod.users = Math.round(prod.users * 0.95);
@@ -1846,6 +1949,7 @@ function finish(S) {
 root.TycoonEngine = {
   lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
+  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany,
   START_COST, START_WHAT, startCost, minStartCost, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
   UPGRADES, upgradeList, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
@@ -2427,6 +2531,38 @@ function sparkSVG() {
   const pt = (a, i) => `${(i / (H.length - 1) * 300).toFixed(1)},${(52 - (a - mn) / (mx - mn) * 48).toFixed(1)}`;
   return `<svg class="spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vals.map(pt).join(' ')}" fill="none" stroke="#3ddc84" stroke-width="2" vector-effect="non-scaling-stroke"/><polyline points="${cash.map(pt).join(' ')}" fill="none" stroke="#6cb6ff" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/></svg><div class="legend"><span><b style="background:#3ddc84"></b>cégérték</span><span><b style="background:#6cb6ff"></b>készpénz</span></div>`;
 }
+function optRow(label, desc, act, btn, c, pri) {
+  return `<div class="row between wrap" style="margin-top:10px"><span class="small"><b>${label}</b><br><span class="dim">${desc}</span>${c && !c.ok ? `<br><span class="w">${esc(c.why)}</span>` : ''}</span><button class="btn sm ${pri ? 'pri' : ''}" data-act="${act}" ${c && !c.ok ? 'disabled' : ''}>${btn}</button></div>`;
+}
+function extrasHTML() {
+  const on = k => E.feat(S, k);
+  if (!['team', 'hunt', 'qa', 'support', 'acq'].some(on)) return '';
+  let h = `<h2>Szolgáltatások, beruházások</h2><article class="card">`;
+  if (on('team')) { const c = E.canTeamBuild(S); h += optRow('Csapatépítő út', `Évente egyszer. Mindenki stressze −30, és jó eséllyel valaki hűséges lesz a céghez.`, 'teambuild', `Indulunk · ${fmt(E.teamCost(S))}`, c, c.ok && S.people.some(p => p.stress >= 50)); }
+  if (on('hunt')) { const c = E.canHunt(S); h += optRow('Fejvadász', 'A mostani jelöltek helyett három jóval erősebb, akár ritka szakember (termékmenedzser, biztonsági szakértő). Négyhavonta.', 'hunt', `Megbízom · ${fmt(E.huntCost(S))}`, c); }
+  if (on('qa')) h += optRow('Külső tesztcsapat', `Havonta +1 termékminőség, 20%-kal kevesebb kódkáosz, 30%-kal ritkább éles hiba.${S.qa ? ` Most: ${fmt(E.qaFee(S))}/hó.` : ''}`, 'qa', S.qa ? 'Lemondom' : `Szerződöm · ${fmt(Math.round(E.QA_FEE * E.mod(S, 'wage') / 100) * 100)}/hó`, null);
+  if (on('support')) { const live = E.live(S); h += optRow('Kiszervezett ügyfélszolgálat', `20%-kal kevesebb lemorzsolódás. A díj a felhasználók számával nő.${S.support ? ` Most: ${fmt(E.supportFee(S))}/hó.` : ''}`, 'support', S.support ? 'Lemondom' : `Szerződöm · ${fmt(Math.round((E.SUPPORT_FEE + (live ? S.product.users * 0.1 : 0)) * E.mod(S, 'wage') / 100) * 100)}/hó`, S.support || live ? null : { ok: false, why: 'Élő termék kell hozzá.' }); }
+  if (on('acq')) {
+    h += `<div style="margin-top:12px"><b class="small">Felvásárlási célpontok</b>`;
+    if (!E.live(S)) h += `<p class="small dim">Élő termék kell hozzá: a felvásárolt cég felhasználói a termékedhez kerülnek.</p>`;
+    else { const T = E.acqTargets(S);
+      h += T.length ? T.map(t => optRow(esc(t.name), `${E.num(t.users)} felhasználó a te piacodról · ${t.ppl.length} fejlesztő (${t.ppl.map(p => '★'.repeat(p.skill)).join(', ')})`, 'acq" data-id="' + t.id, `Részletek · ${fmtK(t.price)}`, null)).join('') : '';
+      h += `<p class="small dim">Új célpontok a ${S.targets.at + 6}. hónapban.</p>`; }
+    h += `</div>`;
+  }
+  return h + `</article>`;
+}
+function showAcq(tid) {
+  const t = (S.targets && S.targets.list || []).find(x => x.id === tid); if (!t) { closeModal(); return; }
+  ui.keep = ui.keep && ui.keepFor === tid ? ui.keep : t.ppl.slice().sort((a, b) => b.skill - a.skill).slice(0, Math.max(0, E.cap(S) - S.people.length)).map(p => p.id); ui.keepFor = tid;
+  const room = E.cap(S) - S.people.length, n = ui.keep.length;
+  openModal(`<p class="kicker">Felvásárlás</p><h2 id="mTitle">${esc(t.name)}</h2>
+    <p class="small">Ár: <b>${fmt(t.price)}</b> · +${E.num(t.users)} felhasználó a termékedhez (+${fmt(Math.round(t.users * E.idea(S.product.key).price * S.product.priceMult))} MRR).</p>
+    <p class="small dim">Kiket tartasz meg? Akit nem, az végkielégítés nélkül távozik. Hely: ${room} fő.</p>
+    ${t.ppl.map(p => { const k = ui.keep.includes(p.id); return `<button class="choice" data-act="acqtog" data-id="${p.id}" aria-pressed="${k}"><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">${esc(E.TRAITS[p.trait].name)} · ${fmt(p.salary)}/hó</span></span><span class="small ${k ? 'g' : 'dim'}">${k ? 'marad ✓' : 'elküldve'}</span></span></button>`; }).join('')}
+    <button class="btn pri big" data-act="acqok" ${n > room || S.cash < t.price ? 'disabled' : ''} style="margin-top:8px">Megveszem (${n} fő marad)</button>${n > room ? `<p class="small w">Csak ${room} ember fér el.</p>` : S.cash < t.price ? `<p class="small w">Kell ${fmt(t.price)}</p>` : ''}
+    <button class="btn big" data-act="close" style="margin-top:8px">Mégse</button>`);
+}
 function viewCompany(F) {
   const V = E.valuation(S), O = E.OFFICES[S.office], N = E.OFFICES[S.office + 1];
   const parts = [['Készpénz', Math.max(0, V.cash), '#6cb6ff'], ['Termék', V.product, '#4fd1c5'], ['Ügyfélkör', V.agency, '#3ddc84'], ['Csapat', V.team, '#f5b84b']];
@@ -2460,6 +2596,7 @@ function viewCompany(F) {
     h += `<div class="row between wrap" style="margin-top:10px"><span class="small"><b>${esc(u.name)}</b><br><span class="dim">${esc(u.desc)}${u.owned && u.upkeep ? ` · ${fmt(u.upkeep)}/hó` : ''}</span>${!u.owned && u.why ? `<br><span class="w">${esc(u.why)}</span>` : ''}</span>${btn}</div>`;
   }
   h += `</article>`;
+  h += extrasHTML();
   // marketing
   h += `<h2>Marketing</h2><article class="card"><div class="row between"><b>Havi keret</b><span class="money">${fmt(E.MARKETING[S.marketing])}/hó</span></div>
     <div class="seg" role="group" aria-label="Marketing szint">${E.MKT_NAMES.map((n, l) => `<button data-act="mkt" data-l="${l}" aria-pressed="${l === S.marketing}">${n}<br><span class="dim">${l ? fmtK(E.MARKETING[l]) : '0'}</span></button>`).join('')}</div>
@@ -2467,6 +2604,7 @@ function viewCompany(F) {
   // pénzügyek
   const R = E.nextRound(S), fc = E.canFund(S);
   h += `<h2>Pénzügyek</h2><article class="card"><b>Bankhitel</b>${S.loan ? `<p class="small">Futó hitel: ${esc(S.loan.name)}, még ${S.loan.left} × ${fmt(S.loan.pay)}.</p>` : ''}`;
+  if (S.loan && E.feat(S, 'prepay')) { const c = E.canPrepay(S); h += `<div class="row between wrap"><span class="small dim">Előtörlesztés: a hátralévő ${fmt(S.loan.left * S.loan.pay)} helyett most ${fmt(E.prepayAmount(S))}.</span><button class="btn sm" data-act="prepay" ${c.ok ? '' : 'disabled'}>Visszafizetem</button></div>${c.ok ? '' : `<p class="small dim">${esc(c.why)}</p>`}`; }
   for (const L of E.loanOptions(S)) h += `<div class="row between wrap" style="margin-top:8px"><span class="small"><b>${esc(L.name)}</b>: +${fmt(L.amount)} most, ${L.months} × ${fmt(L.pay)}</span><button class="btn sm" data-act="loan" data-k="${L.key}" ${L.ok ? '' : 'disabled'}>Felveszem</button></div>${L.ok ? '' : `<p class="small dim">${esc(L.why)}</p>`}`;
   h += `</article><article class="card"><b>Befektetők</b>`;
   if (R) {
@@ -2513,7 +2651,7 @@ const fmtSigned = n => (n > 0 ? '+' : '') + fmt(n);
 function showReport(R) {
   const L = R.ledger;
   const inc = [['Előlegek', L.upfront], ['Végszámlák', L.final], ['Üzemeltetés', L.support], ['Termékbevétel', L.product], ['Egyéb bevétel', L.otherIn]].filter(x => x[1]);
-  const out = [['Bérek', L.salary], ['Bérleti díj', L.rent], ['Irodai juttatások', L.perks], ['Szerver, felhő', L.hosting], ['Marketing', L.marketing], ['Hitel', L.loan], ['Felvétel, végkielégítés', L.hiring], ['Beruházás', L.invest], ['Hibajavítás', L.incident], ['Egyéb kiadás', L.otherOut]].filter(x => x[1]);
+  const out = [['Bérek', L.salary], ['Bérleti díj', L.rent], ['Irodai juttatások', L.perks], ['Szerver, felhő', L.hosting], ['Külső szolgáltatók', L.outsource], ['Marketing', L.marketing], ['Hitel', L.loan], ['Felvétel, végkielégítés', L.hiring], ['Beruházás', L.invest], ['Hibajavítás', L.incident], ['Egyéb kiadás', L.otherOut]].filter(x => x[1]);
   const net = R.close - R.open;
   const order = { goal: 0, good: 1, level: 2, info: 3, bad: 4 };
   const items = R.items.slice().sort((a, b) => order[a.kind] - order[b.kind]);
@@ -2729,6 +2867,7 @@ function levelIntro(L) {
   if (L.poach) rules.push('A nagy cégek gyakran próbálják elcsábítani az embereidet');
   if (L.late) rules.push('Új jelöltek: Termékmenedzser (gyorsabb növekedés, kevesebb lemorzsolódás) és Biztonsági szakértő (feleannyi éles hiba, nincs hackertámadás)');
   if (L.lifecycle) rules.push(`A termékek kb. ${L.lifecycle} hónap után kimennek a divatból: újítsd meg (2.0), vagy add el, amíg sokat ér`);
+  for (const k in E.FEATS) if (E.FEATS[k].lv === L.n) rules.push('Új: ' + E.FEATS[k].text);
   if (L.crisis) rules.push(`Valamikor a ${L.crisis.at}. hónap körül piaci válság jön, ${L.crisis.len} hónapig tart – előre szólunk`);
   if (L.ipo) rules.push('A cél a tőzsdei bevezetés: 150 000 € MRR és 70 hírnév felett a cégérték 1,4-szeresét éri');
   if (L.start && L.start.debt) rules.push(`Örökölt gondok: ${L.start.debt} Kódkáosz, kiégett csapat, futó hitel, elégedetlen üzemeltetési ügyfelek`);
@@ -2827,6 +2966,14 @@ document.addEventListener('click', ev => {
     case 'unupg': act(E.cancelUpgrade(S, b.dataset.k), 'Lemondva', 'tap'); break;
     case 'server': act(E.buyServer(S), 'Új szerver a szerverszobában: kevesebb felhőszámla', 'coin'); break;
     case 'dc': act(E.buyDC(S), 'Saját adatközpont: vége a felhőszámláknak', 'win'); break;
+    case 'prepay': act(E.prepay(S), 'A hitelt visszafizetted', 'coin'); break;
+    case 'teambuild': { const r = E.teamBuild(S); act(r, r.ok ? `Csapatépítő: mindenki kipihente magát${r.loyal ? `, ${r.loyal} hűséges lett` : ''}` : '', 'win'); break; }
+    case 'hunt': act(E.hunt(S), 'Új, erős jelöltek a Csapat fülön', 'good'); break;
+    case 'qa': act(E.setOutsource(S, 'qa', !S.qa), S.qa ? 'Külső tesztcsapat szerződtetve' : 'Tesztcsapat lemondva'); break;
+    case 'support': act(E.setOutsource(S, 'support', !S.support), S.support ? 'Ügyfélszolgálat szerződtetve' : 'Ügyfélszolgálat lemondva'); break;
+    case 'acq': ui.keep = null; showAcq(id); return;
+    case 'acqtog': ui.keep = ui.keep.includes(id) ? ui.keep.filter(x => x !== id) : ui.keep.concat(id); sfx('tap'); showAcq(ui.keepFor); return;
+    case 'acqok': { const r = E.buyCompany(S, ui.keepFor, ui.keep); if (r.ok) closeModal(); act(r, r.ok ? `Felvásárolva: +${E.num(r.users)} felhasználó, ${r.kept} új kolléga` : '', 'win'); break; }
     case 'gear': act(E.replaceGear(S), 'Új gépek: gyorsabb munka, jobb hangulat', 'good'); break;
     case 'fund': act(E.assign(S, E.founder(S).id, 'fund'), 'Ebben a hónapban befektetőkkel tárgyalsz'); break;
     case 'expand': act(E.expand(S), 'Irány a nemzetközi piac!', 'good'); break;
