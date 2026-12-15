@@ -196,6 +196,13 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;border-radius:12px;bo
 .choice{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer;min-height:44px}
 .choice b{display:block;font-size:16px}
 .choice:hover{border-color:#3a5a46}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.pcard{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;cursor:pointer;color:inherit;font:inherit;min-width:0}
+.pcard:not(:disabled):hover{border-color:#3a5a46}
+.pcard:disabled{opacity:.5;cursor:default}
+.pcard b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .stars{font-size:11px}
+.pcard .small{font-size:11px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .risk{display:block;font-size:13px;color:var(--dim);margin-top:6px}
 .risk>span{display:block;margin:6px 0 0}
 .risk .chips{margin-top:3px}
@@ -2445,7 +2452,7 @@ function showPick(target) {
   const need = (() => { if (target.startsWith('p:')) { const pr = E.project(S, +target.slice(2)); if (!pr) return ''; const F = E.forecast(S).proj[pr.id]; return `Még ${Math.ceil(pr.work - pr.done)} pont kell, ${pr.deadline}. hónap végéig. Most +${Math.round(F.rate)} pont/hó jut rá.`; }
     if (target === 'product' && S.product && S.product.stage === 'mvp') return `Az élesítésig még ${Math.ceil(S.product.need - S.product.progress)} pont kell.`; return ''; })();
   openModal(`<p class="kicker">Beosztás</p><h2 id="mTitle">Ki dolgozzon itt?</h2><p class="small dim">${esc(lbl)}</p>${need ? `<p class="small"><b>${esc(need)}</b></p>` : ""}
-    ${S.people.map(p => { const here = p.assign === target; return `<button class="choice" data-act="pick" data-id="${p.id}" data-t="${target}" ${here || p.locked ? 'disabled' : ''}><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">Most: ${esc(whereLabel(E.where(S, p)))} · stressz ${Math.round(p.stress)}%</span></span><span class="small g">${here ? 'itt van' : p.locked ? 'rögzítve' : esc(effectOf(p, target))}</span></span></button>`; }).join('')}
+    <div class="pgrid">${S.people.map(p => { const here = p.assign === target; return `<button class="pcard" data-act="pick" data-id="${p.id}" data-t="${target}" ${here || p.locked ? 'disabled' : ''} title="Most: ${esc(whereLabel(E.where(S, p)))}">${avatar(p, 32)}<b>${esc(p.founder ? 'Te' : p.name)}</b><span class="stars">${'★'.repeat(p.skill)}</span><span class="small dim">${esc(whereLabel(E.where(S, p)))} · ${Math.round(p.stress)}%</span><span class="small g">${here ? 'itt van' : p.locked ? 'rögzítve' : esc(effectOf(p, target))}</span></button>`; }).join('')}</div>
     <button class="btn big" data-act="close" style="margin-top:8px">Kész</button>`);
 }
 // rákoppintás egy emberre a jelenetben: névjegy és gyors átosztás
