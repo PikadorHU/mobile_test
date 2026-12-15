@@ -456,14 +456,16 @@ const LEVELS = [
       ['Rhein Telekom', 'Spree Energie AG', 'Adler Airlines']
     ],
     stars: [1, 2000000, 6000000] },
-  { key: 'sv', n: 4, city: 'Szilícium-völgy', name: 'Hype-gép', months: 60, teamMax: 12, bonus: true, extras: true, trendEvery: 8, gear: 0, poach: 2,
+  { key: 'sv', n: 4, city: 'Szilícium-völgy', name: 'Hype-gép', months: 36, teamMax: 12, bonus: true, extras: true, trendEvery: 8, gear: 0, poach: 2,
     mod: { wage: 2.2, rent: 2.5, pay: 1.8, market: 2.5, price: 1.2, crunch: 0.8 },
-    hype: { from: 1.6, to: 0.7, at: 36 },
+    hype: { from: 1.6, to: 0.6, at: 24 }, hypeVal: true,
+    adFatigue: { add: [0, 0, 0, 0.15, 0.25], rest: 0.25, max: 0.8 },
     rival: { at: 10, name: 'MegaCorp Labs', str: 35 },
-    investor: { at: 24, mrr: 40000 },
-    blurb: 'Sok VC-pénz, drága minden, gyorsan változó trendek – és a hype egyszer elmúlik.',
-    story: 'Két emberrel és 450 000 € kockázati tőkével érkeztél a Szilícium-völgybe (a cég 30%-a a befektetőké). Itt mindenki a következő nagy dobást keresi: a piac óriási, de a hype pár év alatt elmúlik, a trendek gyorsan fordulnak, és a nagyok kicsábítják az embereidet. A befektetők a 24. hónapra 40 000 € havi visszatérő bevételt várnak.',
-    start: { cash: 450000, rep: 5, equity: 0.7, office: 1, team: [[3, 'zseni']], offers: [1, 2] },
+    investor: { at: 8, mrr: 12000, cash: 300000, bridge: true },
+    investor2: { at: 18, mrr: 50000, cash: 900000, bridge: true },
+    blurb: 'Részletekben érkező VC-pénz, drága minden, fáradó hirdetések – és a hype két év alatt elmúlik.',
+    story: 'Két emberrel és 120 000 € magvető pénzzel érkeztél a Szilícium-völgybe (a cég 20%-a a befektetőké). A többi pénzt részletekben kapod: 300 000 €-t, ha a 8. hónapra megvan a 12 000 € havi visszatérő bevétel, és 900 000 €-t, ha a 18. hónapra az 50 000 €. Itt mindenki a következő nagy dobást keresi: a piac óriási, de a hype két év alatt elmúlik, és vele a cégek értéke is. A hirdetések hamar elfáradnak, a trendek gyorsan fordulnak, a nagyok kicsábítják az embereidet. Három éved van: döntsd el, mikor nősz, mikor spórolsz, és mikor adsz el.',
+    start: { cash: 120000, rep: 5, equity: 0.8, office: 1, team: [[3, 'zseni']], offers: [1, 2], rounds: ['angel', 'seed', 'a'] },
     clients: [
       ['Sunny Side Café', 'Mission Bikes', 'Castro Dental', 'Palo Alto Pets', 'Taqueria Luna', 'Hayes Yoga'],
       ['Bay Organics', 'Golden Gate Gear', 'Sneaker Loft', 'Bean Roasters', 'Sausalito Surf'],
@@ -471,7 +473,7 @@ const LEVELS = [
       ['Pacific Bank', 'Redwood Insurance', 'Valley Credit', 'Harbor Freight Lines'],
       ['Westcom Telecom', 'Sierra Power', 'Skyline Air']
     ],
-    stars: [1, 6000000, 16000000] },
+    stars: [1, 3000000, 7000000] },
   { key: 'asia', n: 5, city: 'Szingapúr', name: 'Mentőakció', months: 72, teamMax: 12, bonus: true, extras: true, late: true, lifecycle: 30, trendEvery: 12, gear: 30,
     mod: { wage: 0.9, rent: 1.1, pay: 1.3, market: 1.8, price: 0.8 },
     crisis: { at: 34, len: 6 },
@@ -1157,7 +1159,7 @@ function endMonth(S) {
   } else if (live(S) && prod.launched < S.month) {
     const I = idea(prod.key), q = prod.quality;
     const fit = prod.fit;
-    const paid = MARKETING[S.marketing] / I.cac * MKT_EFF[S.marketing] * (0.5 + 0.5 * fit) * (0.6 + q / 125);
+    const paid = MARKETING[S.marketing] / I.cac * MKT_EFF[S.marketing] * (1 - (S.adFat || 0)) * (0.5 + 0.5 * fit) * (0.6 + q / 125);
     const rv = (S.rival ? 1 - S.rival.str / 300 : 1) * (hot(S, I) ? 1.3 : 1) * (pmOn(S) ? 1.15 : 1) * (inCrisis(S) ? 0.7 : 1);
     const organic = market(S) * 0.003 * I.viral * fit * (q / 60) * (1 + S.rep / 100) * rv;
     const wom = prod.users * 0.025 * I.viral * fit * (q / 60) * rv;
@@ -1194,7 +1196,9 @@ function endMonth(S) {
     }
   }
 
-  // 6) márka (marketing → hírnév)
+  // 6) márka (marketing → hírnév); hirdetésfáradás: a nagy kampányok hónapról hónapra kevesebbet hoznak
+  const AF = LV(S).adFatigue;
+  if (AF) { const add = AF.add[S.marketing] || 0; S.adFat = clamp(add ? (S.adFat || 0) + add : (S.adFat || 0) - AF.rest, 0, AF.max); }
   S.rep = clamp(S.rep + MKT_REP[S.marketing] * (1 - S.rep / 130), 0, 100);
 
   // 7) költségek
@@ -1262,12 +1266,13 @@ function endMonth(S) {
   if (S.inv && !S.inv.done && S.month >= S.inv.at) {
     S.inv.done = true; S.inv.ok = mrr(S) >= S.inv.mrr;
     if (S.inv.ok) { S.rep = clamp(S.rep + 5, 0, 100); if (S.inv.cash) addCash(S, S.inv.cash, 'other'); R.items.push(item('good', `Teljesítetted a befektető elvárását (${fmt(S.inv.mrr)} MRR). +5 hírnév${S.inv.cash ? `, és még ${fmt(S.inv.cash)}-t tesz a cégbe` : ''}.`)); }
+    else if (S.inv.bridge) { forced = { id: 'bridge', ctx: { mrr: S.inv.mrr, cash: r100(S.inv.cash / 2) } }; R.items.push(item('bad', `Nem lett meg a ${fmt(S.inv.mrr)} MRR, a befektetők nem utalják a ${fmt(S.inv.cash)}-t. Hídkört ajánlanak.`)); }
     else if (S.inv.fail) { S.over = { reason: 'failed' }; R.items.push(item('bad', `Nem lett meg a ${fmt(S.inv.mrr)} MRR. A befektető kiszállt, a pályának vége.`)); }
     else if (S.inv.cash) { S.equity = S.equity * 0.85; S.rep = clamp(S.rep - 5, 0, 100); R.items.push(item('bad', `Nem lett meg a ${fmt(S.inv.mrr)} MRR. A befektető nem tesz be több pénzt, és nagyobb részt kér: −15% részesedés, −5 hírnév.`)); }
     else { S.equity = S.equity * 0.6; S.rep = clamp(S.rep - 5, 0, 100); R.items.push(item('bad', `Nem lett meg a ${fmt(S.inv.mrr)} MRR. A befektető átvette az irányítást: a részesedésed 40%-kal csökkent, −5 hírnév.`)); }
-    say(S, S.inv.ok ? 'A befektető elégedett.' : S.inv.fail ? 'A befektető kiszállt.' : 'A befektető elégedetlen.');
+    say(S, S.inv.ok ? 'A befektető elégedett.' : S.inv.bridge ? 'A befektetők hídkört ajánlanak.' : S.inv.fail ? 'A befektető kiszállt.' : 'A befektető elégedetlen.');
     const L2 = LV(S).investor2;
-    if (!S.over && L2 && S.inv.at !== L2.at) { S.inv = { ...L2, done: false, ok: false }; R.items.push(item('info', `Új befektetői cél: ${fmt(L2.mrr)} MRR a(z) ${L2.at}. hónapig. Ha sikerül, még ${fmt(L2.cash)}-t kapsz.`)); }
+    if (!S.over && L2 && S.inv.at !== L2.at) { S.inv = { ...L2, done: false, ok: false }; R.items.push(item('info', `Új befektetői cél: ${fmt(L2.mrr)} MRR a(z) ${L2.at}. hónapig. Ha sikerül, ${S.inv.ok ? 'még ' : ''}${fmt(L2.cash)}-t kapsz.`)); }
   }
 
   // 12) könyvelés, mérleg
@@ -1665,6 +1670,13 @@ const EVENTS = [
     choices: () => [
       { label: 'Elfogadom', fx: { loan: { name: 'Gyorskölcsön', amount: 15000, months: 4, pay: 4500 }, flag: 'shark' } },
       { label: 'Nem, megoldom máshogy', fx: { flag: 'shark' } }] },
+  { id: 'bridge', w: 0, forced: true, title: 'Hídkör',
+    when: () => false,
+    text: (S, c) => `Nem lett meg a ${fmtK(c.mrr)} havi bevétel, ezért a teljes részlet elmarad. A befektetők hídkört ajánlanak: ${fmtK(c.cash)}-t adnak, cserébe a cég 20%-áért. A te részed ${Math.round(S.equity * 100)}%-ról ${Math.round(S.equity * 0.8 * 100)}%-ra csökkenne.`,
+    choices: (S, c) => [
+      { label: 'Elfogadom a hídkört', fx: { cash: c.cash, dilute: 0.2 } },
+      ...(S.loan ? [] : [{ label: 'Kockázati hitelt kérek helyette', fx: { loan: { name: 'Kockázati hitel', amount: c.cash, months: 18, pay: r100(c.cash * 1.15 / 18) } } }]),
+      { label: 'Egyedül megyek tovább', fx: { rep: -3 } }] },
   { id: 'term', w: 0, forced: true, title: 'Befektetői ajánlat',
     when: () => false,
     text: (S, c) => `${c.name}: egy alap ${fmtK(c.amount)}-t fektetne be, cserébe a cég ${(c.share * 100).toFixed(1).replace('.', ',')}%-át kéri. A te részed ${Math.round(S.equity * 100)}%-ról ${Math.round(S.equity * (1 - c.share) * 100)}%-ra csökkenne.`,
@@ -1719,7 +1731,7 @@ function choose(S, i) {
 function valuation(S) {
   const pr = S.product;
   const mult = arrMult(S);
-  const product = live(S) ? pr.mrr * 12 * mult : pr ? Math.round(pr.progress / pr.need * 15000) : 0;
+  const product = live(S) ? pr.mrr * 12 * mult * (LV(S).hypeVal ? hypeMult(S) : 1) : pr ? Math.round(pr.progress / pr.need * 15000) : 0;
   const support = supportFees(S) * 12 * 2;
   const agency = Math.round(S.services.slice(-6).reduce((a, b) => a + b, 0) * 1.5 + S.rep * 1000 + support);
   const team = S.people.filter(p => !p.founder).reduce((a, p) => a + p.skill * 3000, 0);
@@ -2109,7 +2121,7 @@ function renderTabs(F) {
 function goalHTML() {
   const C = E.LV(S).crisis;
   if (C && E.inCrisis(S)) return `<div class="goal" style="border-color:var(--bad)"><span class="gl b">Piaci válság · még ${C.at + C.len - S.month} hónap</span><b>Kevesebb ajánlat, lassabb növekedés, több lemorzsolódás</b><small>A befektetők kivárnak, tőzsdére sem lehet menni. Vigyázz a pénzre.</small></div>`;
-  if (S.inv && !S.inv.done) { const left = S.inv.at - S.month; return `<div class="goal" ${S.inv.fail ? 'style="border-color:var(--warn)"' : ''}><span class="gl">Befektetői elvárás · még ${left + 1} hónap</span><b>${fmt(S.inv.mrr)} havi visszatérő bevétel a(z) ${S.inv.at}. hónap végéig</b><small>Most: ${fmt(E.mrr(S))}/hó${E.live(S) ? '' : ' · ehhez élő saját termék kell'} · ${S.inv.fail ? '<b class="b" style="display:inline;font-size:inherit">ha nem sikerül, a befektető kiszáll és a pályának vége</b>' : S.inv.cash ? `ha sikerül: +${fmt(S.inv.cash)} befektetés; ha nem: −15% részesedés` : 'ha nem sikerül, a befektető átveszi az irányítást (−40% részesedés)'}</small></div>`; }
+  if (S.inv && !S.inv.done) { const left = S.inv.at - S.month; return `<div class="goal" ${S.inv.fail ? 'style="border-color:var(--warn)"' : ''}><span class="gl">Befektetői elvárás · még ${left + 1} hónap</span><b>${fmt(S.inv.mrr)} havi visszatérő bevétel a(z) ${S.inv.at}. hónap végéig</b><small>Most: ${fmt(E.mrr(S))}/hó${E.live(S) ? '' : ' · ehhez élő saját termék kell'} · ${S.inv.fail ? '<b class="b" style="display:inline;font-size:inherit">ha nem sikerül, a befektető kiszáll és a pályának vége</b>' : S.inv.bridge ? `ha sikerül: +${fmt(S.inv.cash)} befektetés; ha nem: hídkör (a fele 20% részesedésért) vagy kockázati hitel` : S.inv.cash ? `ha sikerül: +${fmt(S.inv.cash)} befektetés; ha nem: −15% részesedés` : 'ha nem sikerül, a befektető átveszi az irányítást (−40% részesedés)'}</small></div>`; }
   const g = E.nextGoals(S, 1)[0], done = E.GOALS.filter(x => S.goals[x.id]).length;
   if (!g) return `<div class="goal"><span class="gl">Minden mérföldkő megvan</span><b>Hozd ki a legtöbbet a hátralévő hónapokból.</b></div>`;
   return `<div class="goal"><span class="gl">Következő cél · ${done}/${E.GOALS.length} kész</span><b>${esc(g.text)}</b><small>${esc(g.hint)}${g.reward ? ' · jutalom: ' + esc(chipsText(E.fxChips(S, g.reward))) : ''}</small></div>`;
@@ -2359,6 +2371,7 @@ function viewCompany(F) {
   // marketing
   h += `<h2>Marketing</h2><article class="card"><div class="row between"><b>Havi keret</b><span class="money">${fmt(E.MARKETING[S.marketing])}/hó</span></div>
     <div class="seg" role="group" aria-label="Marketing szint">${E.MKT_NAMES.map((n, l) => `<button data-act="mkt" data-l="${l}" aria-pressed="${l === S.marketing}">${n}<br><span class="dim">${l ? fmtK(E.MARKETING[l]) : '0'}</span></button>`).join('')}</div>
+    ${S.adFat ? `<p class="small ${S.adFat >= 0.3 ? 'w' : 'dim'}">Hirdetésfáradás: −${Math.round(S.adFat * 100)}% fizetett felhasználó. Kisebb kerettel (vagy szünettel) visszaáll.</p>` : E.LV(S).adFatigue ? '<p class="small dim">Vigyázz: a Nagy és az Óriási kampány itt hónapról hónapra fárad.</p>' : ''}
     <p class="small dim">${E.live(S) ? 'Új felhasználókat hoz a termékre (minél nagyobb a keret, annál drágább egy-egy új felhasználó), és lassan építi a hírnevet.' : 'Hírnevet és több ügyfélajánlatot hoz. Élő terméknél felhasználókat is.'}</p></article>`;
   // pénzügyek
   const R = E.nextRound(S), fc = E.canFund(S);
@@ -2369,7 +2382,7 @@ function viewCompany(F) {
     h += `<p class="small dim">${esc(R.name)}: pénz a gyorsabb növekedéshez, cserébe a cég egy részéért. Feltétel: ${esc(R.reqText)}. A tárgyalás egy hónapig leköt téged.</p>`;
     if (fc) h += `<div class="row between wrap"><span class="small">Esély most: <b>${pct(E.fundChance(S))}</b></span><button class="btn ${E.where(S, E.founder(S)) === 'fund' ? '' : 'pri'} sm" data-act="fund" ${E.where(S, E.founder(S)) === 'fund' ? 'disabled' : ''}>${E.where(S, E.founder(S)) === 'fund' ? 'Ebben a hónapban tárgyalsz' : 'Tárgyalok ebben a hónapban'}</button></div>`;
     else h += `<p class="small w">${S.month < S.fundBlock ? `Legközelebb a ${S.fundBlock}. hónapban próbálkozhatsz.` : 'Még nem teljesül a feltétel.'}</p>`;
-  } else h += `<p class="small dim">Minden befektetési kört lezártál.</p>`;
+  } else h += `<p class="small dim">${E.LV(S).investor && E.LV(S).investor.bridge ? 'Ezen a pályán a befektetők a mérföldkövek alapján fizetnek – lásd a célkártyát.' : 'Minden befektetési kört lezártál.'}</p>`;
   h += `<p class="small dim">Részesedésed: ${pct(S.equity)}${S.rounds.angel ? ' · angyalbefektető bent' : ''}${S.rounds.seed ? ' · seed kör kész' : ''}${S.rounds.a ? ' · A sorozat kész' : ''}</p></article>`;
   // célok
   h += `<h2>Mérföldkövek</h2><article class="card"><ul class="goals">${E.GOALS.map(g => `<li class="${S.goals[g.id] ? 'ok' : ''}"><span class="ck">${S.goals[g.id] ? '✓' : '·'}</span><span>${esc(g.text)}${S.goals[g.id] ? ` <span class="dim">(${S.goals[g.id]}. hó)</span>` : ''}</span></li>`).join('')}</ul></article>`;
@@ -2614,14 +2627,16 @@ function levelIntro(L) {
   if (m.crunch) rules.push('A hajtás jobban stresszeli a csapatot (munka–magánélet egyensúly)');
   if (L.teamMax) rules.push(`A csapat legfeljebb ${L.teamMax} fős: nem a létszám, hanem a döntések számítanak`);
   if (L.rival) rules.push(`Versenytárs érkezik a ${L.rival.at}. hónapban: ${L.rival.name}`);
-  if (L.investor) rules.push(`Befektetői elvárás: ${fmt(L.investor.mrr)} MRR a ${L.investor.at}. hónapig${L.investor.fail ? ' – ha nincs meg, vége a pályának' : ''}`);
-  if (L.investor2) rules.push(`Utána: ${fmt(L.investor2.mrr)} MRR a ${L.investor2.at}. hónapig, ezért ${fmt(L.investor2.cash)} újabb befektetés jár`);
+  if (L.investor && L.investor.bridge) rules.push(`A befektetők részletekben fizetnek: ${fmt(L.investor.mrr)} MRR a ${L.investor.at}. hónapig ${fmt(L.investor.cash)}-t ér${L.investor2 ? `, ${fmt(L.investor2.mrr)} MRR a ${L.investor2.at}. hónapig további ${fmt(L.investor2.cash)}-t` : ''}. Ha egy cél elmarad, választhatsz: hídkör (a pénz fele 20% részesedésért), drága kockázati hitel, vagy egyedül tovább`);
+  else if (L.investor) rules.push(`Befektetői elvárás: ${fmt(L.investor.mrr)} MRR a ${L.investor.at}. hónapig${L.investor.fail ? ' – ha nincs meg, vége a pályának' : ''}`);
+  if (L.investor2 && !L.investor2.bridge) rules.push(`Utána: ${fmt(L.investor2.mrr)} MRR a ${L.investor2.at}. hónapig, ezért ${fmt(L.investor2.cash)} újabb befektetés jár`);
   if (L.bonus) rules.push('Ha egy munka kiváló és határidőre kész, az ügyfél néha bónuszt ad');
   if (L.extras) rules.push(`Új jelöltek: Grafikus (szebb munka, arculatváltás) és Csapatvezető (kevesebb stressz, +5% teljesítmény)`);
   if (L.extras) rules.push('A saját terméket el is adhatod egy nagyobb cégnek');
   if (L.extras) rules.push(`Többféle termék (üzleti szoftver, mobilapp, játék); a trend kb. ${L.trendEvery} havonta fordul – piackutatással előre látod`);
   if (L.gear != null) rules.push(L.gear >= 18 ? `A gépeitek már ${L.gear} hónaposak: 24 hónapnál lassulnak, cseréld őket időben` : 'A gépek elöregednek: 24 hónap után lassítanak, cseréld őket');
-  if (L.hype) rules.push('A hype miatt most óriási a piac, de évről évre szűkül – érdemes korán indulni');
+  if (L.hype) rules.push(L.hypeVal ? `A hype miatt most óriási a piac és magas a cégérték, de ${L.hype.at} hónap alatt elmúlik – a felvásárlási ajánlatok is vele csökkennek` : 'A hype miatt most óriási a piac, de évről évre szűkül – érdemes korán indulni');
+  if (L.adFatigue) rules.push('Hirdetésfáradás: a Nagy és az Óriási kampány hónapról hónapra kevesebb felhasználót hoz, kisebb kerettel pihentetve visszaáll');
   if (L.poach) rules.push('A nagy cégek gyakran próbálják elcsábítani az embereidet');
   if (L.late) rules.push('Új jelöltek: Termékmenedzser (gyorsabb növekedés, kevesebb lemorzsolódás) és Biztonsági szakértő (feleannyi éles hiba, nincs hackertámadás)');
   if (L.lifecycle) rules.push(`A termékek kb. ${L.lifecycle} hónap után kimennek a divatból: újítsd meg (2.0), vagy add el, amíg sokat ér`);
