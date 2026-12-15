@@ -442,7 +442,13 @@ const IDEAS = [
   { key: 'toast', kind: 'absurd', lv: 4, name: 'Okos kenyérpirító-előfizetés', who: 'akik a pirítósukat is mérnék', need: 50, price: 9, market: 14000, cac: 30, churn: 0.1, viral: 1.9, hit: true },
   { key: 'plants', kind: 'absurd', lv: 4, name: 'Szakmai közösségi oldal szobanövényeknek', who: 'ambiciózus fikuszoknak (és gazdáiknak)', need: 60, price: 5, market: 25000, cac: 12, churn: 0.09, viral: 2.1, hit: true },
   { key: 'air', kind: 'absurd', lv: 4, name: 'Prémium levegő-előfizetés', who: 'nagyvárosi hipsztereknek', need: 40, price: 15, market: 7000, cac: 45, churn: 0.11, viral: 1.7, hit: true },
-  { key: 'nap', kind: 'absurd', lv: 4, name: 'Szundi-optimalizáló blokklánc', who: 'kiégett startupereknek', need: 75, price: 12, market: 12000, cac: 35, churn: 0.08, viral: 1.8, hit: true }
+  { key: 'nap', kind: 'absurd', lv: 4, name: 'Szundi-optimalizáló blokklánc', who: 'kiégett startupereknek', need: 75, price: 12, market: 12000, cac: 35, churn: 0.08, viral: 1.8, hit: true },
+  { key: 'sock', kind: 'absurd', lv: 4, name: 'Félrezokni-társkereső', who: 'magányos zokniknak', need: 45, price: 4, market: 22000, cac: 10, churn: 0.1, viral: 2.2, hit: true },
+  { key: 'water', kind: 'absurd', lv: 4, name: 'Vízivás-emlékeztető gamifikálva', who: 'akik szomjasan is lájkra várnak', need: 45, price: 3, market: 28000, cac: 7, churn: 0.12, viral: 2, hit: true },
+  { key: 'mood', kind: 'absurd', lv: 4, name: 'Hangulatjelentés a hűtőnek', who: 'érzékeny háztartási gépeknek', need: 65, price: 11, market: 11000, cac: 32, churn: 0.085, viral: 1.8, hit: true },
+  { key: 'queue', kind: 'absurd', lv: 4, name: 'Sorbanállás-szolgáltatás a metaverzumban', who: 'virtuális türelmetleneknek', need: 85, price: 14, market: 9000, cac: 40, churn: 0.075, viral: 1.6, hit: true },
+  { key: 'rock', kind: 'absurd', lv: 4, name: 'Kavics-örökbefogadó app', who: 'felelős kavicsgazdáknak', need: 40, price: 6, market: 16000, cac: 16, churn: 0.13, viral: 2.1, hit: true },
+  { key: 'quiet', kind: 'absurd', lv: 4, name: 'Csend-streaming', who: 'zajtól menekülő városlakóknak', need: 55, price: 8, market: 16000, cac: 22, churn: 0.09, viral: 1.9, hit: true }
 ];
 const KINDS = { saas: 'Üzleti szoftver', app: 'Mobilapp', game: 'Játék', aitool: 'AI-eszköz', absurd: 'Nonszensz startup' };
 const KIND_KEYS = Object.keys(KINDS);
@@ -451,7 +457,7 @@ const BRANDS = {
   saas: ['Táblázatkirály', 'Excelnél Is Jobb', 'Felhőfelhő', 'Ügyvitel Pro Max', 'Bürokrata 2000', 'SzinergiaHub', 'Pipa Pro', 'Irodapapucs', 'Akta Aladár', 'Kattintgató Business'],
   app: ['Appocska', 'Zsebcsoda', 'Pittyegő', 'Lájkolda', 'Tapikirály', 'Mobilka Plusz', 'Értesítő Elemér', 'Swipe Pista', 'Kütyüke', 'Zsebmanó'],
   game: ['Kocka Kaland 3', 'Csigafutam Turbo', 'Pixelpörkölt', 'Lufilövölde', 'Tyúkháború', 'Krumpli Királyság', 'Ugribugri Deluxe', 'Pocsolya Legendák', 'Bajusz Bajnokság', 'Görögdinnye Gáláns'],
-  absurd: ['Semmi.io', 'UberZokni', 'Blockchain Bácsi', 'Tök Mindegy Inc.', 'Pizzapapír NFT', 'Szuperkanál 2.0', 'Macskafelhő', 'Hűtőmágnes AI', 'Pirítós Protokoll', 'Disrupt Dezső'],
+  absurd: ['Semmi.io', 'UberZokni', 'Blockchain Bácsi', 'Tök Mindegy Inc.', 'Pizzapapír NFT', 'Szuperkanál 2.0', 'Macskafelhő', 'Hűtőmágnes AI', 'Pirítós Protokoll', 'Disrupt Dezső', 'Pivotka', 'Szinergia Szilvia', 'Unikornis Ubul', 'Zéró Bevétel Zrt.', 'Felhőkakukk', 'Gamifikált Gizi', 'Bambulda', 'Hype Hugó', 'Ötletroham', 'Nemkellez.app'],
   aitool: ['GondolKodó', 'MesterségesÉszke', 'Promptika', 'Okoska.ai', 'Neuronka', 'GépAgy Gábor', 'Hallucinátor', 'TudomIsÉn AI', 'Szóturmix', 'BotBéla']
 };
 function brandFor(S, kind) {
@@ -525,7 +531,7 @@ const LEVELS = [
       ['Pacific Bank', 'Redwood Insurance', 'Valley Credit', 'Harbor Freight Lines'],
       ['Westcom Telecom', 'Sierra Power', 'Skyline Air']
     ],
-    stars: [1, 4500000, 10000000] },
+    stars: [1, 4500000, 11000000] },
   { key: 'asia', n: 5, city: 'Szingapúr', name: 'Mentőakció', months: 72, teamMax: 12, bonus: true, extras: true, late: true, lifecycle: 30, trendEvery: 12, gear: 30,
     mod: { wage: 0.9, rent: 1.1, pay: 1.3, market: 1.8, price: 0.8 },
     crisis: { at: 34, len: 6 },
