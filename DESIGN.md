@@ -378,6 +378,7 @@ A 2. pályától a csillaghatárokat a szimulációk alapján úgy hangoltam, ho
   - Grafikus: 0,7× kódolás. A projektje +0,1 minőséget kap, a termék minősége 1,3× gyorsabban nő. Arculatváltáshoz kell.
   - Csapatvezető: amíg dolgozik, mindenki +5% teljesítményt ad, és 2-vel kevesebb stresszt kap havonta.
 - **Terméktípusok** (üzleti szoftver, mobilapp, játék) és három új ötlet: mobiljáték („sláger vagy bukás”: illeszkedés 0,3–1,7), nyelvtanuló app, HR-szoftver.
+- **További ötletek** (a 2. pályától): logikai játék és stratégiai játék (mindkettő „sláger vagy bukás”), oktatójáték, meditációs app. **A 4. pályától új típus: AI-eszköz** (kódsegéd, képgenerátor – „sláger vagy bukás” –, meeting-jegyzetelő): 8 000 € indulás (GPU-idő, modell-licencek), felhasználónként kétszer annyi szerverterhelés, mint egy üzleti szoftveré. A trend mindig csak a pályán elérhető típusok között vált.
 - **Trendek.** Egy típus mindig „menő”: ×1,25 piac és ×1,3 organikus növekedés. A trend `trendEvery` havonta fordul, és a következő trend előre ki van sorsolva.
 - **Piackutatás.** Kiderül belőle a mostani és a következő trend, és az ötletek várható illeszkedése, mert ez előre ki van sorsolva. Élő termék esetén félévente +0,05 illeszkedést ad.
 - **Arculatváltás.** Grafikus kell hozzá, évente egyszer lehet. Hatása: +12 minőség, +0,12 illeszkedés, +5% felhasználó, +2 hírnév.
@@ -389,7 +390,7 @@ A 2. pályától a csillaghatárokat a szimulációk alapján úgy hangoltam, ho
   - Biztonsági szakértő: feleannyi éles hiba, nincs hackertámadás, karbantartásban +30%.
 - **Életciklus.** `lifecycle` hónap után a termék piaca havonta 2,5%-kal szűkül, legfeljebb 65%-kal. A megújítás (2.0) fejlesztési munka a terméken, a termék MVP-igényének 70%-a. Közben a minőség kopik. Ha kész, újraindul az életkor, és a termék +15 minőséget és +0,1 illeszkedést kap.
 - **Termékeladás** (a 2. pályától): az éves bevétel × cégérték-szorzó (a Szilícium-völgyben × hype) × 0,4, egy összegben – nem pénzforrás, hanem helycsere. Utána új termék indítható, vagy a következő termék lép a helyére.
-- **Következő termék** (a 2. pályától): élő termék mellett egy második terméket is fejleszthetsz (ugyanannyi indulási költség, külön „Következő termék” feladat). Egyszerre csak egy élő termék van: a következő a régi eladásakor lép a helyére, kész állapotban a következő hónapban élesedik. Azonos típusnál a régi felhasználók 25%-a átjön, típusváltásnál nem. Le is állítható.
+- **Következő termék** (a 3. pályától): élő termék mellett egy második terméket is fejleszthetsz (ugyanannyi indulási költség, külön „Következő termék” feladat). Egyszerre csak egy élő termék van: a következő a régi eladásakor lép a helyére, kész állapotban a következő hónapban élesedik. Azonos típusnál a régi felhasználók 25%-a átjön, típusváltásnál nem. Le is állítható.
 - **Válság.** 0,6× ajánlat, 0,8× piac, 0,7× organikus növekedés, +1% lemorzsolódás. Ilyenkor nincs befektetői kör és nincs IPO. Egy hónappal előre jelez.
 - **IPO** (6. pálya): a 36. hónaptól, legalább 150 000 € MRR és 70 hírnév mellett. A cégérték 1,4-szerese a pontszám, és a pálya véget ér.
 - **Minőségkopás.** A 2. pályától a minőségkopás 80 000 € MRR-nél megáll (21,5/hó), különben egy nagy termék kezelhetetlen lenne.
