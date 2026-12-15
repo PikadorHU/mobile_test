@@ -547,6 +547,7 @@ const feat = (S, k) => !!(S.endless || LV(S).n >= FEATS[k].lv);
 const TEAM_COST = 1500, HUNT_COST = 10000, QA_FEE = 9000, SUPPORT_FEE = 6000;
 const qaFee = S => S.qa ? r100(QA_FEE * mod(S, 'wage')) : 0;
 const supportFee = S => S.support ? r100((SUPPORT_FEE + (live(S) ? S.product.users * 0.1 : 0)) * mod(S, 'wage')) : 0;
+const crewMates = (S, p) => p.crew ? S.people.filter(m => m !== p && m.crew === p.crew) : [];
 const designOn = (S, grp) => (grp || []).some(p => TRAITS[p.trait].design);
 
 const FIRST = ['Anna', 'Bence', 'Csilla', 'Dániel', 'Eszter', 'Ferenc', 'Gábor', 'Hanna', 'Ivett', 'Jenő', 'Kata', 'Levente', 'Márk', 'Nóra', 'Olivér', 'Petra', 'Réka', 'Soma', 'Tamás', 'Vivien', 'Zsófi', 'Ádám', 'Bálint', 'Dóra', 'Emese', 'Gergő', 'Lili', 'Máté', 'Zoltán', 'Boglárka', 'Kristóf', 'Luca'];
@@ -713,7 +714,9 @@ function plan(S) {
   const g = {};
   for (const p of S.people) { const a = where(S, p); (g[a] = g[a] || []).push(p); }
   const P = { g, per: {}, proj: {}, prod: 0, prodSkill: 0, prodN: 0, maint: 0, sales: 0, debt: 0, dStress: {}, xp: {} };
-  const power = p => p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * dm * crunch * slow * (isLight(p) ? LIGHT : 1);
+  const crewOn = p => !!(p.crew && (g[where(S, p)] || []).some(m => m !== p && m.crew === p.crew) && !['rest', 'bench'].includes(where(S, p)));
+  const CR = p => crewOn(p) ? 1.1 : 1;
+  const power = p => CR(p) * p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * dm * crunch * slow * (isLight(p) ? LIGHT : 1);
   const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt')) * (S.qa ? 0.8 : 1);
   for (const pr of S.projects) {
     const team = g['p:' + pr.id] || [];
@@ -727,13 +730,13 @@ function plan(S) {
   P.prodN = pt.length; P.prodEff = peff; P.prodDesign = designOn(S, pt);
   for (const p of pt) { const w = power(p) * peff; P.per[p.id] = w; P.prod += w; P.prodSkill += w * p.skill; P.debt += debtOf(p, w); }
   let maintWP = 0;
-  for (const p of g.maint || []) { const w = (TRAITS[p.trait].sec ? 1.3 : 1) * p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * slow * (isLight(p) ? LIGHT : 1); P.per[p.id] = w; maintWP += w; }
+  for (const p of g.maint || []) { const w = CR(p) * (TRAITS[p.trait].sec ? 1.3 : 1) * p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * slow * (isLight(p) ? LIGHT : 1); P.per[p.id] = w; maintWP += w; }
   P.maintWP = maintWP;
   P.supportNeed = S.retainers.reduce((a, r) => a + r.need, 0);
   P.supportWP = Math.min(maintWP, P.supportNeed);
   P.served = P.supportNeed > 0 ? P.supportWP / P.supportNeed : 1;
   P.maint = (maintWP - P.supportWP) * 0.9;   // ami az üzemeltetés után marad, a kódkáoszt csökkenti
-  for (const p of g.sales || []) { const s = p.skill * TRAITS[p.trait].sales * stressMult(p.stress) * slow * (isLight(p) ? LIGHT : 1); P.per[p.id] = s; P.sales += s; }
+  for (const p of g.sales || []) { const s = CR(p) * p.skill * TRAITS[p.trait].sales * stressMult(p.stress) * slow * (isLight(p) ? LIGHT : 1); P.per[p.id] = s; P.sales += s; }
   // besegítők: töredék teljesítménnyel oda mennek, ahol a legnagyobb a lemaradás
   const helpers = g.bench || [];
   P.helpTo = null;
@@ -768,6 +771,7 @@ function plan(S) {
       if (a.startsWith('p:')) { const pr = S.projects.find(x => 'p:' + x.id === a); if (pr && S.month > pr.deadline) d += 4; }
       d *= T.stress;
       if (mates.some(m => TRAITS[m.trait].aura === 'calm')) d -= 3;
+      if (crewOn(p)) d -= 2;
     }
     d -= OFFICES[S.office].calm + (S.flags.remote ? 1 : 0) + upgSum(S, 'calm');
     if (a !== 'rest' && a !== 'bench' && S.gear != null && leadOn(S)) d -= 2;
@@ -883,6 +887,7 @@ function hire(S, cid) {
   if (S.cash < fee) return fail('Nincs elég pénz a felvételre.');
   addCash(S, -fee, 'hiring');
   const p = makePerson(S, { name: c.name, last: c.last, skill: c.skill, trait: c.trait, salary: c.salary, look: c.look });
+  if (c.from) { p.loyal = true; p.crew = c.crew; p.crewName = c.from; }
   S.people.push(p);
   S.candidates = S.candidates.filter(x => x !== c);
   S.stats.hired++;
@@ -1192,11 +1197,13 @@ function acqTargets(S) {
       const users = Math.round(market(S) * (0.02 + rnd(S) * 0.05));
       const ppl = [];
       for (let j = 0, n = ri(S, 2, 4); j < n; j++) {
-        const nm = freshName(S), trait = pick(S, HIRE_TRAITS.concat(EXTRA_TRAITS, LATE_TRAITS)), skill = ri(S, 2, 4);
-        ppl.push({ id: ++S.uid, name: nm.first, last: nm.last, skill, trait, salary: salaryFor(skill, trait, S), look: makeLook(S) });
+        const nm = freshName(S), trait = pick(S, HIRE_TRAITS.concat(EXTRA_TRAITS, LATE_TRAITS)), r = rnd(S);
+        const skill = clamp((r < 0.45 ? 1 : r < 0.85 ? 2 : 3) + Math.floor(S.rep / 35) + (S.office >= 3 ? 1 : 0), 2, 5);
+        ppl.push({ id: ++S.uid, name: nm.first, last: nm.last, skill, trait, salary: salaryFor(skill, trait, S), look: makeLook(S), crew: 0 });
       }
       const price = r100((users * I.price * S.product.priceMult * 12 * Math.max(2, arrMult(S)) * 1.1 + ppl.reduce((a, p) => a + p.skill * 4000, 0)) * mod(S, 'wage'));
-      list.push({ id: ++S.uid, name: pick(S, names.filter(n => !list.some(x => x.name === n))) + (i ? ' Labs' : ' Kft.'), users, ppl, price });
+      const tid = ++S.uid; ppl.forEach(p => { p.crew = tid; });
+      list.push({ id: tid, name: pick(S, names.filter(n => !list.some(x => x.name === n))) + (i ? ' Labs' : ' Kft.'), users, ppl, price });
     }
     S.targets = { at: S.month, key: S.product.key, list };
   }
@@ -1213,7 +1220,7 @@ function buyCompany(S, tid, keep) {
   addCash(S, -t.price, 'invest');
   const pr = S.product, I = idea(pr.key);
   pr.users += t.users; pr.mrr = Math.round(pr.users * I.price * pr.priceMult);
-  for (const c of kept) { const p = makePerson(S, { name: c.name, last: c.last, skill: c.skill, trait: c.trait, salary: c.salary, look: c.look }); S.people.push(p); S.stats.hired++; autoAssign(S, p); }
+  for (const c of kept) { const p = makePerson(S, { name: c.name, last: c.last, skill: c.skill, trait: c.trait, salary: c.salary, look: c.look, stress: 5 }); p.loyal = true; p.crew = c.crew; p.crewName = t.name; S.people.push(p); S.stats.hired++; autoAssign(S, p); }
   const rest = t.ppl.filter(p => !kept.includes(p));
   for (const c of rest) S.candidates.push({ ...c, from: t.name, until: S.month + ACQ_STAY - 1 });
   S.targets.list = S.targets.list.filter(x => x !== t);
@@ -1956,7 +1963,7 @@ function finish(S) {
 root.TycoonEngine = {
   lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
-  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY,
+  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates,
   START_COST, START_WHAT, startCost, minStartCost, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
   UPGRADES, upgradeList, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
@@ -2506,7 +2513,7 @@ function viewTeam(F) {
     const open = ui.trait === p.id;
     h += `<article class="card person pc ${f.quit || f.burn ? 'dang' : ''}">
       <div class="pc-top">${avatar(p, 36)}
-        <div class="pc-id"><div class="pc-name"><b>${esc(p.founder ? 'Te' : p.name + ' ' + p.last)}</b>${p.loyal ? '<span title="Hűséges" aria-label="hűséges">💚</span>' : ''}<span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>
+        <div class="pc-id"><div class="pc-name"><b>${esc(p.founder ? 'Te' : p.name + ' ' + p.last)}</b>${p.loyal ? '<span title="Hűséges" aria-label="hűséges">💚</span>' : ''}${p.crew && E.crewMates(S, p).length ? `<span title="Összeszokott csapat (${esc(p.crewName || '')}): együtt +10% teljesítmény, −2 stressz" aria-label="összeszokott csapat">🤝</span>` : ''}<span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>
           <div class="pc-meta"><span class="act ${A.c}" title="${esc(A.t)}" aria-label="${esc(A.t + (light && working ? ', lazán' : '') + (p.locked ? ', rögzítve' : ''))}"><span class="ai">${A.i}</span>${light && working ? '<span class="ai">😌</span>' : ''}${p.locked ? '<span class="ai">🔒</span>' : ''}${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? `<span class="num">+${Math.round(f.out)}</span>` : ''}</span>${p.founder ? '' : `<span class="dim num" title="Fizetés">💶 ${fmt(p.salary)}</span>`}<button class="link tr" data-act="trait" data-id="${p.id}" aria-expanded="${open}">${esc(T.name)} ⓘ</button></div></div></div>
       ${open ? `<div class="pc-more"><p class="small dim">${esc(T.desc)}</p>${p.founder ? '' : `<button class="link" data-act="fire" data-id="${p.id}">Elbocsátás</button>`}</div>` : ''}
       <div class="pc-bars"><span title="Stressz" aria-label="Stressz">😓</span>${bar(st / 100, 'st ' + stCls)}<span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span>
@@ -2523,7 +2530,7 @@ function viewTeam(F) {
   for (const c of S.candidates) {
     const T = E.TRAITS[c.trait], fee = E.hireFee(c);
     h += `<article class="card cand"><div class="row">${avatar({ look: c.look }, 44)}<div class="grow"><div class="row between"><b>${esc(c.name + ' ' + c.last)}</b><span class="stars">${'★'.repeat(c.skill)}${'☆'.repeat(5 - c.skill)}</span></div><div class="sub">${esc(T.name)} · ${fmt(c.salary)}/hó · kb. ${Math.round(c.skill * 4 * T.work)} pont/hó</div></div></div>
-      <p class="small dim">${esc(T.desc)}${c.from ? `<br><span class="g">A felvásárolt ${esc(c.from)} munkatársa, még ${c.until - S.month + 1} hónapig vár rád.</span>` : ''}</p>
+      <p class="small dim">${esc(T.desc)}${c.from ? `<br><span class="g">A felvásárolt ${esc(c.from)} munkatársa, még ${c.until - S.month + 1} hónapig vár rád. Hűséges, és a volt kollégáival összeszokott csapat.</span>` : ''}</p>
       <div class="row between"><span class="small ${S.cash < fee ? 'w' : 'dim'}">${fee ? `Felvételi díj ${fmt(fee)}` : 'Nincs felvételi díj'}${S.cash < fee ? ' – nincs rá elég pénz' : ''}</span><button class="btn hire" data-act="hire" data-id="${c.id}" ${full || S.cash < fee ? 'disabled' : ''}>Felveszem</button></div></article>`;
   }
   h += `</section>`;
@@ -2565,7 +2572,7 @@ function showAcq(tid) {
   const room = E.cap(S) - S.people.length, n = ui.keep.length;
   openModal(`<p class="kicker">Felvásárlás</p><h2 id="mTitle">${esc(t.name)}</h2>
     <p class="small">Ár: <b>${fmt(t.price)}</b> · +${E.num(t.users)} felhasználó a termékedhez (+${fmt(Math.round(t.users * E.idea(S.product.key).price * S.product.priceMult))} MRR).</p>
-    <p class="small dim">Kiket veszel át rögtön? A többiek ${E.ACQ_STAY} hónapig a jelöltek között maradnak (Csapat fül), felvételi díj nélkül felveheted őket, ha lesz hely. Hely most: ${room} fő.</p>
+    <p class="small">🤝 <b>Összeszokott csapat:</b> ha ketten-hárman ugyanazon a feladaton dolgoznak, +10% teljesítmény és havonta −2 stressz. 💚 Mind hűségesek (feleannyi eséllyel mondanak fel).</p><p class="small dim">Kiket veszel át rögtön? A többiek ${E.ACQ_STAY} hónapig a jelöltek között maradnak (Csapat fül), felvételi díj nélkül felveheted őket, ha lesz hely. Hely most: ${room} fő.</p>
     ${t.ppl.map(p => { const k = ui.keep.includes(p.id); return `<button class="choice" data-act="acqtog" data-id="${p.id}" aria-pressed="${k}"><span class="row">${avatar(p, 36)}<span class="grow"><b>${esc(p.name)} <span class="stars">${'★'.repeat(p.skill)}</span></b><span class="small dim">${esc(E.TRAITS[p.trait].name)} · ${fmt(p.salary)}/hó</span></span><span class="small ${k ? 'g' : 'dim'}">${k ? 'átveszem ✓' : 'jelölt marad'}</span></span></button>`; }).join('')}
     <button class="btn pri big" data-act="acqok" ${n > room || S.cash < t.price ? 'disabled' : ''} style="margin-top:8px">Megveszem (${n} fő jön át)</button>${n > room ? `<p class="small w">Csak ${room} ember fér el.</p>` : S.cash < t.price ? `<p class="small w">Kell ${fmt(t.price)}</p>` : ''}
     <button class="btn big" data-act="close" style="margin-top:8px">Mégse</button>`);
