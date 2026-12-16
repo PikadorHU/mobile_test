@@ -201,6 +201,14 @@ Az első leszállított projekt után indítható, 3 000 €-ért. Három ötlet
 - Feltétel: Iroda, 8 000 € MRR, 50 000 €.
 - Háromszoros piac, de −10 minőség.
 
+### 4.4b A termék költségei
+
+- **Indulás típusonként** (a pálya bérszorzójával): üzleti szoftver 3 000 € (fejlesztői eszközök), mobilapp 6 000 € (tesztkészülékek, fejlesztői fiókok), játék 9 000 € (motorlicenc, grafikai csomagok).
+- **Üzemeltetés:** élő terméknél a felhasználók terhelést jelentenek: üzleti szoftveren 1, mobilappon 0,15, játékon 0,08 egység fejenként. 400 egység = 1 csomag. Felhőben az első csomag 100 €, a többi 300 €/hó (bérleti szorzóval).
+- **Saját szerver:** 12 000 €, 4 csomagot vált ki, havi 100 € áram, legfeljebb 6 darab.
+- **Saját adatközpont:** 200 000 €, Iroda kell hozzá. Havi 1 500 € fejében korlátlan kapacitás, 20%-kal ritkább éles hiba, +3 hírnév. A szervereket kiváltja.
+- Szimuláció: a terméken alapuló stratégiák pontszáma 0–7%-kal romlik. A berlini „product” robot csődaránya 24%-ról 27%-ra nő.
+
 ### 4.5 Marketing
 
 | Szint | Költség/hó | Hírnév/hó | Plusz ajánlat/hó | Hirdetési hatékonyság |
@@ -227,6 +235,40 @@ Az első leszállított projekt után indítható, 3 000 €-ért. Három ötlet
 - A feltétel kétféle úton teljesíthető: az ügynökség hírnévvel, a termékcég bevétellel lép feljebb.
 - Költözéskor mindenki stressze −15, a hírnév +2.
 - Nagy irodában jobb jelöltek jönnek.
+
+### 4.6b Irodafejlesztések
+
+Pénznyelő a felhalmozott készpénzre: egyszeri beruházások és havi juttatások kis, állandó bónusszal (Cég fül → Irodafejlesztések). Az árak a pálya bérleti szorzójával skálázódnak, költözéskor megmaradnak.
+
+| Fejlesztés | Ár | Fenntartás | Hatás | Feltétel |
+|---|---|---|---|---|
+| Kávégép | 800 € | – | −1 stressz/hó | – |
+| Gyorsabb internet | 1 500 € | 150 €/hó | +3% teljesítmény | – |
+| Erősebb gépek, két monitor | 6 000 € | – | +4% teljesítmény | csak gépcsere nélküli pályán |
+| Ergonomikus székek | 5 000 € | – | −1 stressz/hó | Coworking |
+| Konyha | 8 000 € | – | −1 stressz/hó | Kis iroda |
+| Gyümölcs és péksütemény | – | 40 €/fő/hó | −1 stressz/hó | Konyha (lemondható) |
+| Build- és tesztszerver | 15 000 € | 400 €/hó | +3% teljesítmény, −15% kódkáosz | Kis iroda |
+| Biztonsági rendszer | 25 000 € | 600 €/hó | −25% éleshiba-esély, nincs hackertámadás | Kis iroda |
+| Képzési keret | – | 150 €/fő/hó | +25% tapasztalat | Coworking (lemondható) |
+| Pihenőszoba | 20 000 € | – | −1 stressz/hó, szabadság −45 | Iroda |
+
+Szimuláció (200 futás): a fejlesztéseket vásárló robot medián pontszáma 10–18%-kal jobb, kevesebb a felmondás, a csődarány nem változik.
+
+### 4.6c Pályánként feloldódó lehetőségek
+
+Minden pálya hoz egy-két új lehetőséget. A későbbi pályákon a korábbiak is megmaradnak, a 6. pályán (és a jövőbeli végtelen módban, `S.endless`) minden elérhető. Az ár a pálya bérszorzójával skálázódik.
+
+| Pálya | Lehetőség | Ár | Hatás |
+|---|---|---|---|
+| 1. | Hitel előtörlesztése | a hátralévő részletek 95%-a | nincs több havi részlet |
+| 2. | Csapatépítő út | 1 500 €/fő, évente egyszer | mindenki stressze −30, 50% eséllyel valaki hűséges lesz |
+| 2. | Fejvadász | 10 000 €, négyhavonta | három új jelölt +2 szinttel, ritka tulajdonságok is |
+| 3. | Külső tesztcsapat | 9 000 €/hó | +1 termékminőség havonta, −20% kódkáosz, −30% éleshiba-esély |
+| 4. | Kiszervezett ügyfélszolgálat | 6 000 € + 0,1 €/felhasználó havonta | −20% lemorzsolódás |
+| 5. | Cégfelvásárlás (az emberek a normál jelöltek erejével jönnek, hűségesek, és összeszokott csapatként együtt +10% teljesítmény, −2 stressz) | felhasználónkénti árbevétel × 12 × max(2, ARR-szorzó) × 1,1, plusz 4 000 € csillagonként | felhasználók a termékhez (a piac 2–7%-a), a 2–4 fős csapatukból válogathatsz (akit nem veszel át, 2 hónapig díj nélkül felvehető jelölt marad), +2 hírnév; félévente két új célpont |
+
+Szimuláció (150 futás, vc): a legtöbb pályán ±10%-on belül marad a pontszám. Szingapúrban a 3 csillag aránya 19%-ról 33%-ra nő: a drága szolgáltatások ott sokat érnek.
 
 ### 4.7 Pénzügyek
 
@@ -299,6 +341,17 @@ Cégérték = készpénz + termék + ügyfélkör + csapat − hátralévő hite
   - Adóellenőrzés.
   - Felvásárlási ajánlat.
 
+### 4.9b Adatvédelmi hatóság (Szingapúr)
+
+- **Megfelelés** 0–100, kezdetben 50. Havonta −3 (új szabályok), 30 feletti kódkáosznál további −1/−2/−3.
+- **Javítja:** dolgozó biztonsági szakértő +4, biztonsági rendszer +2, külső tesztcsapat +1, saját adatközpont +1, karbantartó +2, jogi átvilágítás +20 (8 000 € a bérszorzóval, havonta egyszer).
+- **Ellenőrzés** a 12. hónapban, utána 8 havonta, egy hónappal előtte szól a játék. Az első csak figyelmeztetés.
+  - 60 felett: +3 hírnév.
+  - 40–59: 12 000 € bírság, −3 hírnév.
+  - 40 alatt: 35 000 € bírság, −8 hírnév, és 3 hónapig 60%-kal kevesebb új felhasználó.
+  - Utána +10 megfelelés, mert rendet raknak.
+- Szimuláció (200 futás, vc): a csőd 21%-ról 27%-ra nő, a 3 csillag aránya 33%-ról 28%-ra csökken.
+
 ### 4.10 Kampány: pályák és helyszínek
 
 A játék pályákra bontott kampány, a Theme Hospitalhoz hasonlóan. Minden pálya új helyszín, más hossz és más szabályok. A pénz nem jön át a pályák között, így minden pálya tiszta lappal indul.
@@ -314,7 +367,7 @@ A játék pályákra bontott kampány, a Theme Hospitalhoz hasonlóan. Minden p�
 | 1. Budapest – Garázsból cég | 3 év | alapító, 8 000 € | az eredeti játék, változatlanul | 300 e / 1 M € |
 | 2. Budapest – Felnövés | 4 év | 4 fő, coworking, 35 000 €, élő számlázó termék | versenytárs a 4. hónaptól | 1,2 M / 3 M € |
 | 3. Berlin – Berlini startup | 2,5 év (30 hó) | 3 fő, kis iroda, 150 000 € befektetői pénz (80% a tiéd) | bérek ×1,6, díjak ×1,5, piac ×1,5, 3 havi végkielégítés, a hajtás stressze ×1,4; **1. mérföldkő:** 10 000 € MRR a 18. hónapig, különben a befektető kiszáll és a pálya elbukik; **2. mérföldkő:** 25 000 € MRR a 26. hónapig, siker esetén +120 000 €, kudarc esetén −15% részesedés; adatvédelmi ellenőrzés | 2 M / 6 M € (a 3★-hoz a végén nem lehet hitel, és a Kódkáosz 20 alatt kell legyen) |
-| 4. Szilícium-völgy – Hype-gép | 5 év | 2 fő, coworking, 450 000 € VC-pénz (70% a tiéd) | bérek ×2,2, bérleti díj ×2,5, díjak ×1,8, piac ×2,5; a hype szorzó 1,6-ról 0,7-re csökken 36 hónap alatt; trend 8 havonta fordul; dupla elcsábítás; MegaCorp Labs versenytárs; 40 000 € MRR a 24. hónapig | 4,5 M / 12 M € |
+| 4. Szilícium-völgy – Hype-gép | 32 hónap | 2 fő, coworking, 120 000 € magvető pénz (80% a tiéd); nincs angyal-, seed- és A kör | a saját termékről és a trendekről szól: bérek ×2,2, bérleti díj ×2,5, díjak csak ×1,2 (ügyfélmunkával túlélni lehet, nyerni nem), piac ×2,5; a hype szorzó 1,6-ról 0,6-ra csökken 24 hónap alatt, és a termék cégérték-szorzója is ezzel szorzódik; **erős trendek** 10 havonta: a trendi típus +40% piac és +40% növekedés, a divatból épp kiment típus 6 hónapig −20% piac; dupla elcsábítás; MegaCorp Labs versenytárs; **mérföldkövek:** 8 000 € MRR a 8. hónapig (+300 000 €), 30 000 € MRR a 18. hónapig (+900 000 €), 60 000 € MRR a 28. hónapig; az első elmaradásnál hídkör (a részlet fele −20% részesedésért), kockázati hitel (18 hónap alatt 115%) vagy egyedül tovább, **a második elmaradás bukás**; **zuhanó bevétel:** a 10. hónaptól ha az MRR 3 hónapig a termék csúcsának 70%-a alatt van (új termék után 3 hónap türelmi idő), bukás; **hirdetésfáradás:** Nagy +15%, Óriási +25% havonta (legfeljebb 80%), kisebb kerettel havi 25%-ot pihen | 3,5 M / 8 M € |
 | 5. Szingapúr – Mentőakció | 6 év | átvett cég: 8 kiégett ember, 60 Kódkáosz, 30 hónapos gépek, futó hitel, 3 elégedetlen üzemeltetési ügyfél, gyenge Menzaapp | bérek ×0,9, díjak ×1,3, piac ×1,8, termékár ×0,8; válság a 34. hónaptól 6 hónapig | 4 M / 14 M € |
 | 6. Nemzetközi – Világcég | 7 év | 10 tapasztalt ember, 300 000 €, 55% részesedés, csúcson túli HR-szoftver (~150 000 € MRR), Globex versenytárs | bérek ×1,8, díjak ×1,7, piac ×2; válság a 40. hónaptól 9 hónapig; tőzsdei bevezetés (IPO) | 12 M / 25 M € |
 
@@ -325,6 +378,7 @@ A 2. pályától a csillaghatárokat a szimulációk alapján úgy hangoltam, ho
   - Grafikus: 0,7× kódolás. A projektje +0,1 minőséget kap, a termék minősége 1,3× gyorsabban nő. Arculatváltáshoz kell.
   - Csapatvezető: amíg dolgozik, mindenki +5% teljesítményt ad, és 2-vel kevesebb stresszt kap havonta.
 - **Terméktípusok** (üzleti szoftver, mobilapp, játék) és három új ötlet: mobiljáték („sláger vagy bukás”: illeszkedés 0,3–1,7), nyelvtanuló app, HR-szoftver.
+- **További ötletek** (a 2. pályától): logikai játék és stratégiai játék (mindkettő „sláger vagy bukás”), oktatójáték, meditációs app. **A 4. pályától új típus: AI-eszköz** (kódsegéd, képgenerátor – „sláger vagy bukás” –, meeting-jegyzetelő): 8 000 € indulás (GPU-idő, modell-licencek), felhasználónként kétszer annyi szerverterhelés, mint egy üzleti szoftveré. **Szintén a 4. pályától: Nonszensz startup** típus (10 abszurd ötlet, 20 saját név): olcsó indulás (4 000 €), kevés munka, óriási szájhagyomány, de magas lemorzsolódás, és mind „sláger vagy bukás”. A trend mindig csak a pályán elérhető típusok között vált.
 - **Trendek.** Egy típus mindig „menő”: ×1,25 piac és ×1,3 organikus növekedés. A trend `trendEvery` havonta fordul, és a következő trend előre ki van sorsolva.
 - **Piackutatás.** Kiderül belőle a mostani és a következő trend, és az ötletek várható illeszkedése, mert ez előre ki van sorsolva. Élő termék esetén félévente +0,05 illeszkedést ad.
 - **Arculatváltás.** Grafikus kell hozzá, évente egyszer lehet. Hatása: +12 minőség, +0,12 illeszkedés, +5% felhasználó, +2 hírnév.
@@ -335,7 +389,9 @@ A 2. pályától a csillaghatárokat a szimulációk alapján úgy hangoltam, ho
   - Termékmenedzser: a terméken +15% növekedés és −10% lemorzsolódás.
   - Biztonsági szakértő: feleannyi éles hiba, nincs hackertámadás, karbantartásban +30%.
 - **Életciklus.** `lifecycle` hónap után a termék piaca havonta 2,5%-kal szűkül, legfeljebb 65%-kal. A megújítás (2.0) fejlesztési munka a terméken, a termék MVP-igényének 70%-a. Közben a minőség kopik. Ha kész, újraindul az életkor, és a termék +15 minőséget és +0,1 illeszkedést kap.
-- **Termékeladás** (a 2. pályától): az éves bevétel × cégérték-szorzó × 0,85, egy összegben. Utána új termék indítható.
+- **Termékeladás** (a 2. pályától): az éves bevétel × cégérték-szorzó (a Szilícium-völgyben × hype) × 0,4, egy összegben – nem pénzforrás, hanem helycsere. Utána új termék indítható, vagy a következő termék lép a helyére.
+- **Terméknevek:** élesítéskor a termék saját, szándékosan béna-vicces nevet kap típusonként (pl. Táblázatkirály, Zsebmanó, Krumpli Királyság, Okoska.ai), amit a havi jelentés kiemelt „Megjelent!” doboza mutat először. Arculatváltáskor új nevet kap.
+- **Következő termék** (a 3. pályától): élő termék mellett egy második terméket is fejleszthetsz (ugyanannyi indulási költség, külön „Következő termék” feladat). Egyszerre csak egy élő termék van: a következő a régi eladásakor lép a helyére, kész állapotban a következő hónapban élesedik. Azonos típusnál a régi felhasználók 25%-a átjön, típusváltásnál nem. Le is állítható.
 - **Válság.** 0,6× ajánlat, 0,8× piac, 0,7× organikus növekedés, +1% lemorzsolódás. Ilyenkor nincs befektetői kör és nincs IPO. Egy hónappal előre jelez.
 - **IPO** (6. pálya): a 36. hónaptól, legalább 150 000 € MRR és 70 hírnév mellett. A cégérték 1,4-szerese a pontszám, és a pálya véget ér.
 - **Minőségkopás.** A 2. pályától a minőségkopás 80 000 € MRR-nél megáll (21,5/hó), különben egy nagy termék kezelhetetlen lenne.

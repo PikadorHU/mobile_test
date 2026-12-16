@@ -21,6 +21,7 @@ export const STRATS = {
   agency:   { kind: 'smart', product: false, fund: false, slack: 1.1, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0, loans: true },
   product:  { kind: 'smart', product: true, fund: false, slack: 1.0, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0.5, mkt: true, loans: true },
   vc:       { kind: 'smart', product: true, fund: true, slack: 1.0, cashMonths: 3, restAt: 70, maintAt: 30, prodShare: 0.6, mkt: true, loans: true, exitMin: 4e6, expand: true },
+  serial:   { kind: 'smart', product: true, fund: true, slack: 1.0, cashMonths: 3, restAt: 70, maintAt: 30, prodShare: 0.6, mkt: true, loans: true, exitMin: 4e6, expand: true, next: true },
   reckless: { kind: 'reckless' }
 };
 
@@ -95,6 +96,15 @@ function smartTurn(E, S, cfg, T) {
     const best = E.pivotIdeas(S).slice().sort((a, b) => ideaScore(b) - ideaScore(a))[0];
     E.pivot(S, best.key); T.dec++; T.pivots = (T.pivots || 0) + 1;
   }
+  // következő termék: fél év élés után előre fejleszti az utódot, és vált, ha a régi hanyatlik vagy az új trendi
+  if (cfg.next && E.canStartNext && E.canStartNext(S).ok && S.month - S.product.launched >= 6 && S.month <= E.months(S) - 12) {
+    const best = E.productIdeas(S).slice().sort((a, b) => ideaScore(b) - ideaScore(a))[0];
+    if (S.cash > E.startCost(S, best) + E.burn(S) * 5) { E.startNext(S, best.key); T.dec++; }
+  }
+  if (cfg.next && S.next && E.nextReady(S) && E.canSellProduct(S).ok) {
+    const old = E.idea(S.product.key), nw = E.idea(S.next.key);
+    if ((E.lifeMult && E.lifeMult(S) < 0.9) || S.product.fit < 0.8 || (E.hot(S, nw) && !E.hot(S, old) && nw.kind !== old.kind)) { E.sellProduct(S); T.dec++; T.sold = (T.sold || 0) + 1; }
+  }
   // szerepek (stabil sorrend: a régebbiek maradnak a helyükön)
   const ppl = S.people.slice().sort((a, b) => a.id - b.id);
   const nonF = ppl.filter(p => !p.founder);
@@ -109,11 +119,12 @@ function smartTurn(E, S, cfg, T) {
   for (let k = 0; k < nMaint && maintC[k]; k++) role.set(maintC[k], 'maint');
   const prodC = ppl.filter(p => !role.has(p)).sort((a, b) => (b.assign === 'product') - (a.assign === 'product') || b.skill - a.skill);
   for (let k = 0; k < prodN && prodC[k]; k++) role.set(prodC[k], 'product');
+  if (S.next && !E.nextReady(S)) { const nc = ppl.filter(p => !p.founder && (!role.has(p) || role.get(p) === 'product')).sort((a, b) => (b.assign === 'next') - (a.assign === 'next') || a.skill - b.skill); for (let k = 0; k < Math.max(1, Math.round(S.people.length / 5)) && nc[k]; k++) role.set(nc[k], 'next'); }
   const before = S.people.map(p => p.assign).join();
   for (const p of ppl) {
     const r = role.get(p);
     if (r) { if (p.assign !== r) E.assign(S, p.id, r); continue; }
-    if (p.assign === 'maint' || p.assign === 'product' || p.assign === 'sales' || p.assign === 'fund' || p.assign === 'rest' || E.where(S, p) === 'bench') p.assign = 'bench';
+    if (p.assign === 'maint' || p.assign === 'product' || p.assign === 'next' || p.assign === 'sales' || p.assign === 'fund' || p.assign === 'rest' || E.where(S, p) === 'bench') p.assign = 'bench';
   }
   // ajánlatok: kapacitás = az ügyfélmunkára szánt emberek ereje
   const clientCap = () => S.people.filter(p => !role.has(p)).reduce((a, p) => a + power(E, p), 0) * 0.85 * (1 - S.debt / 250);
@@ -130,6 +141,27 @@ function smartTurn(E, S, cfg, T) {
     if (!c || S.cash < E.hireFee(c) + (E.burn(S) + c.salary) * cfg.cashMonths) break;
     E.hire(S, c.id); T.dec++;
   }
+  // üzemeltetés: saját szerver, ha kiváltja a felhőt; adatközpont, ha a számla nagy
+  if (E.hosting && !process.env.NOINFRA) {
+    const H = E.hosting(S), sv = E.canBuyServer(S), dc = E.canBuyDC(S);
+    if (dc.ok && H.cost > 3000 && S.cash > dc.cost + E.burn(S) * 6) { E.buyDC(S); T.dec++; }
+    else if (sv.ok && H.cloudPacks >= E.INFRA.server.cap && S.cash > sv.cost + E.burn(S) * 5) { E.buyServer(S); T.dec++; }
+  }
+  // adatvédelmi hatóság: átvilágítás az ellenőrzés előtt
+  if (E.regOn && E.regOn(S) && !process.env.NOREG) { const RG = E.LV(S).reg; if (S.reg + E.regGain(S).total * (S.regNext - S.month + 1) < RG.pass && S.regNext - S.month <= 2 && E.canRegAudit(S).ok && S.cash > E.regAuditCost(S) + E.burn(S) * 2) { E.regAudit(S); T.dec++; } }
+  // pályánként feloldódó lehetőségek
+  if (E.feat && !process.env.NOFEAT) {
+    if (E.canPrepay(S).ok && S.cash > E.prepayAmount(S) + E.burn(S) * 6) { E.prepay(S); T.dec++; }
+    const avgSt = S.people.reduce((a, p) => a + p.stress, 0) / S.people.length;
+    if (E.canTeamBuild(S).ok && avgSt > 40 && S.cash > E.teamCost(S) + E.burn(S) * 5) { E.teamBuild(S); T.dec++; }
+    if (E.feat(S, 'qa') && !S.qa && E.live(S) && S.cash > E.burn(S) * 8) { E.setOutsource(S, 'qa', true); T.dec++; }
+    if (E.feat(S, 'support') && !S.support && E.live(S) && E.mrr(S) > 20000 && S.cash > E.burn(S) * 8) { E.setOutsource(S, 'support', true); T.dec++; }
+    if (S.qa && S.cash < E.burn(S) * 3) E.setOutsource(S, 'qa', false);
+    if (S.support && S.cash < E.burn(S) * 3) E.setOutsource(S, 'support', false);
+    for (const t of E.acqTargets(S)) if (S.cash > t.price + E.burn(S) * 6) { const room = E.cap(S) - S.people.length; E.buyCompany(S, t.id, t.ppl.filter(p => p.skill >= 3).slice(0, Math.max(0, room)).map(p => p.id)); T.dec++; break; }
+  }
+  // irodafejlesztések, ha bőven van tartalék
+  if (E.upgradeList && !process.env.NOUPG) for (const u of E.upgradeList(S)) if (u.ok && S.cash > u.price + (E.burn(S) + u.upkeep) * 6) { E.buyUpgrade(S, u.key); T.dec++; }
   // 2. pályától: gépcsere, piackutatás, arculatváltás
   if (E.LEVELS) {
   if (S.gear != null && S.gear >= 24 && S.cash > E.gearCost(S) + E.burn(S) * 4) { E.replaceGear(S); T.dec++; }
