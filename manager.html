@@ -659,14 +659,14 @@ const NAME_POOLS = {
   hu: { first: FIRST, last: LAST },
   de: { first: ['Lukas', 'Lena', 'Jonas', 'Anna', 'Felix', 'Laura', 'Maximilian', 'Sophie', 'Paul', 'Marie', 'Leon', 'Hannah', 'Tim', 'Julia', 'Niklas', 'Lea', 'Moritz', 'Clara', 'Jan', 'Katharina', 'Tobias', 'Johanna', 'Florian', 'Greta'],
     last: ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer', 'Wagner', 'Becker', 'Schulz', 'Hoffmann', 'Koch', 'Richter', 'Klein', 'Wolf', 'Schröder', 'Neumann', 'Braun', 'Zimmermann', 'Krüger', 'Hartmann'] },
-  us: { first: ['James', 'Emily', 'Michael', 'Sarah', 'Ryan', 'Jessica', 'Tyler', 'Ashley', 'Kevin', 'Megan', 'Jason', 'Rachel', 'Brandon', 'Olivia', 'Nathan', 'Hailey', 'Ethan', 'Madison', 'Chris', 'Taylor'],
+  us: { first: ['James', 'Emily', 'Michael', 'Sarah', 'Ryan', 'Jessica', 'Tyler', 'Ashley', 'Kevin', 'Megan', 'Jason', 'Rachel', 'Brandon', 'Olivia', 'Nathan', 'Hailey', 'Ethan', 'Madison', 'Chris', 'Lauren'],
     last: ['Carter', 'Brooks', 'Johnson', 'Miller', 'Davis', 'Anderson', 'Walker', 'Mitchell', 'Bennett', 'Hayes', 'Parker', 'Collins', 'Reed', 'Morgan', 'Foster', 'Sullivan', 'Hughes', 'Price'] },
   sg: [
     { first: ['Wei Ling', 'Jun Jie', 'Hui Min', 'Kai Wen', 'Xin Yi', 'Zhi Hao', 'Mei Lin', 'Jia Hui', 'Rachel', 'Marcus', 'Joanne', 'Darren'], last: ['Tan', 'Lim', 'Lee', 'Ng', 'Ong', 'Wong', 'Goh', 'Chua', 'Koh', 'Teo'] },
     { first: ['Nurul', 'Hafiz', 'Siti', 'Farhan', 'Aisyah', 'Irfan', 'Nadia'], last: ['Rahman', 'Ismail', 'Hassan', 'Abdullah', 'Yusof'] },
     { first: ['Arjun', 'Kavitha', 'Ravi', 'Divya', 'Suresh', 'Lakshmi'], last: ['Pillai', 'Nair', 'Menon', 'Krishnan', 'Raj'] }
   ],
-  mix: [['Mehmet', 'Yılmaz'], ['Elif', 'Demir'], ['Ana', 'García'], ['Diego', 'Ramírez'], ['Lucía', 'Fernández'], ['Priya', 'Sharma'], ['Arjun', 'Patel'], ['Ananya', 'Iyer'], ['Wei', 'Chen'], ['Mei', 'Zhang'], ['Tomasz', 'Nowak'], ['Agnieszka', 'Kowalska'], ['Giulia', 'Rossi'], ['Marco', 'Bianchi'], ['Camille', 'Dubois'], ['Lucas', 'Martin'], ['Sven', 'Lindqvist'], ['Ingrid', 'Hansen'], ['Yuki', 'Tanaka'], ['Hiroshi', 'Sato'], ['Min-jun', 'Kim'], ['Ji-woo', 'Park'], ['Kwame', 'Mensah'], ['Amara', 'Okafor'], ['Olga', 'Petrenko'], ['Dmytro', 'Kovalenko'], ['João', 'Silva'], ['Beatriz', 'Costa'], ['Omar', 'Haddad'], ['Layla', 'Nasser'], ['Liam', "O'Brien"], ['Emma', 'Clarke'], ['Ioana', 'Popescu'], ['Nikos', 'Papadopoulos'], ['Bence', 'Kovács'], ['Réka', 'Szabó'], ['Gergő', 'Varga']]
+  mix: [['Mehmet', 'Yılmaz'], ['Elif', 'Demir'], ['Ana', 'García'], ['Diego', 'Ramírez'], ['Lucía', 'Fernández'], ['Priya', 'Sharma'], ['Arjun', 'Patel'], ['Ananya', 'Iyer'], ['Wei', 'Chen'], ['Mei', 'Zhang'], ['Tomasz', 'Nowak'], ['Agnieszka', 'Kowalska'], ['Giulia', 'Rossi'], ['Marco', 'Bianchi'], ['Camille', 'Dubois'], ['Lucas', 'Martin'], ['Sven', 'Lindqvist'], ['Ingrid', 'Hansen'], ['Yuki', 'Tanaka'], ['Hiroshi', 'Sato'], ['Min-jun', 'Kim'], ['Ji-yeon', 'Park'], ['Kwame', 'Mensah'], ['Amara', 'Okafor'], ['Olga', 'Petrenko'], ['Dmytro', 'Kovalenko'], ['João', 'Silva'], ['Beatriz', 'Costa'], ['Omar', 'Haddad'], ['Layla', 'Nasser'], ['Liam', "O'Brien"], ['Emma', 'Clarke'], ['Ioana', 'Popescu'], ['Nikos', 'Papadopoulos'], ['Bence', 'Kovács'], ['Réka', 'Szabó'], ['Gergő', 'Varga']]
 };
 const LEVEL_NAMES = { berlin: ['de', 0.22], sv: ['us', 0.4], asia: ['sg', 0.25], global: [null, 1] };
 function rollName(S) {
@@ -2276,7 +2276,11 @@ const SHIRT = ['#3ddc84', '#4fd1c5', '#6cb6ff', '#f5b84b', '#ff8a65', '#c39bf0',
 const SCREEN = { client: '#3ddc84', product: '#4fd1c5', maint: '#f5b84b', sales: '#6cb6ff', fund: '#f2f7f3', bench: '#1e2b23' };
 const kindOf = w => (w.startsWith('p:') ? 'client' : w);
 // Portrék: 12×12-es sprite a CSS-ben (.av), 0–71 női, 72–143 férfi arc. A választás a névből jön, RNG-t nem fogyaszt.
-const FEMALE = new Set(['Anna', 'Csilla', 'Eszter', 'Hanna', 'Ivett', 'Kata', 'Nóra', 'Petra', 'Réka', 'Vivien', 'Zsófi', 'Dóra', 'Emese', 'Lili', 'Boglárka', 'Luca']);
+const FEMALE = new Set(['Anna', 'Csilla', 'Eszter', 'Hanna', 'Ivett', 'Kata', 'Nóra', 'Petra', 'Réka', 'Vivien', 'Zsófi', 'Dóra', 'Emese', 'Lili', 'Boglárka', 'Luca',
+  'Lena', 'Laura', 'Sophie', 'Marie', 'Hannah', 'Julia', 'Lea', 'Clara', 'Katharina', 'Johanna', 'Greta',
+  'Emily', 'Sarah', 'Jessica', 'Ashley', 'Megan', 'Rachel', 'Olivia', 'Hailey', 'Madison', 'Lauren',
+  'Wei Ling', 'Hui Min', 'Xin Yi', 'Mei Lin', 'Jia Hui', 'Joanne', 'Nurul', 'Siti', 'Aisyah', 'Nadia', 'Kavitha', 'Divya', 'Lakshmi',
+  'Elif', 'Ana', 'Lucía', 'Priya', 'Ananya', 'Mei', 'Agnieszka', 'Giulia', 'Camille', 'Ingrid', 'Yuki', 'Ji-yeon', 'Amara', 'Olga', 'Beatriz', 'Layla', 'Emma', 'Ioana']);
 function avIndex(p) {
   const key = (p.name || '') + ' ' + (p.last || '');
   let h = 2166136261;
