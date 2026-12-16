@@ -144,6 +144,7 @@ body.wide .btn.pin{top:40px}
 .chip.g{background:#12301e;color:var(--acc)}.chip.b{background:#33171a;color:var(--bad)}.chip.w{background:#33280f;color:var(--warn)}
 .tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:#22301f;color:var(--dim);white-space:nowrap}
 .tag.urgent,.tag.risky{background:#3a1c1c;color:#ff9a9a}.tag.repeat,.tag.ref{background:#14301f;color:var(--acc)}.tag.picky{background:#33280f;color:var(--warn)}.tag.flex{background:#132636;color:var(--info)}.tag.support{background:#0f2a2a;color:var(--prod)}
+.who{display:flex;gap:10px;align-items:flex-start;background:#15221a;border-radius:12px;padding:10px;margin:8px 0}.who .facts{margin:4px 0;gap:3px 12px}.who .stars{margin-left:4px}.who.compact{padding:8px 10px;margin:6px 0 0}.hob{font-style:italic;color:var(--dim)}
 .facts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:6px 0}
 .facts b{font-family:var(--num);font-weight:700}
 .money{color:var(--acc);font-family:var(--num);font-weight:800}
@@ -358,6 +359,50 @@ const TRAITS = {
   termek:  { name: 'Termékmenedzser', desc: 'A terméken dolgozva +15% növekedést hoz, és 10%-kal kevesebb felhasználó morzsolódik le.', work: 0.75, debt: 1, stress: 1, sales: 1.5, xp: 1, pay: 1.2, pm: true },
   biztonsag: { name: 'Biztonsági szakértő', desc: 'Amíg dolgozik, feleannyi az éles hiba esélye, és a hackerek is elkerülnek. Karbantartásban 30%-kal erősebb.', work: 0.9, debt: 0.5, stress: 1, sales: 0.8, xp: 1, pay: 1.1, sec: true }
 };
+// személyes háttér: egy mondat a kártyán, játékhatás nélkül
+const HOBBIES = ['Hétvégén maratonra edz.', 'Mindig ő hozza a pogácsát.', 'Esténként kovászos kenyeret süt.', 'Egy garázszenekarban dobol.', 'Két macskája van, a képernyőháttere is ők.', 'Szenvedélyes társasjátékos, a fiókjában mindig van egy pakli.', 'Biciklivel jár be, esőben is.', 'Szabadidejében régi rádiókat javít.', 'Minden nyáron a Szigeten sátorozik.', 'Kertjében paradicsomot termeszt, és szívesen osztogatja.', 'Hobbiból fotózik, ő csinálja a céges képeket.', 'Sakkversenyekre jár.', 'Japánul tanul, már a harmadik tankönyvnél tart.', 'Hétvégente sziklát mászik.', 'A kávéját mérlegen méri ki.', 'Retró konzolokat gyűjt.', 'Önkénteskedik egy állatmenhelyen.', 'Fantasy regényt ír, már a második kötetnél tart.', 'Imád főzni, a céges bográcsozást ő viszi.', 'Kosárlabdázik egy amatőr ligában.', 'Mindenkinek tud egy jó podcastot ajánlani.', 'Szobanövényekkel van tele az asztala.', 'Hegyi túrákat szervez a barátainak.', 'Kívülről tudja a Gyűrűk Urát.', 'A lakásában egy egész fal Lego.', 'Hétvégente DJ-zik egy kisebb klubban.'];
+const hobby = p => p && p.hob != null ? HOBBIES[p.hob % HOBBIES.length] : '';
+// mérföldkövek: megszerzett címek (egyszer bejelentve, utána a kártyán látszanak)
+const TITLES = [
+  { k: 'vet', i: '🎖️', t: 'Veterán', d: '12 hónapja a cégnél', ok: (S, p) => S.month - p.joined >= 12 },
+  { k: 'old', i: '🏛️', t: 'Törzstag', d: '24 hónapja a cégnél', ok: (S, p) => S.month - p.joined >= 24 },
+  { k: 'ship', i: '📦', t: 'Szállító', d: '8 leszállított projekt', ok: (S, p) => (p.ships || 0) >= 8 },
+  { k: 'guru', i: '🧙', t: 'Guru', d: 'elérte az 5★-ot', ok: (S, p) => p.skill >= 5 }
+];
+function titlesOf(S, p) {
+  const out = TITLES.filter(T => (p.tt || []).includes(T.k)).map(T => ({ i: T.i, t: T.t, d: T.d }));
+  if (p.nick) out.unshift({ i: '🏷️', t: p.nick, d: 'becenév' });
+  return out;
+}
+const tenure = (S, p) => Math.max(0, S.month - p.joined);
+// hűség: 0–100-as sáv. 100-nál hűséges (💚), 60 alá esve elveszíti.
+const loyOf = p => p.loy != null ? p.loy : p.loyal ? 100 : 20;
+function setLoyal(p) { p.loy = 100; p.loyal = true; }
+function addLoy(p, n) {
+  if (!p || p.founder) return 0;
+  const was = p.loyal;
+  p.loy = clamp(loyOf(p) + n, 0, 100);
+  if (p.loy >= 100) p.loyal = true; else if (p.loy < 60) p.loyal = false;
+  return p.loyal === was ? 0 : p.loyal ? 1 : -1;
+}
+// barátság / súrlódás két ember között
+const pairKey = (a, b) => (a.id < b.id ? a.id + '-' + b.id : b.id + '-' + a.id);
+const FRIEND_AT = 6;
+const isFoe = (S, a, b) => !!(S.foes && S.foes.includes(pairKey(a, b)));
+const isFriend = (S, a, b) => !isFoe(S, a, b) && ((S.bonds || {})[pairKey(a, b)] || 0) >= FRIEND_AT;
+const friendsOf = (S, p) => S.people.filter(m => m !== p && isFriend(S, p, m));
+const foesOf = (S, p) => S.people.filter(m => m !== p && isFoe(S, p, m));
+function farewell(S, p) {
+  const t = tenure(S, p), T = titlesOf(S, p);
+  const what = [p.ships ? `${p.ships} leszállított projekt` : '', ...T.map(x => x.i + ' ' + x.t)].filter(Boolean);
+  return `${p.name} ${t ? t + ' hónap után' : 'alig egy hónap után'} távozik.${what.length ? ' Amit maga mögött hagy: ' + what.join(', ') + '.' : ''}`;
+}
+function leave(S, p) {   // bárhogy is megy el valaki: a barátai jobban megsínylik
+  const fr = friendsOf(S, p);
+  S.people = S.people.filter(x => x !== p);
+  for (const o of fr) o.stress = clamp(o.stress + 5, 0, 100);
+  return fr;
+}
 const HIRE_TRAITS = ['precis', 'gyors', 'zseni', 'csapat', 'mentor', 'sales', 'junior', 'stabil'];
 const EXTRA_TRAITS = ['grafikus', 'vezeto'];
 const LATE_TRAITS = ['termek', 'biztonsag'];
@@ -684,7 +729,7 @@ function freshName(S) {
 function makePerson(S, o) {
   return { id: ++S.uid, name: o.name, last: o.last || '', founder: !!o.founder, skill: o.skill, xp: 0, trait: o.trait,
     stress: o.stress == null ? 10 : o.stress, salary: o.salary, assign: 'bench', loyal: false, look: o.look || makeLook(S),
-    joined: S.month, raise: false, sick: false };
+    joined: S.month, raise: false, sick: false, hob: o.hob != null ? o.hob : ri(S, 0, HOBBIES.length - 1), loy: o.founder ? 0 : 20, ships: 0, tt: [] };
 }
 function makeCandidates(S) {
   const list = [];
@@ -695,7 +740,7 @@ function makeCandidates(S) {
     if (trait === 'junior') skill = Math.min(skill, 2);
     skill = clamp(skill, 1, 5);
     const n = freshName(S);
-    list.push({ id: ++S.uid, name: n.first, last: n.last, skill, trait, salary: salaryFor(skill, trait, S), look: makeLook(S) });
+    list.push({ id: ++S.uid, name: n.first, last: n.last, skill, trait, salary: salaryFor(skill, trait, S), look: makeLook(S), hob: ri(S, 0, HOBBIES.length - 1) });
     S.candidates.push(list[list.length - 1]); // névütközés ellen ideiglenesen
   }
   S.flags.goodCands = false; S.flags.hunt = false;
@@ -766,7 +811,7 @@ function setupLevel(S, L, o) {
   if (o.veteran) {   // az előző pályán 3★: egy hűséges régi kolléga veled tart
     const n = freshName(S);
     const p = makePerson(S, { name: n.first, last: n.last, skill: 3, trait: 'csapat', salary: salaryFor(3, 'csapat', S), stress: 5 });
-    p.loyal = true; S.people.push(p);
+    setLoyal(p); p.tt = ['vet']; p.joined = 1 - 12; S.people.push(p);
     if (S.people.length > cap(S)) S.office = Math.min(OFFICES.length - 1, S.office + 1);
   }
   if (st.product) {
@@ -794,13 +839,13 @@ function setupLevel(S, L, o) {
 // =====================================================================
 function stressMult(st) { return st >= 80 ? 0.65 : st >= 60 ? 0.85 : 1; }
 function debtMult(S) { return clamp(1 - S.debt / 200, 0.5, 1); }
-function quitRisk(stress, loyal) { return (stress >= 85 ? 0.3 : stress >= 70 ? 0.08 : 0) * (loyal ? 0.5 : 1); }
+function quitRisk(stress, loyal, loy) { return (stress >= 85 ? 0.3 : stress >= 70 ? 0.08 : 0) * (loyal ? 0.5 : 1 - (loy || 0) / 400); }
 function incidentRisk(debt) { return Math.min(0.85, (debt / 100) ** 2 * 0.8); }
 function nextRound(S) { return ROUNDS.find(r => !S.rounds[r.key]) || null; }
 function canFund(S) { const r = nextRound(S); return !!(r && live(S) && r.req(S) && S.month >= S.fundBlock && !inCrisis(S)); }
 function where(S, p) {
   if (p.founder && S.flags.burnout) return 'rest';
-  if (p.sick) return 'rest';
+  if (p.sick || (p.away && S.month <= p.away)) return 'rest';
   if (S.autoRest && !p.founder && p.stress >= 70) return 'rest';
   const a = p.assign;
   if (a.startsWith('p:') && !S.projects.some(x => 'p:' + x.id === a)) return 'bench';
@@ -815,7 +860,11 @@ function plan(S) {
   for (const p of S.people) { const a = where(S, p); (g[a] = g[a] || []).push(p); }
   const P = { g, per: {}, proj: {}, prod: 0, prodSkill: 0, prodN: 0, maint: 0, sales: 0, debt: 0, dStress: {}, xp: {} };
   const crewOn = p => !!(p.crew && (g[where(S, p)] || []).some(m => m !== p && m.crew === p.crew) && !['rest', 'bench'].includes(where(S, p)));
-  const CR = p => crewOn(p) ? 1.1 : 1;
+  const working = p => !['rest', 'bench', 'fund'].includes(where(S, p));
+  const matesOf = p => (g[where(S, p)] || []).filter(m => m !== p);
+  const friendOn = p => working(p) && matesOf(p).some(m => isFriend(S, p, m));
+  const foeOn = p => working(p) && matesOf(p).some(m => isFoe(S, p, m));
+  const CR = p => (crewOn(p) ? 1.1 : 1) * (friendOn(p) ? 1.05 : 1) * (foeOn(p) ? 0.9 : 1);
   const power = p => CR(p) * p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * dm * crunch * slow * (isLight(p) ? LIGHT : 1);
   const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt')) * (S.qa ? 0.8 : 1);
   for (const pr of S.projects) {
@@ -875,6 +924,8 @@ function plan(S) {
       d *= T.stress;
       if (mates.some(m => TRAITS[m.trait].aura === 'calm')) d -= 3;
       if (crewOn(p)) d -= 2;
+      if (friendOn(p)) d -= 1;
+      if (foeOn(p)) d += 3;
     }
     d -= OFFICES[S.office].calm + (S.flags.remote ? 1 : 0) + upgSum(S, 'calm');
     if (a !== 'rest' && a !== 'bench' && S.gear != null && leadOn(S)) d -= 2;
@@ -921,7 +972,7 @@ function forecast(S) {
   const per = {};
   for (const p of S.people) {
     const st = clamp(p.stress + P.dStress[p.id], 0, 100);
-    per[p.id] = { out: P.per[p.id] || 0, where: where(S, p), stress: st, quit: p.founder ? 0 : quitRisk(st, p.loyal), burn: p.founder && st >= 100 && !S.flags.burnout };
+    per[p.id] = { out: P.per[p.id] || 0, where: where(S, p), stress: st, quit: p.founder ? 0 : quitRisk(st, p.loyal, loyOf(p)), burn: p.founder && st >= 100 && !S.flags.burnout };
   }
   let prod = null;
   if (S.product) {
@@ -998,8 +1049,8 @@ function hire(S, cid) {
   const fee = hireFee(c);
   if (S.cash < fee) return fail('Nincs elég pénz a felvételre.');
   addCash(S, -fee, 'hiring');
-  const p = makePerson(S, { name: c.name, last: c.last, skill: c.skill, trait: c.trait, salary: c.salary, look: c.look });
-  if (c.from) { p.loyal = true; p.crew = c.crew; p.crewName = c.from; }
+  const p = makePerson(S, { name: c.name, last: c.last, skill: c.skill, trait: c.trait, salary: c.salary, look: c.look, hob: c.hob });
+  if (c.from) { setLoyal(p); p.crew = c.crew; p.crewName = c.from; }
   S.people.push(p);
   S.candidates = S.candidates.filter(x => x !== c);
   S.stats.hired++;
@@ -1013,11 +1064,12 @@ function fire(S, pid) {
   if (!p || p.founder) return fail('Őt nem bocsáthatod el.');
   const sev = fireCost(S, p);
   addCash(S, -sev, 'hiring');
-  S.people = S.people.filter(x => x !== p);
+  const bye = farewell(S, p);
+  leave(S, p);
   for (const o of S.people) o.stress = clamp(o.stress + 5, 0, 100);
   S.stats.fired++;
-  say(S, `${p.name} távozott (végkielégítés: ${fmt(sev)}).`);
-  return { ok: true };
+  say(S, `${bye} (Elbocsátva, végkielégítés: ${fmt(sev)}.)`);
+  return { ok: true, msg: bye };
 }
 function officeReq(S) {
   const O = OFFICES[S.office + 1];
@@ -1318,7 +1370,7 @@ function teamBuild(S) {
   for (const p of S.people) p.stress = clamp(p.stress - 30, 0, 100);
   const cand = S.people.filter(p => !p.founder && !p.loyal);
   let loyal = null;
-  if (cand.length && chance(S, 0.5)) { loyal = pick(S, cand); loyal.loyal = true; }
+  if (cand.length && chance(S, 0.5)) { loyal = pick(S, cand); setLoyal(loyal); }
   say(S, `Csapatépítő út${loyal ? `: ${loyal.name} azóta hűséges a céghez` : ''}.`);
   return { ok: true, loyal: loyal && loyal.name };
 }
@@ -1376,7 +1428,7 @@ function buyCompany(S, tid, keep) {
   addCash(S, -t.price, 'invest');
   const pr = S.product, I = idea(pr.key);
   pr.users += t.users; pr.mrr = Math.round(pr.users * I.price * pr.priceMult);
-  for (const c of kept) { const p = makePerson(S, { name: c.name, last: c.last, skill: c.skill, trait: c.trait, salary: c.salary, look: c.look, stress: 5 }); p.loyal = true; p.crew = c.crew; p.crewName = t.name; S.people.push(p); S.stats.hired++; autoAssign(S, p); }
+  for (const c of kept) { const p = makePerson(S, { name: c.name, last: c.last, skill: c.skill, trait: c.trait, salary: c.salary, look: c.look, stress: 5, hob: c.hob }); setLoyal(p); p.crew = c.crew; p.crewName = t.name; S.people.push(p); S.stats.hired++; autoAssign(S, p); }
   const rest = t.ppl.filter(p => !kept.includes(p));
   for (const c of rest) S.candidates.push({ ...c, from: t.name, until: S.month + ACQ_STAY - 1 });
   S.targets.list = S.targets.list.filter(x => x !== t);
@@ -1468,6 +1520,40 @@ function endMonth(S) {
     }
     p.sick = false;
   }
+  // 3b) hűség, barátságok, mérföldkövek, hírek a csapatról
+  for (const p of S.people) {
+    if (p.founder) continue;
+    const away = p.away && S.month <= p.away;
+    const ch = addLoy(p, away ? 1 : p.stress < 40 ? 3 : p.stress < 60 ? 1 : p.stress >= 70 ? -3 : 0);
+    if (ch > 0) R.items.push(item('good', `💚 ${p.name} hűséges lett a céghez: feleannyi eséllyel mond fel.`));
+    if (ch < 0) R.items.push(item('bad', `${p.name} már nem érzi magáénak a céget (hűség ${Math.round(p.loy)}%).`));
+    if (p.away && S.month === p.away) R.items.push(item('info', `${p.name} jövő hónaptól újra dolgozik.`));
+    for (const T of TITLES) if (!(p.tt || (p.tt = [])).includes(T.k) && T.ok(S, p)) {
+      p.tt.push(T.k); addLoy(p, 5);
+      R.items.push(item('good', `${T.i} Mérföldkő: ${p.name} mostantól ${T.t} (${T.d}).`)); say(S, `${p.name}: ${T.t}.`);
+    }
+  }
+  S.bonds = S.bonds || {};
+  // barátság csak kis csoportban szövődik (legfeljebb 3 fő egy feladaton), havonta legfeljebb egy, és mindenkinek legfeljebb két barátja van
+  const ripe = [];
+  for (const [a, grp0] of Object.entries(P.g)) {
+    const grp = grp0.filter(p => !p.founder);
+    if (['rest', 'bench', 'fund'].includes(a) || grp.length > 3) continue;
+    for (let i = 0; i < grp.length; i++) for (let j = i + 1; j < grp.length; j++) {
+      const x = grp[i], y = grp[j], k = pairKey(x, y);
+      if (isFoe(S, x, y) || isFriend(S, x, y)) continue;
+      S.bonds[k] = Math.min(FRIEND_AT - 1, (S.bonds[k] || 0) + 1);
+      if (S.bonds[k] === FRIEND_AT - 1 && friendsOf(S, x).length < 2 && friendsOf(S, y).length < 2) ripe.push([x, y, k]);
+    }
+  }
+  if (ripe.length && chance(S, 0.5)) {
+    const [x, y, k] = pick(S, ripe); S.bonds[k] = FRIEND_AT;
+    R.items.push(item('good', `🤝 ${x.name} és ${y.name} összebarátkoztak: ha együtt dolgoznak, +5% teljesítmény, −1 stressz.`)); say(S, `${x.name} és ${y.name} barátok lettek.`);
+  }
+  if (chance(S, 0.45)) {
+    const p = pickP(S, p => !p.founder && where(S, p) !== 'bench');
+    if (p) R.items.push(item('info', flavorFor(S, p)));
+  }
 
   // 4) ügyfélprojektek: leszállítás, csúszás
   for (const pr of [...S.projects]) {
@@ -1482,7 +1568,9 @@ function endMonth(S) {
       else addCash(S, rest, 'final');
       S.rep = clamp(S.rep + rep, 0, 100);
       S.stats.delivered++; S.lastShip = S.month; if (pr.tier >= 3) S.stats.bigDeal = (S.stats.bigDeal || 0) + 1;
-      R.items.push(item('good', `Leszállítva: ${pr.type} (${pr.client}) · ${qLabel(q)} munka · ${rep >= 0 ? '+' : ''}${rep.toFixed(1).replace('.', ',')} hírnév`));
+      for (const p of team) p.ships = (p.ships || 0) + 1;
+      const names = team.map(p => p.founder ? 'te' : p.name);
+      R.items.push(item('good', `Leszállítva: ${pr.type} (${pr.client}) · ${qLabel(q)} munka · ${rep >= 0 ? '+' : ''}${rep.toFixed(1).replace('.', ',')} hírnév${names.length ? ' · ' + names.join(', ') + ' munkája' : ''}`));
       if (q >= 0.45 && chance(S, 0.2 + pr.tier * 0.1 + (q >= 0.7 ? 0.15 : 0))) {
         const fee = r50(pr.work * 14), o = { id: ++S.uid, kind: 'support', client: pr.client, type: 'Üzemeltetés', tier: pr.tier, fee, need: Math.max(2, Math.round(fee / 160)), months: 12, expires: S.month + 2 };
         S.offers.push(o);
@@ -1597,10 +1685,11 @@ function endMonth(S) {
     if (p.founder) continue;
     const q = quitRisk(p.stress, p.loyal);
     if (q > 0 && chance(S, q)) {
-      S.people = S.people.filter(x => x !== p); S.stats.quit++;
+      const bye = farewell(S, p);
+      leave(S, p); S.stats.quit++;
       for (const o of S.people) o.stress = clamp(o.stress + 5, 0, 100);
-      R.items.push(item('bad', `${p.name} kiégett és felmondott.`));
-      say(S, `${p.name} felmondott.`);
+      R.items.push(item('bad', `${p.name} kiégett és felmondott. ${bye}`));
+      say(S, `${p.name} felmondott. ${bye}`);
     }
   }
   if (S.flags.burnout) S.flags.burnout = false;
@@ -1788,11 +1877,22 @@ function applyFx(S, fx, ctx) {
   if (P) {
     if (fx.stressP) st(P, fx.stressP);
     if (fx.salaryP) P.salary += fx.salaryP;
-    if (fx.loyalP) P.loyal = true;
+    if (fx.loyalP) setLoyal(P);
+    if (fx.loyP) addLoy(P, fx.loyP);
+    if (fx.awayP) { P.away = S.month + fx.awayP; }
+    if (fx.nickP) P.nick = fx.nickP;
     if (fx.xpP) P.xp += fx.xpP;
     if (fx.sickP) P.sick = true;
     if (fx.raiseDone) P.raise = false;
-    if (fx.quitP) { S.people = S.people.filter(x => x !== P); S.stats.quit++; }
+    if (fx.quitP) { say(S, farewell(S, P)); leave(S, P); S.stats.quit++; }
+  }
+  const P2 = ctx.pid2 ? person(S, ctx.pid2) : null;
+  if (P && P2 && fx.pair) {
+    const k = pairKey(P, P2); S.bonds = S.bonds || {}; S.foes = S.foes || [];
+    if (fx.pair === 'friend') { S.bonds[k] = FRIEND_AT; S.foes = S.foes.filter(x => x !== k); }
+    if (fx.pair === 'foe' && !S.foes.includes(k)) S.foes.push(k);
+    if (fx.pair === 'split' && !P2.locked) P2.assign = 'bench';
+    if (fx.pair === 'calm') S.bonds[k] = Math.max(S.bonds[k] || 0, 3);
   }
   if (PR) {
     if (fx.work) PR.work += fx.work;
@@ -1840,6 +1940,11 @@ function fxChips(S, fx, ctx) {
   if (fx.stressP) add(`${nm} stressze ${sg(fx.stressP)}`, fx.stressP < 0);
   if (fx.salaryP) add(`${nm} bére ${sg(fx.salaryP)}${NB}€/hó`, false);
   if (fx.loyalP) add(`${nm} hűséges marad`, true);
+  if (fx.loyP) add(`${nm} hűsége ${sg(fx.loyP)}`, fx.loyP > 0);
+  if (fx.awayP) add(`${nm} ${fx.awayP} hónapig nincs bent`, false);
+  if (fx.nickP) add(`Becenév: „${fx.nickP}”`, true);
+  if (fx.pair) { const P2 = ctx.pid2 ? person(S, ctx.pid2) : null, n2 = P2 ? P2.name : '';
+    add(fx.pair === 'friend' ? `${nm} és ${n2} barátok lesznek` : fx.pair === 'foe' ? `${nm} és ${n2} nem bírják egymást (együtt −10% tempó, +3 stressz)` : fx.pair === 'split' ? `${n2} kikerül a közös feladatról` : 'Lecsillapodnak a kedélyek', fx.pair === 'friend' || fx.pair === 'calm' ? true : fx.pair === 'foe' ? false : null); }
   if (fx.xpP) add(`${nm} tapasztalatot szerez`, true);
   if (fx.sickP) add(`${nm} egy hónapig kiesik`, false);
   if (fx.quitP) add(`${nm} távozik`, false);
@@ -1874,6 +1979,18 @@ function fxChips(S, fx, ctx) {
 //  Események (helyzethez kötött kártyák, előre látható hatásokkal)
 // =====================================================================
 function pickP(S, f) { const c = S.people.filter(f); return c.length ? pick(S, c) : null; }
+// névre szóló apró hírek a havi jelentésbe
+function flavorFor(S, p) {
+  const w = where(S, p), n = p.name;
+  const pr = w.startsWith('p:') ? project(S, +w.slice(2)) : null;
+  const L = w === 'rest' ? [`${n} feltöltődve jön vissza a szabadságról.`, `${n} végre kialudta magát.`]
+    : w === 'sales' ? [`${n} egy kávé mellett új kapcsolatot szerzett.`, `${n} háromszor hívta vissza ugyanazt az ügyfelet – megérte.`]
+    : w === 'maint' ? [`${n} kitakarított egy évek óta senki által nem értett modult.`, `${n} automatizált egy unalmas kézi lépést.`]
+    : pr ? [`${n} kijavított egy makacs hibát a(z) ${pr.client} projektben.`, `${n} késő estig ült a(z) ${pr.type.toLowerCase()} projekt felett.`]
+    : S.product ? [`${n} egész éjjel a(z) ${pname(S.product)} új funkcióján ügyködött.`, `${n} elolvasta az összes felhasználói visszajelzést.`] : [`${n} rendet rakott a közös mappákban.`];
+  const H = [`☕ Kávészünetben ${n} mesélt magáról: ${hobby(p).charAt(0).toLowerCase() + hobby(p).slice(1)}`];
+  return pick(S, chance(S, 0.25) ? H : L);
+}
 const EVENTS = [
   { id: 'gearfail', w: 4, cd: 5, title: 'Bedöglött egy gép',
     when: S => S.gear != null && S.gear >= 20 && { pid: (pickP(S, p => p.assign !== 'rest') || {}).id || 0 },
@@ -1904,7 +2021,7 @@ const EVENTS = [
       { label: 'Kockáztatok', risk: { p: 0.5, win: {}, lose: { cash: -r100(10000 + S.debt * 200), rep: -6 }, winText: 'Az ellenőr nem talált komoly hibát.', loseText: 'Bírságot kaptunk, és a sajtó is megírta.' } }] },
   { id: 'poach', w: S => (S.rival ? 6 : 3) * (LV(S).poach || 1), cd: 6, title: 'Elcsábítanák',
     when: S => { const p = pickP(S, p => !p.founder && p.skill >= 3 && !p.loyal); return p && { pid: p.id }; },
-    text: (S, c) => `${person(S, c.pid).name} ajánlatot kapott egy nagy multitól: 40%-kal magasabb bért kínálnak neki.`,
+    text: (S, c) => `${person(S, c.pid).name} ajánlatot kapott egy nagy multitól: 40%-kal magasabb bért kínálnak neki. Még nem döntött, előbb veled beszélne.`,
     choices: (S, c) => { const p = person(S, c.pid), raise = r50(p.salary * 0.4); return [
       { label: 'Megadom a béremelést', fx: { salaryP: raise, stressP: -10, loyalP: true } },
       { label: 'Részesedést adok neki', fx: { dilute: 0.01, loyalP: true, stressP: -15 } },
@@ -1984,9 +2101,9 @@ const EVENTS = [
     when: S => { const p = S.people.find(p => p.raise); return p && { pid: p.id }; },
     text: (S, c) => { const p = person(S, c.pid); return `${p.name} sokat fejlődött (${p.skill}★), és úgy érzi, a bére már nem tükrözi a tudását.`; },
     choices: (S, c) => { const p = person(S, c.pid), d = Math.max(100, salaryFor(p.skill, p.trait, S) - p.salary); return [
-      { label: 'Megadom', fx: { salaryP: d, stressP: -10, raiseDone: true } },
-      { label: 'A felét tudom adni', fx: { salaryP: r50(d / 2), stressP: 10, raiseDone: true } },
-      { label: 'Most nem megy', fx: { stressP: 25, raiseDone: true } }]; } },
+      { label: 'Megadom', fx: { salaryP: d, stressP: -10, loyP: 10, raiseDone: true } },
+      { label: 'A felét tudom adni', fx: { salaryP: r50(d / 2), stressP: 10, loyP: -5, raiseDone: true } },
+      { label: 'Most nem megy', fx: { stressP: 25, loyP: -25, raiseDone: true } }]; } },
   { id: 'burn', w: 8, cd: 4, title: 'Kiégés szélén',
     when: S => { const f = founder(S); return f.stress >= 75 && f.assign !== 'rest' && !S.flags.burnout; },
     text: () => 'Hetek óta napi 14 órát dolgozol. Az orvosod szerint ez így nem mehet tovább.',
@@ -2051,8 +2168,45 @@ const EVENTS = [
     when: S => { const p = pickP(S, p => !p.founder); return p && { pid: p.id }; },
     text: (S, c) => `${person(S, c.pid).name} ágynak esett lázasan.`,
     choices: (S, c) => [
-      { label: 'Gyógyulj meg! (egy hónap kiesés)', fx: { sickP: true } },
-      { label: 'Dolgozzon otthonról', fx: { stressP: 20, debt: 3 } }] },
+      { label: 'Gyógyulj meg! (egy hónap kiesés)', fx: { sickP: true, loyP: 3 } },
+      { label: 'Dolgozzon otthonról', fx: { stressP: 20, debt: 3, loyP: -5 } }] },
+  // ---- személyes események ----
+  { id: 'baby', w: 2, cd: 12, title: 'Babát vár',
+    when: S => { const p = pickP(S, p => !p.founder && S.month - p.joined >= 6 && !p.away); return p && { pid: p.id }; },
+    text: (S, c) => `${person(S, c.pid).name} boldogan újságolja, hogy babájuk lesz. Három hónap szülői szabadságra menne.`,
+    choices: (S, c) => { const p = person(S, c.pid); return [
+      { label: 'Gratulálok, menjen nyugodtan', fx: { awayP: 3, loyP: 30, stressP: -20 } },
+      { label: 'Menjen, és állunk egy babacsomagot is', fx: { awayP: 3, loyP: 45, stressP: -25, cash: -r100(p.salary * 0.5) } },
+      { label: 'Megkérem, maradjon legalább részben', fx: { stressP: 15, loyP: -20, note: 'Bent marad, de nem örül', noteGood: null } }]; } },
+  { id: 'wedding', w: 2, cd: 10, title: 'Esküvő',
+    when: S => { const p = pickP(S, p => !p.founder && S.month - p.joined >= 3); return p && { pid: p.id }; },
+    text: (S, c) => `${person(S, c.pid).name} jövő héten házasodik, és az egész csapatot meghívta.`,
+    choices: (S, c) => [
+      { label: 'Céges nászajándék', fx: { cash: -300, loyP: 15, stressP: -10 } },
+      { label: 'Kap egy plusz szabad hetet', fx: { loyP: 10, stressP: -20, slow: true } },
+      { label: 'Gratulálok', fx: { loyP: 2 } }] },
+  { id: 'ownidea', w: 3, cd: 8, title: 'Saját ötlet',
+    when: S => { if (!S.product) return null; const p = pickP(S, p => !p.founder && p.skill >= 2); return p && { pid: p.id }; },
+    text: (S, c) => `${person(S, c.pid).name} hétvégén elkezdett egy új funkciót a(z) ${pname(S.product)} termékhez. Szeretné munkaidőben befejezni.`,
+    choices: (S, c) => { const mvp = S.product.stage === 'mvp'; return [
+      { label: 'Csinálja, kíváncsi vagyok rá', risk: { p: 0.6, win: { ...(mvp ? { progress: 12 } : { quality: 8 }), loyP: 20, xpP: 20, nickP: 'Ötletgyár' }, lose: { loyP: 10, xpP: 15, slow: true },
+        winText: 'Az ötlet bejött, a csapat azóta Ötletgyárnak hívja.', loseText: 'Nem lett belőle semmi, de sokat tanult belőle.' } },
+      { label: 'Most nem fér bele', fx: { loyP: -10, stressP: 5 } }]; } },
+  { id: 'clash', w: 3, cd: 8, title: 'Súrlódás a csapatban',
+    when: S => { for (const p of S.people) { if (p.founder) continue; const w = where(S, p); if (['rest', 'bench', 'fund'].includes(w)) continue;
+      const m = S.people.find(m => m !== p && !m.founder && where(S, m) === w && !isFriend(S, p, m) && !isFoe(S, p, m)); if (m && chance(S, 0.5)) return { pid: p.id, pid2: m.id }; } return null; },
+    text: (S, c) => `${person(S, c.pid).name} és ${person(S, c.pid2).name} hangosan összevitatkoztak a kódolási szokásokon. A többiek már fülhallgatóval dolgoznak.`,
+    choices: () => [
+      { label: 'Leülök velük beszélni', fx: { pair: 'calm', stressFounder: 6 } },
+      { label: 'Szétosztom őket', fx: { pair: 'split' } },
+      { label: 'Megoldják maguk között', risk: { p: 0.5, win: { pair: 'friend' }, lose: { pair: 'foe' }, winText: 'Kibeszélték, és azóta jó barátok.', loseText: 'Azóta kerülik egymást.' } }] },
+  { id: 'hero', w: 2, cd: 10, title: 'Hős a hétvégén',
+    when: S => { if (!(live(S) || S.projects.length)) return null; const p = pickP(S, p => !p.founder && !p.nick && where(S, p) !== 'rest' && where(S, p) !== 'bench'); return p && { pid: p.id }; },
+    text: (S, c) => `Vasárnap éjjel összeomlott a teszt-szerver. ${person(S, c.pid).name} magától bejött és reggelre megjavította.`,
+    choices: (S, c) => [
+      { label: 'Nyilvánosan megköszönöm + bónusz', fx: { cash: -r100(person(S, c.pid).salary * 0.3), loyP: 15, stressP: -5, nickP: 'Tűzoltó' } },
+      { label: 'Kap egy szabad napot', fx: { stressP: -12, loyP: 8, nickP: 'Tűzoltó' } },
+      { label: 'Ez a dolga', fx: { loyP: -8 } }] },
   { id: 'hype', w: 3, cd: 99, once: true, title: 'Tech-blog interjú',
     when: S => S.product && S.product.stage === 'mvp' && S.product.progress > 0,
     text: () => 'Egy ismert tech-blog cikket írna a készülő termékedről.',
@@ -2114,7 +2268,8 @@ function rollEvent(S) {
 function eventView(S) {
   if (!S.event) return null;
   const E = EV[S.event.id], c = S.event.ctx;
-  return { id: E.id, title: E.title, text: E.text(S, c), choices: E.choices(S, c).map(ch => ({
+  const who = [c.pid, c.pid2].map(id => id && person(S, id)).filter(p => p && !p.founder);
+  return { id: E.id, title: E.title, text: E.text(S, c), who, choices: E.choices(S, c).map(ch => ({
     label: ch.label,
     chips: ch.risk ? null : fxChips(S, ch.fx || {}, c),
     risk: ch.risk ? { p: ch.risk.p, win: fxChips(S, ch.risk.win, c), lose: fxChips(S, ch.risk.lose, c) } : null })) };
@@ -2183,7 +2338,7 @@ function finish(S) {
 root.TycoonEngine = {
   lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, BRANDS, pname, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
-  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
+  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
   START_COST, START_WHAT, startCost, minStartCost, canStartNext, startNext, dropNext, nextReady, nextOn, NEXT_FROM, CARRY, SALE_SHARE, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
   UPGRADES, upgradeList, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
@@ -2767,20 +2922,20 @@ function viewTeam(F) {
     const f = F.per[p.id], T = E.TRAITS[p.trait], st = p.stress, A = actOf(p, f);
     const stCls = f.stress >= 70 ? 'hi' : f.stress >= 60 ? 'mid' : '';
     const warn = f.burn ? '<span class="chip b">🔥 Kiégés küszöbén!</span>' : f.quit ? `<span class="chip b">🚪 Felmondhat: ${pct(f.quit)}</span>` : '';
-    const forced = f.where !== p.assign && f.where === 'rest' ? (p.sick ? 'Beteg, ebben a hónapban pihen.' : p.founder ? 'Kényszerpihenő ebben a hónapban.' : 'Kötelező szabadságon ebben a hónapban.') : '';
+    const forced = f.where !== p.assign && f.where === 'rest' ? (p.sick ? 'Beteg, ebben a hónapban pihen.' : p.away && S.month <= p.away ? `Szülői szabadságon, ${p.away}. hónap végéig.` : p.founder ? 'Kényszerpihenő ebben a hónapban.' : 'Kötelező szabadságon ebben a hónapban.') : '';
     const confirming = ui.confirm === 'fire:' + p.id;
     const working = !['rest', 'bench', 'fund'].includes(f.where), light = p.tempo === 'light';
     const open = ui.trait === p.id;
     h += `<article class="card person pc ${f.quit || f.burn ? 'dang' : ''}">
       <div class="pc-top">${avatar(p, 36)}
-        <div class="pc-id"><div class="pc-name"><b>${esc(p.founder ? 'Te' : p.name + ' ' + p.last)}</b>${p.loyal ? '<span title="Hűséges" aria-label="hűséges">💚</span>' : ''}${p.crew && E.crewMates(S, p).length ? `<span title="Összeszokott csapat (${esc(p.crewName || '')}): együtt +10% teljesítmény, −2 stressz" aria-label="összeszokott csapat">🤝</span>` : ''}<span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>
+        <div class="pc-id"><div class="pc-name"><b>${esc(p.founder ? 'Te' : p.name + ' ' + p.last)}</b>${p.loyal ? '<span title="Hűséges" aria-label="hűséges">💚</span>' : ''}${p.crew && E.crewMates(S, p).length ? `<span title="Összeszokott csapat (${esc(p.crewName || '')}): együtt +10% teljesítmény, −2 stressz" aria-label="összeszokott csapat">🤝</span>` : ''}${p.founder ? '' : E.titlesOf(S, p).map(x => `<span title="${esc(x.t + ': ' + x.d)}" aria-label="${esc(x.t)}">${x.i}</span>`).join('')}${p.away && S.month <= p.away ? '<span title="Szülői szabadságon" aria-label="szülői szabadságon">👶</span>' : ''}<span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>
           <div class="pc-meta"><span class="act ${A.c}" title="${esc(A.t)}" aria-label="${esc(A.t + (light && working ? ', lazán' : '') + (p.locked ? ', rögzítve' : ''))}"><span class="ai">${A.i}</span>${light && working ? '<span class="ai">😌</span>' : ''}${p.locked ? '<span class="ai">🔒</span>' : ''}${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? `<span class="num">+${Math.round(f.out)}</span>` : ''}</span>${p.founder ? '' : `<span class="dim num" title="Fizetés">💶 ${fmt(p.salary)}</span>`}<button class="link tr" data-act="trait" data-id="${p.id}" aria-expanded="${open}">${esc(T.name)} ⓘ</button></div></div></div>
-      ${open ? `<div class="pc-more"><p class="small dim">${esc(T.desc)}</p>${p.founder ? '' : `<button class="link" data-act="fire" data-id="${p.id}">Elbocsátás</button>`}</div>` : ''}
+      ${open && !p.founder ? whoCard(p, true) : ''}${open ? `<div class="pc-more"><p class="small dim">${esc(T.desc)}</p>${p.founder ? '' : `<button class="link" data-act="fire" data-id="${p.id}">Elbocsátás</button>`}</div>` : ''}
       <div class="pc-bars"><span title="Stressz" aria-label="Stressz">😓</span>${bar(st / 100, 'st ' + stCls)}<span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span>
         <span title="Fejlődés" aria-label="Fejlődés">📈</span>${p.skill < 5 ? `${bar(p.xp / E.xpNeed(p), 'xp')}<span class="num">${p.skill + 1}★</span>` : `${bar(1, 'xp')}<span class="num">✔</span>`}</div>
       ${forced || warn ? `<div class="chips">${forced ? `<span class="chip w">${forced}</span>` : ''}${warn}</div>` : ''}
       <div class="row selrow"><select data-act="assign" data-id="${p.id}" ${p.locked ? 'disabled' : ''} aria-label="${esc(p.founder ? 'A te feladatod' : p.name + ' feladata')}">${assignOptions(p).map(([v, l]) => `<option value="${v}" ${v === p.assign ? 'selected' : ''}>${esc(l)} · ${esc(effectOf(p, v))}</option>`).join('')}</select>${working ? `<button class="btn sm ib ${light ? 'on' : ''}" data-act="tempo" data-id="${p.id}" data-l="${light ? 'normal' : 'light'}" title="${light ? 'Lazán: 60% teljesítmény, stressz +3. Koppints a normál tempóhoz.' : 'Normál: 100% teljesítmény, stressz +7. Koppints a lazább tempóhoz.'}" aria-label="${light ? 'Lazább tempó, váltás normálra' : 'Normál tempó, váltás lazábbra'}">${light ? '😌' : '💪'}</button>` : ''}<button class="btn sm ib ${p.locked ? 'locked' : ''}" data-act="lock" data-id="${p.id}" aria-pressed="${!!p.locked}" title="${p.locked ? 'Feloldás' : 'Rögzítés ehhez a feladathoz'}" aria-label="${p.locked ? 'Rögzítés feloldása' : 'Rögzítés ehhez a feladathoz'}">${p.locked ? '🔒' : '🔓'}</button></div>
-      ${confirming ? `<div class="row between wrap confirm"><span class="small">Végkielégítés ${fmt(E.fireCost(S, p))}${E.mod(S, 'fire') > 1 ? ' (itt szigorú a munkajog)' : ''}, a többiek stressze +5.</span><span class="row"><button class="btn dang sm" data-act="fireok" data-id="${p.id}">Elbocsátom</button><button class="btn sm" data-act="nofire">Mégse</button></span></div>` : ''}
+      ${confirming ? `<div class="row between wrap confirm"><span class="small">${esc(E.farewell(S, p))}${E.friendsOf(S, p).length ? ` A barátai (${esc(E.friendsOf(S, p).map(m => m.name).join(', '))}) nehezen viselik: +5 stressz.` : ''}<br>Végkielégítés ${fmt(E.fireCost(S, p))}${E.mod(S, 'fire') > 1 ? ' (itt szigorú a munkajog)' : ''}, a többiek stressze +5.</span><span class="row"><button class="btn dang sm" data-act="fireok" data-id="${p.id}">Elbocsátom</button><button class="btn sm" data-act="nofire">Mégse</button></span></div>` : ''}
     </article>`;
   }
   if (tf !== 'all' && tf !== 'hire') return h;
@@ -2790,7 +2945,7 @@ function viewTeam(F) {
   for (const c of S.candidates) {
     const T = E.TRAITS[c.trait], fee = E.hireFee(c);
     h += `<article class="card cand"><div class="row">${avatar(c, 44)}<div class="grow"><div class="row between"><b>${esc(c.name + ' ' + c.last)}</b><span class="stars">${'★'.repeat(c.skill)}${'☆'.repeat(5 - c.skill)}</span></div><div class="sub">${esc(T.name)} · ${fmt(c.salary)}/hó · kb. ${Math.round(c.skill * 4 * T.work)} pont/hó</div></div></div>
-      <p class="small dim">${esc(T.desc)}${c.from ? `<br><span class="g">A felvásárolt ${esc(c.from)} munkatársa, még ${c.until - S.month + 1} hónapig vár rád. Hűséges, és a volt kollégáival összeszokott csapat.</span>` : ''}</p>
+      <p class="small hob">${esc(E.hobby(c))}</p><p class="small dim">${esc(T.desc)}${c.from ? `<br><span class="g">A felvásárolt ${esc(c.from)} munkatársa, még ${c.until - S.month + 1} hónapig vár rád. Hűséges, és a volt kollégáival összeszokott csapat.</span>` : ''}</p>
       <div class="row between"><span class="small ${S.cash < fee ? 'w' : 'dim'}">${fee ? `Felvételi díj ${fmt(fee)}` : 'Nincs felvételi díj'}${S.cash < fee ? ' – nincs rá elég pénz' : ''}</span><button class="btn hire" data-act="hire" data-id="${c.id}" ${full || S.cash < fee ? 'disabled' : ''}>Felveszem</button></div></article>`;
   }
   h += `</section>`;
@@ -2947,12 +3102,23 @@ function showReport(R) {
   else if (net < 0 || R.items.some(i => i.kind === 'bad')) sfx('bad');
   else sfx('good');
 }
+// döntéshez: kiről van szó, mennyit keres, hogy van, mennyire kötődik
+function whoCard(p, compact) {
+  const T = E.TRAITS[p.trait], loy = E.loyOf(p), mk = E.salaryFor(p.skill, p.trait, S), t = E.tenure(S, p), tt = E.titlesOf(S, p);
+  const fr = E.friendsOf(S, p), fo = E.foesOf(S, p);
+  const stc = p.stress >= 70 ? 'b' : p.stress >= 60 ? 'w' : '';
+  return `<div class="who${compact ? ' compact' : ''}">${compact ? '' : avatar(p, 44)}<div class="grow">${compact ? '' : `<div><b>${esc(p.name + ' ' + p.last)}</b>${p.loyal ? ' <span title="Hűséges">💚</span>' : ''} <span class="stars" aria-label="${p.skill} csillag">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>`}
+    ${compact && !tt.length ? '' : `<div class="small dim">${compact ? '' : esc(T.name)}${tt.length ? (compact ? '' : ' · ') + tt.map(x => esc(x.i + ' ' + x.t + ' (' + x.d + ')')).join(' · ') : ''}</div>`}
+    <div class="facts small"><span>💶 <b>${fmt(p.salary)}</b>/hó${mk > p.salary ? ` <span class="w">(piaci: ${fmt(mk)})</span>` : ''}</span><span class="${stc}">😓 stressz <b>${Math.round(p.stress)}%</b></span><span>💚 hűség <b>${Math.round(loy)}%</b></span><span>📅 ${t ? t + ' hónapja' : 'most jött'}${p.ships ? ` · 📦 ${p.ships} projekt` : ''}</span></div>
+    ${fr.length || fo.length ? `<div class="small dim">${fr.length ? '🤝 Barátai: ' + esc(fr.map(m => m.name).join(', ')) : ''}${fr.length && fo.length ? ' · ' : ''}${fo.length ? '⚡ Nem jön ki vele: ' + esc(fo.map(m => m.name).join(', ')) : ''}</div>` : ''}
+    <div class="small hob">${esc(E.hobby(p))}</div></div></div>`;
+}
 function riskHTML(r) { return `<span class="risk"><span><b class="g">${pct(r.p)} eséllyel:</b>${chipsHTML(r.win)}</span><span><b class="b">${pct(1 - r.p)} eséllyel:</b>${chipsHTML(r.lose)}</span></span>`; }
 function showEvent() {
   const v = E.eventView(S);
   if (!v) { closeModal(); render(); return; }
   sfx('event'); buzz(15);
-  openModal(`<p class="kicker">Döntés · ${S.month}. hónap</p><h2 id="mTitle">${esc(v.title)}</h2><p>${esc(v.text)}</p>
+  openModal(`<p class="kicker">Döntés · ${S.month}. hónap</p><h2 id="mTitle">${esc(v.title)}</h2>${v.who.map(whoCard).join('')}<p>${esc(v.text)}</p>
     ${v.choices.map((c, i) => `<button class="choice" data-act="choose" data-i="${i}"><b>${esc(c.label)}</b>${c.risk ? riskHTML(c.risk) : chipsHTML(c.chips)}</button>`).join('')}`);
 }
 function showIdeas(pv) {
@@ -2988,6 +3154,7 @@ function showWho(pid) {
   const out = w === 'sales' ? `${dec(f.out / 5)} ajánlat/hó` : w === 'rest' || w === 'fund' ? '' : `+${Math.round(f.out)} pont/hó`;
   openModal(`<p class="kicker">Névjegy</p><div class="row">${avatar(p, 48)}<div class="grow"><h2 id="mTitle" style="margin:0">${esc(p.founder ? 'Te' : p.name + ' ' + p.last)} <span class="stars">${'★'.repeat(p.skill)}</span></h2>
     <p class="small dim" style="margin:2px 0">${esc(task)}${p.tempo === 'light' && w !== 'rest' && w !== 'bench' ? ' · lazán' : ''}${out ? ' · ' + out : ''} · stressz ${Math.round(p.stress)}% → ${Math.round(f.stress)}%</p></div></div>
+    ${p.founder ? '' : whoCard(p, true)}
     ${f.quit ? `<p class="small b">Felmondhat: ${pct(f.quit)}</p>` : ''}
     ${['rest', 'bench', 'fund'].includes(w) ? '' : `<div class="seg tempo" role="group" aria-label="Tempó"><button data-act="whotempo" data-id="${p.id}" data-l="light" aria-pressed="${p.tempo === 'light'}">😌 Lazább<br><span class="dim">60%, stressz +3</span></button><button data-act="whotempo" data-id="${p.id}" data-l="normal" aria-pressed="${p.tempo !== 'light'}">💪 Normál<br><span class="dim">100%, stressz +7</span></button></div>`}
     <h3>Átosztás</h3>${p.locked ? '<p class="small i">Rögzítve van. A Csapat fülön oldhatod fel.</p>' : ''}
@@ -3234,7 +3401,7 @@ document.addEventListener('click', ev => {
     }
     case 'fire': ui.confirm = 'fire:' + id; break;
     case 'nofire': case 'noquit': ui.confirm = null; break;
-    case 'fireok': act(E.fire(S, id), 'Elbocsátás megtörtént', 'bad'); ui.confirm = null; break;
+    case 'fireok': { const r = E.fire(S, id); act(r, r.msg || 'Elbocsátás megtörtént', 'bad'); } ui.confirm = null; break;
     case 'pickfor': showPick(b.dataset.t); return;
     case 'board': ui.sel = null; showBoard(); return;
     case 'bsel': ui.sel = ui.sel === id ? null : id; sfx('tap'); showBoard(); return;

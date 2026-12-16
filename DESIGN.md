@@ -528,3 +528,14 @@ A tabletes nézet részletei:
 | `manager.html` | A teljes játék: motor (`<script id="engine">`) és felület egy fájlban |
 | `tools/balance-sim.mjs` | Balansz-szimulátor: robotstratégiák, statisztika |
 | `DESIGN.md` | Ez a dokumentum |
+
+## Személyes csapat
+
+A dolgozók nem csak statok:
+- **Háttér:** minden embernek van egy egysoros hobbija (jelöltkártyán, névjegyen, döntéseknél).
+- **Hűség-sáv (0–100%):** alacsony stressznél lassan nő, 70% fölötti stressznél csökken; a döntések (béremelés, szülői szabadság, saját ötlet) is mozgatják. 100%-nál 💚 hűséges (feleannyi felmondási esély), 60% alá esve elveszíti. A sáv már előtte is csökkenti a felmondás esélyét.
+- **Barátság és súrlódás:** akik kis csoportban (max. 3 fő) 6 hónapig együtt dolgoznak, összebarátkozhatnak (+5% teljesítmény, −1 stressz együtt). A „Súrlódás” esemény rossz viszonyt is szülhet (−10% tempó, +3 stressz együtt). Ha valaki elmegy, a barátai +5 stresszt kapnak.
+- **Mérföldkövek:** 🎖️ Veterán (12 hó), 🏛️ Törzstag (24 hó), 📦 Szállító (8 projekt), 🧙 Guru (5★), és eseményekből becenév (Tűzoltó, Ötletgyár).
+- **Személyes események:** babát vár (3 hó szülői szabadság), esküvő, saját ötlet, hős a hétvégén, súrlódás.
+- **Döntéskártya:** minden emberes döntésnél látszik az érintett arca, bére (és ha alacsony, a piaci bér), stressze, hűsége, ideje a cégnél, barátai.
+- **Búcsú:** felmondáskor és elbocsátáskor összegzés arról, mit hagy maga után.
