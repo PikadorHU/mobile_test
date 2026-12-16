@@ -76,7 +76,7 @@ select:disabled{opacity:.6}
 .lane.target{border-style:dashed;border-color:var(--info);cursor:pointer;background:#13202a}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pchip{min-height:40px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-.pchip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pchip{padding-left:4px}
 .pchip.on{background:var(--acc);color:var(--acc-ink);border-color:transparent}.pchip.on .dim,.pchip.on .stars{color:var(--acc-ink)}
 #sceneLabel{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 0;font-size:13px;pointer-events:none}
 #sceneLegend{position:absolute;left:8px;bottom:6px;display:flex;align-items:center;gap:4px;font-size:11px;color:#cfe3d5;background:rgba(6,12,8,.72);padding:2px 8px;border-radius:999px;pointer-events:none}
@@ -2996,12 +2996,11 @@ function showBoard() {
   lanes.push({ t: 'rest', name: 'Szabadság', sub: 'stressz −40', stat: '', cls: '' });
   const missing = lanes.reduce((a, l) => a + (l.miss || 0), 0), badN = lanes.filter(l => l.miss).length;
   const helpers = S.people.filter(p => F.per[p.id].where === 'bench').length;
-  const stCol = st => st >= 70 ? '#ff6b6b' : st >= 60 ? '#ff9f43' : st >= 40 ? '#f5b84b' : '#3ddc84';
-  const chip = p => { const f = F.per[p.id]; return `<button class="pchip ${sel === p.id ? 'on' : ''} ${p.locked ? 'lk' : ''}" data-act="bsel" data-id="${p.id}" aria-pressed="${sel === p.id}" ${p.locked ? 'disabled title="Rögzítve"' : ''}>${p.locked ? '<b class="lki" aria-label="rögzítve">R</b>' : ''}<i style="background:${stCol(f.stress)}"></i>${esc(p.founder ? 'Te' : p.name)} <span class="stars">${p.skill}★</span>${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? ` <span class="dim">+${Math.round(f.out)}</span>` : ''}${p.tempo === 'light' && !['rest', 'bench'].includes(f.where) ? ' <span class="dim">zZ</span>' : ''}</button>`; };
+  const chip = p => { const f = F.per[p.id]; return `<button class="pchip ${sel === p.id ? 'on' : ''} ${p.locked ? 'lk' : ''}" data-act="bsel" data-id="${p.id}" aria-pressed="${sel === p.id}" ${p.locked ? 'disabled title="Rögzítve"' : ''}>${p.locked ? '<b class="lki" aria-label="rögzítve">R</b>' : ''}${avatar(Object.assign({}, p, { stress: f.stress }), 30)}${esc(p.founder ? 'Te' : p.name)} <span class="stars">${p.skill}★</span>${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? ` <span class="dim">+${Math.round(f.out)}</span>` : ''}${p.tempo === 'light' && !['rest', 'bench'].includes(f.where) ? ' <span class="dim">zZ</span>' : ''}</button>`; };
   const selP = sel && S.people.find(p => p.id === sel);
   openModal(`<p class="kicker">Beosztási tábla · ${S.month}. hónap</p><h2 id="mTitle">Ki hova menjen?</h2>
     <p class="small ${badN ? 'w' : 'g'}">${badN ? `${badN} projekt nem lesz kész időre · ${missing} pont/hó hiányzik` : 'Minden projekt határidőre kész lesz.'}${helpers ? ` · ${helpers} besegítő` : ''}</p>
-    <p class="small dim">${selP ? `<b class="g">${esc(selP.founder ? 'Te' : selP.name)}</b> kijelölve: koppints arra a sávra, ahová menjen.` : 'Koppints egy emberre, majd a sávra, ahová menjen. A pötty színe a stressz.'}</p>
+    <p class="small dim">${selP ? `<b class="g">${esc(selP.founder ? 'Te' : selP.name)}</b> kijelölve: koppints arra a sávra, ahová menjen.` : 'Koppints egy emberre, majd a sávra, ahová menjen. A kör a hónap végi stresszt mutatja.'}</p>
     <div class="lanes">${lanes.map(l => { const ppl = S.people.filter(p => p.assign === l.t);
       const can = selP && selP.assign !== l.t && !(l.t === 'fund' && !selP.founder);
       return `<div class="lane ${l.cls} ${can ? 'target' : ''}" ${can ? `data-act="bput" data-t="${esc(l.t)}" role="button" tabindex="0"` : ''}>
