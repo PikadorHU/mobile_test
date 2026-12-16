@@ -218,6 +218,10 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;border-radius:12px;bo
 .bigsum{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 4px}
 .bigsum b{font-size:28px}
 .founders{display:grid;gap:8px}
+.faces{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,52px);gap:6px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity}
+.face{width:52px;height:52px;padding:2px;border-radius:50%;border:2px solid transparent;background:none;cursor:pointer;scroll-snap-align:start}
+.face .av{width:44px;height:44px}
+.face[aria-checked=true]{border-color:var(--acc)}
 .founder{text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
 .founder[aria-pressed=true]{border-color:var(--acc);background:#13261a}
 .founder b{display:block}
@@ -2268,6 +2272,7 @@ function avIndex(p) {
   const key = (p.name || '') + ' ' + (p.last || '');
   let h = 2166136261;
   for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0;
+  if (p.face != null) return p.face;
   if (p.founder) return h % 144;
   return (FEMALE.has(p.name) ? 0 : 72) + h % 72;
 }
@@ -3018,6 +3023,7 @@ function startScreen() {
     ${saved ? `<button class="btn pri big" data-act="continue" data-focus>Folytatás · ${esc(saved.name || '')} · ${saved.month}. hónap</button>` : ''}
     <h3>Pálya</h3><div class="founders">${lvCards}</div>
     <h3>Ki vagy te?</h3><div class="founders">${E.FOUNDERS.map(f => `<button class="founder" data-act="founder" data-k="${f.key}" aria-pressed="${ui.founder === f.key}" ${unlocked(f) ? '' : 'disabled'}><b>${esc(f.name)}</b><span class="small dim">${unlocked(f) ? esc(f.desc) : 'Zárolva: ' + esc(f.lockText)}</span></button>`).join('')}</div>
+    <h3>Az arcod</h3><div class="faces" role="radiogroup" aria-label="Az arcod">${Array.from({ length: 144 }, (_, i) => `<button class="face" role="radio" data-act="face" data-k="${i}" aria-checked="${meta.face === i}" aria-label="${i + 1}. arc">${avatar({ face: i }, 44)}</button>`).join('')}</div>
     <h3>A céged neve</h3><input type="text" id="coName" maxlength="24" value="${esc(ui.name)}" aria-label="Cégnév">
     <div style="display:grid;gap:8px;margin-top:14px"><button class="btn ${saved ? '' : 'pri'} big" data-act="newgame" ${saved ? '' : 'data-focus'}>Indulás · ${esc(E.LEVELS.find(l => l.key === ui.level).city)}</button>
     <button class="btn big" data-act="newgame" data-daily="${dkey}">Napi kihívás (garázs) · ${dkey}${meta.daily[dkey] != null ? ` · legjobb: ${fmtK(meta.daily[dkey])}` : ''}</button></div>
@@ -3089,6 +3095,7 @@ function startNew(daily) {
   const L = E.LEVELS.find(l => l.key === lv);
   const prev = L.n > 1 ? E.LEVELS[L.n - 2] : null;
   S = E.newGame({ founder: ui.founder, seed, daily: daily || null, level: lv, veteran: !!(prev && meta.camp.stars[prev.key] >= 3) });
+  if (meta.face != null) S.people.find(p => p.founder).face = meta.face;
   S.name = name.slice(0, 24);
   ui.tab = 'work'; ui.confirm = null; ui.name = '';
   save();
@@ -3169,6 +3176,7 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]');
   if (!b || b.disabled || b.tagName === 'INPUT' || b.tagName === 'SELECT') return;
   const a = b.dataset.act, id = +b.dataset.id;
+  if (a === 'face') { meta.face = +b.dataset.k; saveMeta(); document.querySelectorAll('.face').forEach(x => x.setAttribute('aria-checked', String(x === b))); sfx('tap'); return; }
   if (a === 'founder') { ui.founder = b.dataset.k; document.querySelectorAll('.founder').forEach(x => x.setAttribute('aria-pressed', String(x === b))); sfx('tap'); return; }
   if (a === 'newgame') { ui.name = ($('#coName') || {}).value || ''; startNew(b.dataset.daily || null); return; }
   if (a === 'continue') { S = loadSave(); closeModal(); if (S) { render(); if (S.event) showEvent(); } else startScreen(); return; }
