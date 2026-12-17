@@ -532,7 +532,7 @@ A tabletes nézet részletei:
 ## Személyes csapat
 
 A dolgozók nem csak statok:
-- **Háttér:** minden embernek van egy egysoros hobbija (jelöltkártyán, névjegyen, döntéseknél).
+- **Háttér:** 66 hobbi 10 kategóriában (vicces és nonszensz is) és 40 érdekesség. Csak felvétel után látszik; a kávészüneti hírekben egyesével derül ki újabb érdekesség. Azonos hobbi-kategóriájúak együtt dolgozva +5% teljesítmény, −1 stressz.
 - **Hűség-sáv (0–100%):** alacsony stressznél lassan nő, 70% fölötti stressznél csökken; a döntések (béremelés, szülői szabadság, saját ötlet) is mozgatják. 100%-nál 💚 hűséges (feleannyi felmondási esély), 60% alá esve elveszíti. A sáv már előtte is csökkenti a felmondás esélyét.
 - **Barátság és súrlódás:** akik kis csoportban (max. 3 fő) 6 hónapig együtt dolgoznak, összebarátkozhatnak (+5% teljesítmény, −1 stressz együtt). A „Súrlódás” esemény rossz viszonyt is szülhet (−10% tempó, +3 stressz együtt). Ha valaki elmegy, a barátai +5 stresszt kapnak.
 - **Mérföldkövek:** 🎖️ Veterán (12 hó), 🏛️ Törzstag (24 hó), 📦 Szállító (8 projekt), 🧙 Guru (5★), és eseményekből becenév (Tűzoltó, Ötletgyár).
