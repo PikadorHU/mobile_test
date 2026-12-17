@@ -594,13 +594,13 @@ const LEVELS = [
       product: { key: 'food', users: 1400, quality: 30, fit: 0.8, age: 20 },
       retainers: [[2200, 10], [1800, 8], [2600, 12]], offers: [2, 1, 1] },
     stars: [1, 4000000, 14000000] },
-  { key: 'global', n: 6, city: 'Nemzetközi', name: 'Világcég', months: 48, teamMax: 16, bonus: true, extras: true, late: true, lifecycle: 30, trendEvery: 12, gear: 12, ipo: { from: 30, mrr: 200000, rep: 70, team: 15, afterCrisis: true },
+  { key: 'global', n: 6, city: 'Nemzetközi', name: 'Világcég', months: 48, teamMax: 16, bonus: true, extras: true, late: true, lifecycle: 30, lifeDecay: 22, lifeFloor: 0.2, ageChurn: 0.0015, trendEvery: 12, gear: 12, ipo: { from: 30, mrr: 200000, rep: 70, team: 15, afterCrisis: true },
     mod: { wage: 1.8, rent: 1.8, pay: 1.7, market: 2, price: 1.2 },
     crisis: { at: 14, len: 8 },
     rival: { at: 1, name: 'Globex Software', str: 55 },
     blurb: 'Érett cég hanyatló termékkel: megújulás, válság és a tőzsdei bevezetés.',
     story: 'A céged nemzetközi szereplő lett, de a legjobbjaid közül sokan továbbálltak: hat ember maradt, erős HR-szoftver, jó hírnév. Csakhogy a termék a csúcson túl van, a felhasználók lassan elszivárognak, és a Globex Software mindenhol ott van. Négy éved van. A cél a tőzsdei bevezetés (IPO), de a tőzsde csak egy átvészelt válság után, legalább 15 fős, székházba költözött, újra növekvő céget fogad be. A válság pedig hamar jön.',
-    start: { cash: 60000, rep: 60, equity: 0.55, office: 3, rounds: ['seed', 'a', 'angel'],
+    start: { cash: 100000, rep: 60, equity: 0.55, office: 3, rounds: ['seed', 'a', 'angel'],
       team: [[4, 'precis'], [3, 'vezeto'], [3, 'stabil'], [3, 'sales'], [2, 'junior']],
       product: { key: 'hr', users: 900, quality: 62, fit: 1.0, age: 40 }, offers: [3, 2] },
     stars: [1, 6000000, 15000000] }
@@ -617,7 +617,7 @@ const gearMult = S => S.gear == null ? 1 : S.gear >= 36 ? 0.85 : S.gear >= 24 ? 
 const gearCost = S => r100(S.people.length * 1500 * mod(S, 'rent'));
 const researchCost = S => r100(2500 * mod(S, 'pay'));
 const rebrandCost = S => r100(5000 * mod(S, 'wage'));
-const lifeMult = S => { const L = LV(S).lifecycle; if (!L || !live(S)) return 1; const age = S.month - S.product.launched; return clamp(1 - Math.max(0, age - L) / 40, 0.35, 1); };
+const lifeMult = S => { const L = LV(S).lifecycle; if (!L || !live(S)) return 1; const age = S.month - S.product.launched; return clamp(1 - Math.max(0, age - L) / (LV(S).lifeDecay || 40), LV(S).lifeFloor || 0.35, 1); };
 const inCrisis = S => { const C = LV(S).crisis; return !!(C && S.month >= C.at && S.month < C.at + C.len); };
 const secOn = S => S.people.some(p => TRAITS[p.trait].sec && where(S, p) !== 'rest' && where(S, p) !== 'bench');
 const pmOn = S => S.people.some(p => TRAITS[p.trait].pm && where(S, p) === 'product');
@@ -953,7 +953,8 @@ function trendMarket(S, I) {
 function market(S) { const pr = S.product; return idea(pr.key).market * (pr.intl ? EXPAND.mult : 1) * mod(S, 'market') * hypeMult(S) * trendMarket(S, idea(pr.key)) * lifeMult(S) * (inCrisis(S) ? 0.8 : 1); }
 function supportFees(S) { return S.retainers.reduce((a, r) => a + r.fee, 0); }
 function fitLabel(f) { return f >= 1.3 ? 'Kiváló' : f >= 1 ? 'Erős' : f >= 0.7 ? 'Közepes' : 'Gyenge'; }
-function churnRate(S) { const pr = S.product, I = idea(pr.key); return I.churn * (1.4 - pr.quality / 100) * (1.3 - 0.3 * pr.fit) * (pmOn(S) ? 0.9 : 1) * (S.support ? 0.8 : 1) + S.debt / 800 + (inCrisis(S) ? 0.01 : 0); }
+function churnRate(S) { const pr = S.product, I = idea(pr.key); return I.churn * (1.4 - pr.quality / 100) * (1.3 - 0.3 * pr.fit) * (pmOn(S) ? 0.9 : 1) * (S.support ? 0.8 : 1) + S.debt / 800 + (inCrisis(S) ? 0.01 : 0) + ageChurn(S); }
+function ageChurn(S) { const L = LV(S); if (!L.ageChurn || !L.lifecycle || !live(S)) return 0; return Math.min(0.08, Math.max(0, S.month - S.product.launched - L.lifecycle) * L.ageChurn); }
 function arrMult(S) { if (!live(S)) return 0; return (2 + S.product.quality / 30) * clamp(1.5 - churnRate(S) * 10, 0.5, 1.3); }
 
 // Előrejelzés a felületnek: mi lesz a hónap végén, ha így marad minden
