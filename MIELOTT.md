@@ -38,6 +38,22 @@ Szakértelem: Zsófi (grafika) jól csiszol, Dani (kód) a legjobb csiszoló, Ma
 
 **A torony:** minden 20 tartalom egy kész emelet, és benne egy szoba. Egy szobába egy emlék fér. A beszőtt emlék lelket ad (+8…17), és a gazdája szikráját +10-zel növeli, mert látja magát a játékban. Öt szoba van, de egy futásban 15–20 emlék keletkezhet, ezért **választani kell, kinek az élete kerüljön a játékba.**
 
+## A zene
+
+Marci főtémája WebAudióval, eljárással szól: 66 BPM, 8 ütem, Am–F–C–G–Am–F–G–Am. Alapból csak egy halk pad és egy pengetett dallam. **Minden beszőtt emlék egy réteget ad hozzá, a gazdája szerint:**
+
+| Kié az emlék | Réteg |
+|---|---|
+| Zsófi | hullámok (szűrt zaj, lassan hullámzó hangerővel) |
+| Dani | szívverés minden ütem elején |
+| Marci | gitár: nyolcados akkordbontás |
+| Lili | harangok: ritka ellenszólam |
+| Kristóf | basszus |
+
+Ha egy embertől több emlék is bekerül, az ő rétege hangosabb lesz. Két emlék a zenét is megváltoztatja. A **Repedt fedlap** után a gitár recseg, a **Félbehagyott dal** után pedig a dallam nem zár le az utolsó ütemben, hacsak a **Befejezett dal** is be nem került. A torony alatt mindig látszik, miből áll éppen a főtéma. Megjelenéskor a hangzás kifényesedik.
+
+Effektek: halk koppanás a feladatválasztásnál, harang a hónap végén, új emléknél és beszövéskor, három lefelé tartó hang a búcsúnál. A 🔊 gombbal kikapcsolható, a beállítás megmarad. Háttérbe tett lapon a hang szünetel.
+
 ## Személyes szálak
 
 Mindenkinek három szabad hónapos jelenete és egy hónaphoz kötött válsága van. Minden jelenetben két választás, mindkettő emléket ad, csak mást.
@@ -89,5 +105,4 @@ A hajcsár stratégia azért bukik el, mert a csapat a 6–7. hónap körül egy
 ## Továbbfejlesztési ötletek
 
 - Egy második év a túlélő stúdióval, ahol a régi epilógusok új szálakat nyitnak.
-- Hangok: Marci főtémája, ami a beszőtt zenei emlékekkel bővül.
 - A beszőtt szobák belső képei (Zsófi rajzai) a torony nézetben.

@@ -64,6 +64,8 @@ h1,h2,h3{font-family:var(--serif);font-weight:normal;margin:0}
 .room{font-size:13px;border:1px dashed var(--line);border-radius:10px;padding:6px 8px;color:var(--dim);background:none;text-align:left;min-height:40px}
 .room.lit{border-style:solid;border-color:#5a4423;background:#2a2218;color:var(--ink)}
 .room.lit b{color:var(--amber);font-weight:normal;font-family:var(--serif)}
+.snd{position:absolute;right:10px;top:8px;background:rgba(20,18,28,.6);border:1px solid var(--line);border-radius:12px;width:44px;height:44px;font-size:18px;z-index:6}
+.title .snd{position:fixed}
 .memcount{display:inline-block;background:var(--amber);color:#2a1c08;border-radius:10px;padding:0 7px;font-size:12px;margin-left:4px;font-weight:700}
 /* alsó sáv */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 14px calc(12px + env(safe-area-inset-bottom))}
@@ -566,14 +568,14 @@ function bar(label, v, col) { return `<div class="bar">${label} <b style="float:
 function render() {
   if (!S) return title();
   const F = forecast(), roomsFree = roomsAvail() - S.rooms.length, unw = S.mems.filter(m => !S.rooms.includes(m)).length;
-  let h = cellar(false);
+  let h = `<div style="position:relative">${sndBtn()}${cellar(false)}</div>`;
   h += `<div class="stat"><div><small>${S.m}. hónap / ${S.len}</small><span class="m">${MONTHS[S.m - 1]}</span></div><div style="text-align:right"><small>Kassza · ${F.runway < 1.5 ? '<span class="warn">' : '<span>'}${F.runway.toFixed(1).replace('.', ',')} hónapra elég</span></small><span class="m">${fmtM(S.cash)}</span></div>
     <div class="bars">${bar('Tartalom', S.content, '#7cc7b5')}${bar('Csiszoltság', S.polish, '#8fb3e8')}${bar('Lélek', S.soul, '#f3b562')}</div></div>`;
   h += `<section class="sec"><p class="kicker">Ebben a hónapban</p><h2>A csapat</h2><p class="dim" style="margin:0;font-size:14px">A gyűrű a szikra: ami bennük ég. Ha elfogy, elmennek.</p>`;
   for (const p of S.people) h += personCard(p);
   h += `</section>`;
   h += `<section class="sec"><p class="kicker">Amit építetek</p><h2>A Lámpás</h2><p class="dim" style="margin:0 0 10px;font-size:14px">Minden kész emeleten egy szoba. A szobába egy emlék kerül: az ad lelket a játéknak.</p>
-    <div class="tower">${tower(false)}<div class="rooms">`;
+    <p style="margin:0 0 10px;font-size:13px" class="dim">♪ A főtéma most: <span style="color:var(--ink)">${esc(musicLine())}</span></p><div class="tower">${tower(false)}<div class="rooms">`;
   for (let f = 4; f >= 0; f--) {
     const id = S.rooms[f];
     if (id) h += `<button class="room lit" data-act="room" data-k="${f}"><b>${esc(MEMS[id].t)}</b><br><span class="dim">${esc(info(MEMS[id].o).name)} emléke</span></button>`;
@@ -619,7 +621,7 @@ function preview(p) {
 // ── címlap ──
 function title() {
   let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { }
-  $app.innerHTML = `<div class="title"><p class="kicker">egy év, egy pince, öt ember</p><h1>Mielőtt<br>kijön</h1>
+  $app.innerHTML = sndBtn() + `<div class="title"><p class="kicker">egy év, egy pince, öt ember</p><h1>Mielőtt<br>kijön</h1>
     <div class="faces5">${PEOPLE.map(p => av(p.id, 46)).join('')}</div>
     <p>Öt barát egy budapesti pincében egy évig készít egy játékot egy világítótoronyról.<br>Te tartod össze őket.</p>
     <div style="display:grid;gap:10px;margin-top:10px">${saved && !saved.ended ? `<button class="btn pri" data-act="cont">Folytatás · ${saved.m}. hónap</button>` : ''}<button class="btn ${saved && !saved.ended ? '' : 'pri'}" data-act="new">Új év</button><button class="lnk" data-act="help">Hogyan működik?</button></div></div>`;
@@ -665,7 +667,7 @@ function nextScene() {
     <p class="story" style="font-size:16px">Minden hónapban eldöntöd, ki mivel tölti az idejét. A játék nő, a pénz fogy. És közben mindannyiuknak van élete.</p>
     <button class="btn pri" data-act="sceneok">Kezdjük</button>`);
   if (q.k === 'note') return open(`<h2 id="mT">${esc(q.t)}</h2><p class="story">${esc(q.x)}</p><button class="btn pri" data-act="sceneok">Tovább</button>`);
-  if (q.k === 'gone') { const I = info(q.id), p = person(q.id); return open(`<p class="kicker">búcsú</p><div class="row">${av(q.id, 64)}<h2 id="mT" class="grow">${esc(I.name)} elmegy</h2></div>
+  if (q.k === 'gone') { sfx('gone'); const I = info(q.id), p = person(q.id); return open(`<p class="kicker">búcsú</p><div class="row">${av(q.id, 64)}<h2 id="mT" class="grow">${esc(I.name)} elmegy</h2></div>
     <p class="story">${esc(goneText(q.id))}</p><p class="dim">${p.beat ? `Amit itt hagy: ${p.beat} emlék a közös évből.` : 'Nem sokat beszéltetek az életéről. Most már késő.'} A többiek szikrája csökken.</p><button class="btn pri" data-act="sceneok">Tovább</button>`); }
   if (q.k === 'beat') {
     const p = person(q.id), B = ARCS[q.id][p.beat];
@@ -699,8 +701,9 @@ function choose(k) {
   S.queue.shift();
   save();
   const M = o.mem && MEMS[o.mem];
+  if (M) sfx('memory');
   const txt = [o.r, extra].filter(Boolean).join(' ');
-  open(`<h2 id="mT">${esc(o.l)}</h2><p class="story">${esc(txt)}</p>${M ? `<div class="memcard"><p class="kicker">🕯️ új emlék</p><h3>${esc(M.t)}</h3><p style="margin:4px 0 0" class="dim">${esc(M.d)}</p><p style="margin:6px 0 0;font-size:13px" class="dim">Beszőve: lélek +${M.s}</p></div>` : ''}<button class="btn pri" data-act="sceneok2">Tovább</button>`);
+  open(`<h2 id="mT">${esc(o.l)}</h2><p class="story">${esc(txt)}</p>${M ? `<div class="memcard"><p class="kicker">🕯️ új emlék</p><h3>${esc(M.t)}</h3><p style="margin:4px 0 0" class="dim">${esc(M.d)}</p><p style="margin:6px 0 0;font-size:13px" class="dim">Beszőve: lélek +${M.s} · a zenében: ${LAYER[M.o]}</p></div>` : ''}<button class="btn pri" data-act="sceneok2">Tovább</button>`);
 }
 
 function showReport(R) {
@@ -737,6 +740,7 @@ function showLaunch() {
   pages.push(`<p class="kicker">utolsó kép</p><h2 id="mT">A fénykép</h2>${photo()}<p class="story">${stay.length === 5 ? 'Mind az öten rajta vagytok. Valaki pislogott. Nem baj.' : stay.length ? `${stay.length} ember áll a pince lépcsőjén. Ahol a többiek álltak volna, ott most a fal látszik.` : 'A lépcső üres. A fényképet te csinálod, egyedül.'}</p>
     <p class="dim">Lélek ${r.soul} · Kritika ${r.critic} · ${S.rooms.length} emlék a toronyban · ${stay.length}/5 maradt</p>
     <button class="btn pri" data-act="new">Új év</button><button class="lnk" style="width:100%" data-act="quit">Címlap</button>`);
+  sfx('launch');
   showLaunch.pages = pages; lp = 0; document.getElementById('toast').classList.remove('on'); launchPage();
 }
 function launchPage() {
@@ -762,6 +766,7 @@ function help() {
   <p><b>Szikra</b>: ami bennük ég. Ha nullára fogy, elmennek, és nem jönnek vissza.</p>
   <p><b>A torony</b>: minden 20 tartalom után kész egy emelet, abban egy szoba. A szobába beszőhetsz egy emléket: ez adja a játék lelkét, és a gazdája szikrája is nő tőle.</p>
   <p><b>A megjelenés</b>: a kritikusok a tartalmat és a csiszoltságot nézik. A játékosok a lelket érzik. Ha a pénz két hónapig mínuszban van, a pince bezár, és a játék úgy jelenik meg, ahogy van.</p>
+  <p><b>A zene</b>: Marci főtémája. Minden beszőtt emlék új réteget ad hozzá: Zsófi a tengert, Dani a szívverést, Marci a gitárt, Lili a harangokat, Kristóf a basszust. A 🔊 gombbal kikapcsolható.</p>
   <p>Nincs pontszám. Csak az, ami a végén a fényképen marad.</p></div><button class="btn pri" data-act="close">Értem</button>`);
 }
 
@@ -771,27 +776,144 @@ function memList() {
   open(`<p class="kicker">${free > 0 ? `${free} üres szoba` : 'nincs üres szoba'}</p><h2 id="mT">Emlékek</h2>
     <p class="dim" style="margin-top:-4px">Ami a szabad hónapokban történt velük. Egy szobába egy emlék fér, és amit beszőttél, az ott marad.</p>
     ${list.length ? list.map(id => { const M = MEMS[id], gone = person(M.o).gone; return `<div class="memcard"><div class="row">${av(M.o, 36)}<div class="grow"><h3>${esc(M.t)}</h3><span class="dim" style="font-size:13px">${esc(info(M.o).name)} emléke${gone ? ' · már nincs itt' : ''}</span></div></div><p style="margin:8px 0" >${esc(M.d)}</p>
-      <span class="chips"><span class="chip m">lélek +${M.s}</span>${gone ? '' : `<span class="chip p">${esc(info(M.o).name)}: szikra +10</span>`}</span>
+      <span class="chips"><span class="chip m">lélek +${M.s}</span><span class="chip m">♪ ${LAYER[M.o]}</span>${gone ? '' : `<span class="chip p">${esc(info(M.o).name)}: szikra +10</span>`}</span>
       <button class="btn ${free > 0 ? 'pri' : ''}" style="margin-top:10px" data-act="weave" data-id="${id}" ${free > 0 ? '' : 'disabled'}>${free > 0 ? `Beszövöd a ${S.rooms.length + 1}. szobába` : 'Építsetek tovább a toronyból'}</button></div>`; }).join('') : '<p class="story">Még nincs emlék. Adj valakinek egy szabad hónapot.</p>'}
     <button class="btn" data-act="close">Vissza</button>`);
 }
+
+// ── hang: Marci főtémája, ami a beszőtt emlékekkel rétegről rétegre gazdagodik ──
+// Minden ember emléke egy saját réteget nyit: Zsófi a tengert, Dani a szívverést, Marci a gitárt,
+// Lili a harangokat, Kristóf a basszust. Marci „félbehagyott dala” után a dallam nem zár le.
+const LAYER = { zsofi: 'hullámok', dani: 'szívverés', marci: 'gitár', lili: 'harangok', kris: 'basszus' };
+const AU = { ctx: null, on: localStorage.getItem('mielott-snd') !== '0', beat: 0, nextT: 0, timer: null, bright: false, sea: null, seaG: null };
+const BPM = 66, SPB = 60 / BPM, LOOP = 32;
+const CHORDS = [[57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62], [57, 60, 64], [53, 57, 60], [55, 59, 62], [57, 60, 64]];
+const MEL = [[0, 76, 1.5], [1.5, 74, .5], [2, 72, 1], [3, 76, 1], [4, 77, 2], [6, 76, 1], [7, 74, 1], [8, 76, 1.5], [9.5, 79, .5], [10, 76, 1], [11, 72, 1],
+  [12, 74, 3], [15, 71, 1], [16, 72, 1], [17, 76, 1], [18, 81, 2], [20, 79, 1], [21, 77, 1], [22, 76, 1], [23, 72, 1], [24, 74, 2], [26, 71, 1], [27, 67, 1], [28, 69, 4]];
+const BELLS = [[2, 88], [6, 84], [10, 91], [14, 86], [18, 88], [22, 84], [26, 86], [29, 81]];
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function layers() {
+  const L = {}; if (!S) return L;
+  for (const id of S.rooms) { const o = MEMS[id].o; L[o] = (L[o] || 0) + 1; }
+  if (S.rooms.includes('felbe') && !S.rooms.includes('dal')) L.felbe = 1;
+  if (S.rooms.includes('reped')) L.reped = 1;
+  return L;
+}
+function musicLine() {
+  const L = layers(), parts = ['dallam'].concat(Object.keys(LAYER).filter(k => L[k]).map(k => LAYER[k]));
+  return parts.join(' · ') + (L.felbe ? ' · a dal nem zár le' : '');
+}
+
+function auInit() {
+  if (AU.ctx || !AU.on) return;
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  const c = AU.ctx = new C();
+  AU.master = c.createGain(); AU.master.gain.value = .6;
+  const comp = c.createDynamicsCompressor(); AU.master.connect(comp); comp.connect(c.destination);
+  // egyszerű zengető: generált lecsengő zaj
+  const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  AU.rev = c.createConvolver(); AU.rev.buffer = ir; AU.wet = c.createGain(); AU.wet.gain.value = .35; AU.rev.connect(AU.wet); AU.wet.connect(AU.master);
+  // tenger: szűrt zaj, lassan hullámzó hangerővel
+  const nb = c.createBuffer(1, c.sampleRate * 4, c.sampleRate), nd = nb.getChannelData(0);
+  let last = 0; for (let i = 0; i < nd.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; nd[i] = last * 3.5; }
+  AU.noise = nb;
+  const src = c.createBufferSource(); src.buffer = nb; src.loop = true;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+  AU.seaG = c.createGain(); AU.seaG.gain.value = 0;
+  const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .09; lg.gain.value = .5;
+  const seaAmp = c.createGain(); seaAmp.gain.value = .5; lfo.connect(lg); lg.connect(seaAmp.gain);
+  src.connect(lp); lp.connect(seaAmp); seaAmp.connect(AU.seaG); AU.seaG.connect(AU.master); AU.seaG.connect(AU.rev);
+  src.start(); lfo.start();
+  AU.nextT = c.currentTime + .1; AU.beat = 0;
+  AU.timer = setInterval(tick, 60);
+}
+function out(node, wet) { node.connect(AU.master); if (wet) { const g = AU.ctx.createGain(); g.gain.value = wet; node.connect(g); g.connect(AU.rev); } }
+function env(t, peak, a, d) { const g = AU.ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); return g; }
+function pluck(t, f, d, v, type, cut) {
+  const c = AU.ctx, o = c.createOscillator(), fl = c.createBiquadFilter(), g = env(t, v, .006, d);
+  o.type = type || 'triangle'; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.setValueAtTime(cut || 2600, t); fl.frequency.exponentialRampToValueAtTime(500, t + d);
+  o.connect(fl); fl.connect(g); out(g, .5); o.start(t); o.stop(t + d + .1);
+}
+function pad(t, notes, d, v) {
+  const c = AU.ctx, fl = c.createBiquadFilter(), g = c.createGain();
+  fl.type = 'lowpass'; fl.frequency.value = AU.bright ? 1600 : 900;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 1.2); g.gain.setValueAtTime(v, t + d - .6); g.gain.linearRampToValueAtTime(0, t + d + .4);
+  fl.connect(g); out(g, .6);
+  for (const m of notes) for (const det of [-6, 6]) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(m - 12); o.detune.value = det; o.connect(fl); o.start(t); o.stop(t + d + .5); }
+}
+function bell(t, f, v) {
+  const c = AU.ctx;
+  for (const [r, a, d] of [[1, 1, 2.4], [2.76, .35, 1.1], [5.4, .12, .5]]) { const o = c.createOscillator(), g = env(t, v * a, .004, d); o.type = 'sine'; o.frequency.value = f * r; o.connect(g); out(g, .7); o.start(t); o.stop(t + d + .1); }
+}
+function thump(t, v) {
+  const c = AU.ctx, o = c.createOscillator(), g = env(t, v, .005, .22); o.type = 'sine';
+  o.frequency.setValueAtTime(78, t); o.frequency.exponentialRampToValueAtTime(38, t + .2); o.connect(g); out(g, .1); o.start(t); o.stop(t + .3);
+}
+function crackle(t, v) {
+  const c = AU.ctx, s = c.createBufferSource(), bp = c.createBiquadFilter(), g = env(t, v, .001, .05);
+  s.buffer = AU.noise; bp.type = 'bandpass'; bp.frequency.value = 3000; s.connect(bp); bp.connect(g); out(g, 0); s.start(t, Math.random() * 3, .08);
+}
+
+function tick() {
+  const c = AU.ctx; if (!c || c.state !== 'running') return;
+  const L = layers(), lv = k => Math.min(1.6, .8 + .4 * (L[k] || 0));
+  if (AU.seaG) AU.seaG.gain.setTargetAtTime(L.zsofi ? .1 * lv('zsofi') : 0, c.currentTime, 1.5);
+  while (AU.nextT < c.currentTime + .35) {
+    const b = AU.beat % LOOP, t = AU.nextT, bar = Math.floor(b / 4), ch = CHORDS[bar];
+    if (b % 4 === 0) pad(t, ch, 4 * SPB, AU.bright ? .05 : .035);
+    for (const [mb, m, d] of MEL) if (mb === b && !(L.felbe && mb === 28)) pluck(t, hz(m), Math.max(.6, d * SPB * 1.4), .11, 'triangle', AU.bright ? 3600 : 2400);
+    if (L.marci) { // gitár: nyolcados akkordbontás egy oktávval lejjebb
+      const arp = [ch[0], ch[1], ch[2], ch[1]], n = arp[(b * 2) % 4];
+      pluck(t, hz(n - 12 + (b % 1 ? 12 : 0)), .9, .05 * lv('marci'), 'sawtooth', 1400);
+      if (L.reped) crackle(t, .015);
+    }
+    if (L.dani && b % 4 === 0) { thump(t, .5 * lv('dani')); thump(t + .32, .32 * lv('dani')); }
+    if (L.lili) for (const [bb, m] of BELLS) if (bb === b) bell(t, hz(m), .045 * lv('lili'));
+    if (L.kris && (b % 4 === 0 || b % 4 === 2.5)) pluck(t, hz(ch[0] - 24), 1.4 * SPB, .16 * lv('kris'), 'triangle', 500);
+    AU.beat += .5; AU.nextT += SPB / 2;
+  }
+}
+
+function sfx(kind) {
+  if (!AU.ctx || !AU.on || AU.ctx.state !== 'running') return;
+  const t = AU.ctx.currentTime + .01;
+  if (kind === 'tap') pluck(t, hz(84), .15, .04, 'sine', 4000);
+  if (kind === 'end') { bell(t, hz(69), .06); bell(t + .18, hz(76), .05); }
+  if (kind === 'weave') [81, 84, 88, 93].forEach((m, i) => bell(t + i * .12, hz(m), .07));
+  if (kind === 'memory') { bell(t, hz(88), .06); bell(t + .25, hz(93), .04); }
+  if (kind === 'gone') [64, 60, 57].forEach((m, i) => pluck(t + i * .35, hz(m), 1.6, .09, 'triangle', 1200));
+  if (kind === 'launch') { AU.bright = true; [69, 72, 76, 81, 84].forEach((m, i) => bell(t + i * .2, hz(m), .07)); }
+}
+function auStart() { if (!AU.on) return; auInit(); if (AU.ctx && AU.ctx.state === 'suspended') AU.ctx.resume(); }
+function auToggle() {
+  AU.on = !AU.on; localStorage.setItem('mielott-snd', AU.on ? '1' : '0');
+  if (AU.on) auStart(); else if (AU.ctx) AU.ctx.suspend();
+  toast(AU.on ? '🔊 Hang bekapcsolva' : '🔇 Hang kikapcsolva');
+  if (S) render(); else title();
+}
+document.addEventListener('visibilitychange', () => { if (!AU.ctx) return; if (document.hidden) AU.ctx.suspend(); else if (AU.on) AU.ctx.resume(); });
+const sndBtn = () => `<button class="snd" data-act="snd" aria-label="${AU.on ? 'Hang kikapcsolása' : 'Hang bekapcsolása'}" aria-pressed="${AU.on}">${AU.on ? '🔊' : '🔇'}</button>`;
 
 // ── események kezelése ──
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
   const a = b.dataset.act;
-  if (a === 'new') { close(); newGame((Date.now() ^ (Math.random() * 1e9)) >>> 0); save(); render(); nextScene(); }
+  if (a !== 'snd') auStart();
+  if (a === 'snd') auToggle();
+  else if (a === 'new') { close(); AU.bright = false; newGame((Date.now() ^ (Math.random() * 1e9)) >>> 0); save(); render(); nextScene(); }
   else if (a === 'cont') { try { S = JSON.parse(localStorage.getItem(SAVE)); } catch (err) { S = null; } render(); if (S && S.queue.length) nextScene(); }
   else if (a === 'quit') { close(); S = null; title(); }
   else if (a === 'help') help();
   else if (a === 'close') { close(); if (S) render(); }
-  else if (a === 'job') { const p = person(b.dataset.id); p.job = b.dataset.j; save(); render(); }
-  else if (a === 'end') { const R = endMonth(); save(); render(); lastReport = R; showReport(R); }
+  else if (a === 'job') { const p = person(b.dataset.id); p.job = b.dataset.j; sfx('tap'); save(); render(); }
+  else if (a === 'end') { const R = endMonth(); sfx('end'); save(); render(); lastReport = R; showReport(R); }
   else if (a === 'sceneok') { if (current && (current.k === 'intro' || current.k === 'note' || current.k === 'gone') && S.queue[0] === current) S.queue.shift(); current = null; nextScene(); }
   else if (a === 'sceneok2') { current = null; nextScene(); }
   else if (a === 'choose') choose(+b.dataset.k);
   else if (a === 'mems') memList();
-  else if (a === 'weave') { if (weave(b.dataset.id)) { save(); render(); const M = MEMS[b.dataset.id]; close(); toast(`🕯️ ${M.t}: kigyúlt egy ablak a toronyban.`); } }
+  else if (a === 'weave') { if (weave(b.dataset.id)) { save(); render(); const M = MEMS[b.dataset.id]; close(); sfx('weave'); toast(`🕯️ ${M.t}: kigyúlt egy ablak a toronyban. ♪ ${LAYER[M.o]}`); } }
   else if (a === 'room') { const id = S.rooms[+b.dataset.k], M = MEMS[id]; open(`<p class="kicker">${+b.dataset.k + 1}. szoba</p><h2 id="mT">${esc(M.t)}</h2><div class="row">${av(M.o, 44)}<span class="dim">${esc(info(M.o).name)} emléke</span></div><p class="story" style="margin-top:12px">${esc(M.d)}</p><button class="btn" data-act="close">Vissza</button>`); }
   else if (a === 'lnext') { lp++; launchPage(); }
 });
