@@ -20,6 +20,14 @@ node tools/balance-sim.mjs manager.html 300 agency product  # csak ezek
 GOALS=1 EV=1 node tools/balance-sim.mjs manager.html 100    # célok időzítése, események
 ```
 
+## Mielőtt kijön (`mielott.html`)
+
+Új koncepció: öt barát egy budapesti pincében egy évig készít egy játékot. Havonta eldöntöd, ki épít, csiszol, hajt, vállal bérmunkát, vagy kap egy szabad hónapot, amikor történik vele valami. Az életükből emlékek lesznek, az emlékekből a játék lelke. Nincs pontszám: a végén kritikák, játékoslevelek, egy epilógus emberenként és egy fénykép arról, ki maradt.
+
+- **Indítás:** nyisd meg a `mielott.html` fájlt egy böngészőben.
+- **Tervezési dokumentum:** [MIELOTT.md](MIELOTT.md).
+- **Fejlesztés:** a forrás a `mielott.src.html`. Utána `node tools/build-mielott.mjs` (a portrékat a `manager.html`-ből másolja), balansz: `node tools/mielott-sim.mjs 300`.
+
 ## Egyéb fájlok
 
 - `game.html`: ASCII amőba
