@@ -4375,7 +4375,6 @@ function viewSocial(F) {
     const x = ppl[i], y = ppl[j], r = E.relOf(S, x, y); if (!r) continue;
     if (r.s) list[r.s].push([x, y, r]);
     if (!r.s && Math.abs(r.a) < 20) continue;
-    if (sel && x.id !== sel && y.id !== sel) continue;
     const col = r.s ? E.REL[r.s].c : r.a > 0 ? '#3ddc8466' : '#ff6b6b66';
     const [x1, y1] = pos[x.id], [x2, y2] = pos[y.id];
     lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${r.s ? (r.s === 'love' || r.s === 'hate' ? 1.6 : 1.1) : 0.5}" ${r.s === 'ex' || (!r.s) ? 'stroke-dasharray="2 1.5"' : ''} stroke-linecap="round"/>`);
@@ -4392,7 +4391,7 @@ function viewSocial(F) {
     return `<div class="card"><b>${esc(pr.name)}</b> <span class="small dim">${esc(E.fitLabelP(E.fitOf(S, pr)))}${E.quirkOf(pr) ? ' · ' + esc(E.quirkOf(pr).i + ' ' + E.quirkOf(pr).n) : ''}</span>
       <ul class="gos">${others.map(({ m, r }) => `<li>${r && r.s ? E.REL[r.s].i : r && r.a >= 20 ? '🙂' : r && r.a <= -20 ? '🙄' : '😐'} ${esc(m.name)} <span class="dim">${fitBar(r ? r.a : 0)} ${r ? r.a : 0}</span></li>`).join('')}</ul></div>`; })() : '';
   return `<h2>Ki kivel van? <span class="small dim">${S.month}. hónap</span></h2>
-    <p class="small dim">Aki együtt dolgozik, annak a rokonszenve változik: van, akik között működik a kémia, és van, akik között nem. Koppints valakire, hogy csak az ő szálait lásd.</p>
+    <p class="small dim">Aki együtt dolgozik, annak a rokonszenve változik: van, akik között működik a kémia, és van, akik között nem. Koppints valakire, és lent látod a részleteit.</p>
     ${n < 2 ? '<p class="empty">Ehhez legalább két kolléga kell.</p>' : `<div class="relnet"><svg viewBox="0 0 100 100" aria-hidden="true">${lines.join('')}</svg>${nodes}</div>
     <div class="legend">${Object.entries(E.REL).map(([k, v]) => `<span><i style="background:${v.c}"></i>${v.n}</span>`).join('')}</div>`}
     ${selInfo}
