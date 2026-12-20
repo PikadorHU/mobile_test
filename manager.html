@@ -128,6 +128,7 @@ p{margin:6px 0}
 .grow{flex:1}
 .sub{color:var(--dim);font-size:14px}
 .bar{height:9px;background:#0a110c;border:1px solid #1d2c22;border-radius:6px;overflow:hidden;position:relative;margin:8px 0 6px}
+.pkg{margin:6px 0 2px}.pkg .chips{margin-top:2px}
 .bar>i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:6px;transition:width .6s ease}
 .bar>u{position:absolute;top:0;bottom:0;background:var(--acc);opacity:.35;transition:all .6s ease}
 .bar.st i{background:var(--acc)}.bar.st.mid i{background:var(--warn)}.bar.st.hi i{background:var(--bad)}
@@ -916,6 +917,37 @@ const PHASES = [['Tervezés', 0.25, true], ['Fejlesztés', 0.55, false], ['Teszt
 const PHASE_PAY = 0.2, NODESIGN = 0.7;   // részszámla fázisonként a díjból; grafikus nélkül a tervezés ennyire halad
 function makePhases(work) { let c = 0; return PHASES.map(([n, f, d], i) => ({ n, end: i === PHASES.length - 1 ? work : (c += Math.round(work * f)), d })); }
 const phaseOf = pr => pr.phases ? pr.phases.findIndex(f => pr.done < f.end) : -1;
+// párhuzamos munkacsomagok a fejlesztési fázisban: mindenki a saját csomagján dolgozik, az egyeztetési veszteség csomagonként számít
+const PKG_NAMES = [['Backend', 'Felület'], ['Backend', 'Felület', 'Integráció']];
+const SPILL = 0.5;   // akinek kész a csomagja, ennyi hatékonysággal segít a többinek
+function makePkgs(pr) {
+  const names = PKG_NAMES[pr.tier >= 3 ? 1 : 0], dev = pr.phases[1].end - pr.phases[0].end;
+  let left = dev; return names.map((n, i) => { const w = i === names.length - 1 ? left : Math.round(dev / names.length); left -= w; return { n, w, done: 0 }; });
+}
+const inDev = pr => !!(pr.pk && phaseOf(pr) === 1);
+function pkFill(pr, add, amt) {   // amt pontot a legnagyobb lemaradású csomagokba tölt
+  while (amt > 1e-6) {
+    let bi = -1, br = 0; pr.pk.forEach((k, i) => { const r = k.w - k.done - add[i]; if (r > br + 1e-9) { br = r; bi = i; } });
+    if (bi < 0) break; const x = Math.min(amt, br); add[bi] += x; amt -= x;
+  }
+  return add;
+}
+function pkSplit(pr, team, pow) {   // ki melyik csomagon dolgozik: rögzített, különben a legnagyobb lemaradásra
+  const n = pr.pk.length, alloc = new Array(n).fill(0), who = {};
+  const open = i => pr.pk[i].done < pr.pk[i].w;
+  for (const p of team) if (p.pkg != null && p.pkg < n && open(p.pkg)) { who[p.id] = p.pkg; alloc[p.pkg] += pow(p); }
+  for (const p of team.filter(p => who[p.id] == null).sort((a, b) => pow(b) - pow(a))) {
+    let bi = 0, br = -Infinity; for (let i = 0; i < n; i++) { const r = (open(i) ? 1e6 : 0) + pr.pk[i].w - pr.pk[i].done - alloc[i]; if (r > br) { br = r; bi = i; } }
+    who[p.id] = bi; alloc[bi] += pow(p);
+  }
+  return who;
+}
+function setPkg(S, pid) {
+  const p = person(S, pid); if (!p) return fail('Nincs ilyen ember.');
+  const pr = S.projects.find(x => 'p:' + x.id === p.assign); if (!pr || !pr.pk) return fail('Nincs munkacsomag.');
+  p.pkg = p.pkg == null ? 0 : p.pkg + 1 >= pr.pk.length ? null : p.pkg + 1;
+  return { ok: true, pkg: p.pkg };
+}
 const inDesign = pr => { const i = phaseOf(pr); return i >= 0 && pr.phases[i].d; };
 const phaseSlow = (pr, team) => inDesign(pr) && !pr.ext && !designOn(null, team) ? NODESIGN : 1;
 // külsős grafikus: havidíjért a tervezési fázisban teljes tempót ad (design-bónuszt nem, az a saját grafikusé)
@@ -1149,7 +1181,18 @@ function plan(S) {
     const team = g['p:' + pr.id] || [];
     const eff = 1 - (1 - Math.min(1, Math.max(0.6, 1 - 0.08 * (team.length - 1)))) * (leadIn(team) ? leadCut(team.length) : 1);
     const o = { wp: 0, skill: 0, n: team.length, eff, design: designOn(S, team), lead: leadIn(team) && team.length > 1, love: loveDes(team), slow: phaseSlow(pr, team) };
-    for (const p of team) { const w = power(p) * eff * o.slow; P.per[p.id] = w; o.wp += w; o.skill += w * p.skill; P.debt += debtOf(p, w); }
+    if (inDev(pr)) {   // párhuzamos csomagok: csoportonkénti egyeztetési veszteség, a kész csomagról átfolyó munka fele hatékony
+      const who = pkSplit(pr, team, power), raw = pr.pk.map(() => 0), grp = pr.pk.map((_, i) => team.filter(p => who[p.id] === i));
+      let pw = 0;
+      grp.forEach((gp, i) => { const ge = 1 - (1 - Math.min(1, Math.max(0.6, 1 - 0.08 * (gp.length - 1)))) * (leadIn(gp) ? leadCut(gp.length) : 1);
+        for (const p of gp) { const w = power(p) * ge; pw += power(p); P.per[p.id] = w; raw[i] += w; o.skill += w * p.skill; P.debt += debtOf(p, w); } });
+      const add = raw.map((w, i) => Math.min(w, Math.max(0, pr.pk[i].w - pr.pk[i].done)));
+      const over = raw.reduce((a, w, i) => a + w - add[i], 0), before = add.reduce((a, b) => a + b, 0);
+      pkFill(pr, add, over * SPILL);
+      const left = pr.pk.reduce((a, k, i) => a + k.w - k.done - add[i], 0);
+      o.post = left <= 1e-6 ? over - (add.reduce((a, b) => a + b, 0) - before) / SPILL : 0;   // ha minden csomag kész, a maradék már a tesztelésen dolgozik
+      o.pkAdd = add; o.pkWho = who; o.wp = add.reduce((a, b) => a + b, 0) + o.post; o.eff = pw > 0 ? raw.reduce((a, b) => a + b, 0) / pw : 1;
+    } else for (const p of team) { const w = power(p) * eff * o.slow; P.per[p.id] = w; o.wp += w; o.skill += w * p.skill; P.debt += debtOf(p, w); }
     P.proj[pr.id] = o;
   }
   const pt = g.product || [];
@@ -1187,7 +1230,7 @@ function plan(S) {
       P.per[p.id] = w;
       if (best === 'product') { P.prod += w; P.prodSkill += w * p.skill; P.debt += debtOf(p, w); }
       else if (best === 'maint') P.maint += w * 0.9;
-      else { const o = P.proj[+best.slice(2)]; w *= o.slow; P.per[p.id] = w; o.wp += w; o.skill += w * p.skill; o.help = (o.help || 0) + w; P.debt += debtOf(p, w); }
+      else { const o = P.proj[+best.slice(2)]; w *= o.slow; P.per[p.id] = w; if (o.pkAdd) { const pr = project(S, +best.slice(2)), b = o.pkAdd.reduce((a, x) => a + x, 0); pkFill(pr, o.pkAdd, w); w = o.pkAdd.reduce((a, x) => a + x, 0) - b; P.per[p.id] = w; } o.wp += w; o.skill += w * p.skill; o.help = (o.help || 0) + w; P.debt += debtOf(p, w); }
     }
   }
   // kihasználtság: ha a csapat sokkal többet tudna, mint ami még hátravan, a hónap lazább
@@ -1255,7 +1298,7 @@ function forecast(S) {
     const months = rem < OT_LEFT ? 1 : o.wp > 0 ? Math.floor((rem - OT_LEFT) / o.wp + 1e-9) + 1 : Infinity;   // az utolsó <1 pontot túlórában befejezik
     const eta = S.month + months - 1;
     const status = !isFinite(months) ? 'idle' : eta <= pr.deadline ? 'ok' : eta <= pr.deadline + 1 ? 'risk' : 'late';
-    proj[pr.id] = { rate: o.wp, n: o.n, eff: o.eff, help: o.help || 0, months, eta, status, load: P.load['p:' + pr.id], q: qLabel(projQuality(S, pr, o, isFinite(months) ? earlyBy(pr, eta) : 0)), ph: phaseOf(pr), slow: o.slow, early: isFinite(months) ? earlyBy(pr, eta) : 0, design: o.design, lead: o.lead };
+    proj[pr.id] = { rate: o.wp, n: o.n, eff: o.eff, help: o.help || 0, months, eta, status, load: P.load['p:' + pr.id], q: qLabel(projQuality(S, pr, o, isFinite(months) ? earlyBy(pr, eta) : 0)), ph: phaseOf(pr), slow: o.slow, pkAdd: o.pkAdd, pkWho: o.pkWho, early: isFinite(months) ? earlyBy(pr, eta) : 0, design: o.design, lead: o.lead };
     if (o.wp > 0 && pr.done + o.wp > pr.work - OT_LEFT) inc += pr.pay - pr.paid;
   }
   const per = {};
@@ -1314,7 +1357,7 @@ function accept(S, id) {
   if (S.flags.reuse) { work = Math.round(work * 0.75); S.flags.reuse = false; say(S, 'A korábbi kódot újrahasznosítottuk: 25%-kal kevesebb munka.'); }
   const pr = { id: ++S.uid, client: o.client, type: o.type, tier: o.tier, work, done: 0, pay: o.pay, paid: up, tag: o.tag,
     deadline: S.month + o.months - 1, late: 0, wp: 0, skillWP: 0, crunchWP: 0, started: S.month };
-  if (o.phased) pr.phases = makePhases(work);
+  if (o.phased) { pr.phases = makePhases(work); pr.pk = makePkgs(pr); }
   S.projects.push(pr);
   S.stats.accepted++;
   const moved = [];
@@ -1329,6 +1372,7 @@ function assign(S, pid, target) {
   if (target === 'product' && !S.product) return fail('Még nincs saját termék.');
   if (target === 'next' && !S.next) return fail('Nincs következő termék.');
   if (target.startsWith('p:') && !project(S, +target.slice(2))) return fail('Nincs ilyen projekt.');
+  if (p.assign !== target) p.pkg = null;
   p.assign = target;
   return { ok: true };
 }
@@ -1783,7 +1827,16 @@ function endMonth(S) {
 
   // 1) munka a projekteken és a terméken
   for (const pr of S.projects) {
-    const o = P.proj[pr.id]; if (o.design) pr.designed = true; if (o.love) pr.loved = true; const ph0 = phaseOf(pr); if (pr.ext && inDesign(pr)) addCash(S, -extCost(S), 'outsource'); pr.done = Math.min(pr.work, pr.done + o.wp); pr.wp += o.wp; pr.skillWP += o.skill; if (S.crunch) pr.crunchWP += o.wp;
+    const o = P.proj[pr.id]; if (o.design) pr.designed = true; if (o.love) pr.loved = true; const ph0 = phaseOf(pr); if (pr.ext && inDesign(pr)) addCash(S, -extCost(S), 'outsource');
+    if (o.pkAdd) pr.pk.forEach((k, i) => { k.done = Math.min(k.w, k.done + o.pkAdd[i]); });
+    else {
+      pr.done = Math.min(pr.work, pr.done + o.wp);
+      if (pr.pk && ph0 === 0 && pr.done > pr.phases[0].end) { const c = pr.done - pr.phases[0].end, add = pkFill(pr, pr.pk.map(() => 0), c); pr.pk.forEach((k, i) => { k.done += add[i]; }); }
+    }
+    if (o.pkAdd) {
+      if (pr.pk.reduce((a, k) => a + k.w - k.done, 0) < OT_LEFT) pr.pk.forEach(k => { k.done = k.w; });
+      pr.done = Math.min(pr.work, pr.phases[0].end + pr.pk.reduce((a, k) => a + k.done, 0) + (o.post || 0));
+    } pr.wp += o.wp; pr.skillWP += o.skill; if (S.crunch) pr.crunchWP += o.wp;
     // Ha 1 pontnál kevesebb maradna, valaki túlórában befejezi, és bónuszt kap érte
     if (o.wp > 0 && pr.done < pr.work && pr.work - pr.done < OT_LEFT) {
       pr.done = pr.work;
@@ -2688,7 +2741,7 @@ root.TycoonEngine = {
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
-  setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, phaseOf, inDesign, extCost, setExt, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
+  setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, phaseOf, inDesign, extCost, setExt, setPkg, SPILL, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
   where, founder, person, project, idea, live, mrr, cap, stars, payroll, burn, salaryFor, hireFee, xpNeed, quitRisk, incidentRisk,
   qLabel, fxChips, fmt, fmtK, num, clamp
 };
@@ -3145,10 +3198,19 @@ function projStatus(pr, f) {
   if (f.status === 'risk') return ['w', `Szoros: ${f.eta}. hónapra lesz kész, a határidő ${pr.deadline}.`];
   return ['b', `Csúszni fog: kb. ${isFinite(f.eta) ? f.eta + '.' : '?'} hónap, a határidő ${pr.deadline}.`];
 }
+function pkgHTML(pr, f) {
+  if (!pr.pk || E.phaseOf(pr) !== 1) return '';
+  const team = S.people.filter(p => E.where(S, p) === 'p:' + pr.id), who = f.pkWho || {};
+  return `<div class="pkgs"><p class="small dim">Párhuzamos csomagok: mindegyiken külön csapat dolgozhat, kisebb egyeztetési veszteséggel. Koppints valakire, hogy rögzítsd egy csomagon.</p>${pr.pk.map((k, i) => {
+    const add = f.pkAdd ? f.pkAdd[i] : 0, now = k.done / k.w, ppl = team.filter(p => who[p.id] === i), done = k.done >= k.w;
+    return `<div class="pkg"><div class="row between small"><b>${done ? '✓ ' : ''}${esc(k.n)}</b><span class="num ${!done && !add ? 'w' : 'dim'}">${Math.round(k.done)} / ${k.w}${done ? '' : add ? ` · +${Math.round(add)}/hó` : ' · senki'}</span></div>${bar(now, '', `<u style="left:${(now * 100).toFixed(1)}%;width:${(Math.min(1 - now, add / k.w) * 100).toFixed(1)}%"></u>`)}
+      <div class="chips">${ppl.map(p => `<button class="chip" data-act="pkg" data-id="${p.id}">${esc(p.founder ? 'Te' : p.name)} ${p.pkg == null ? '· auto' : '📌'}</button>`).join('')}</div></div>`;
+  }).join('')}</div>`;
+}
 function phasesHTML(pr, f) {
   if (!pr.phases) return '';
   const i = E.phaseOf(pr);
-  return `<div class="chips">${pr.phases.map((p, k) => `<span class="chip ${k < i || i < 0 ? 'g' : k === i ? (f.slow < 1 ? 'w' : '') : 'dim'}">${k < i || i < 0 ? '✓ ' : ''}${esc(p.n)}${p.d ? ' 🎨' : ''}</span>`).join('')}</div>${f.slow < 1 ? `<p class="small w">A tervezéshez grafikus kell: nélküle csak ${Math.round(E.NODESIGN * 100)}%-os tempóban halad.</p>` : ''}${pr.ext ? `<div class="row between"><span class="small g">🎨 Külsős grafikus dolgozik rajta: ${fmt(E.extCost(S))}/hó, a tervezés végéig.</span><button class="btn sm" data-act="ext" data-id="${pr.id}" data-on="0">Lemondom</button></div>` : f.slow < 1 ? `<div class="row between"><span class="small dim">Külsős grafikus: teljes tempó, ${fmt(E.extCost(S))}/hó, amíg tart a tervezés.</span><button class="btn sm" data-act="ext" data-id="${pr.id}" data-on="1">Bérlek egyet</button></div>` : ''}`;
+  return `<div class="chips">${pr.phases.map((p, k) => `<span class="chip ${k < i || i < 0 ? 'g' : k === i ? (f.slow < 1 ? 'w' : '') : 'dim'}">${k < i || i < 0 ? '✓ ' : ''}${esc(p.n)}${p.d ? ' 🎨' : ''}</span>`).join('')}</div>${f.slow < 1 ? `<p class="small w">A tervezéshez grafikus kell: nélküle csak ${Math.round(E.NODESIGN * 100)}%-os tempóban halad.</p>` : ''}${pr.ext ? `<div class="row between"><span class="small g">🎨 Külsős grafikus dolgozik rajta: ${fmt(E.extCost(S))}/hó, a tervezés végéig.</span><button class="btn sm" data-act="ext" data-id="${pr.id}" data-on="0">Lemondom</button></div>` : f.slow < 1 ? `<div class="row between"><span class="small dim">Külsős grafikus: teljes tempó, ${fmt(E.extCost(S))}/hó, amíg tart a tervezés.</span><button class="btn sm" data-act="ext" data-id="${pr.id}" data-on="1">Bérlek egyet</button></div>` : ''}${pkgHTML(pr, f)}`;
 }
 function viewWork(F) {
   let h = `<button class="btn big pin" data-act="board" style="margin-top:10px">Beosztási tábla · ki hova menjen</button><h2>Ügyfélprojektek</h2>`;
@@ -3196,7 +3258,7 @@ function viewWork(F) {
     h += `<article class="card"><div class="row between"><b>${esc(o.type)}</b>${T ? `<span class="tag ${o.tag}">${esc(T.name)}</span>` : ''}</div>
       <div class="sub">${esc(o.client)} · ${o.tier ? o.tier + '★-os munka' : 'kisebb munka'}</div>
       <div class="facts"><span><b>${o.work}</b> pont</span><span><b>${o.months}</b> hónap</span><span>kb. <b>${Math.ceil(need)}</b> pont/hó kell</span><span class="money">${fmt(o.pay)}</span></div>
-      ${T ? `<p class="small dim">${esc(T.desc)}</p>` : ''}${o.phased ? `<p class="small dim">🏁 Fázisos: ${E.PHASES.map(p => p[0] + (p[2] ? ' 🎨' : '')).join(' → ')}. Lezárt fázisonként ${Math.round(E.PHASE_PAY * 100)}% részszámla. A tervezés grafikus nélkül ${Math.round(E.NODESIGN * 100)}%-os tempójú.</p>` : ''}<div class="chips">${fit}</div>
+      ${T ? `<p class="small dim">${esc(T.desc)}</p>` : ''}${o.phased ? `<p class="small dim">🏁 Fázisos: ${E.PHASES.map(p => p[0] + (p[2] ? ' 🎨' : '')).join(' → ')}, a fejlesztés ${o.tier >= 3 ? 3 : 2} párhuzamos csomagban. Lezárt fázisonként ${Math.round(E.PHASE_PAY * 100)}% részszámla. A tervezés grafikus nélkül ${Math.round(E.NODESIGN * 100)}%-os tempójú.</p>` : ''}<div class="chips">${fit}</div>
       <div class="row between" style="margin-top:8px"><span class="small dim">${o.expires <= S.month ? '<span class="w">Utolsó hónap, utána elmegy</span>' : `Lejár: ${o.expires}. hónap végén`}</span><button class="btn pri" data-act="accept" data-id="${o.id}">Elvállalom</button></div></article>`;
   }
   if (teaser) h += productHTML(F);
@@ -3902,6 +3964,7 @@ document.addEventListener('click', ev => {
     case 'nofire': case 'noquit': ui.confirm = null; break;
     case 'fireok': { const r = E.fire(S, id); act(r, r.msg || 'Elbocsátás megtörtént', 'bad'); } ui.confirm = null; break;
     case 'pickfor': showPick(b.dataset.t); return;
+    case 'pkg': { const r = E.setPkg(S, +b.dataset.id); if (act(r)) { const p = S.people.find(x => x.id === +b.dataset.id), pr = S.projects.find(x => 'p:' + x.id === p.assign); toast(r.pkg == null ? `${p.founder ? 'Te' : p.name}: automatikus csomag` : `${p.founder ? 'Te' : p.name} → ${pr.pk[r.pkg].n}`, 'g'); } break; }
     case 'ext': act(E.setExt(S, +b.dataset.id, b.dataset.on === '1'), b.dataset.on === '1' ? 'Külsős grafikus bérelve a tervezésre' : 'Külsős grafikus lemondva'); break;
     case 'board': ui.sel = null; showBoard(); return;
     case 'rsel': ui.rsel = ui.rsel === +b.dataset.id ? null : +b.dataset.id; sfx('tap'); break;
