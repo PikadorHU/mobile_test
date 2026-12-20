@@ -292,5 +292,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const strats = process.argv.slice(4);
   const E = loadEngine(file);
   if (process.env.LV && !E.LEVELS.some(l => l.key === process.env.LV)) { console.error(`Ismeretlen pálya: LV=${process.env.LV}. Lehetőségek: ${E.LEVELS.map(l => l.key).join(', ')}`); process.exit(1); }
-  for (const s of (strats.length ? strats : Object.keys(STRATS))) { const r = report(E, s, N, { events: process.env.EV, goals: process.env.GOALS, level: process.env.LV }); if (process.env.LV) { const st = r.map(x => x.over === "bankrupt" ? 0 : E.starsFor({ level: process.env.LV }, x)); console.log("   csillag 0/1/2/3:", [0,1,2,3].map(k => Math.round(st.filter(v => v === k).length / N * 100) + "%").join(" ")); } }
+  for (const s of (strats.length ? strats : Object.keys(STRATS))) { const r = report(E, s, N, { events: process.env.EV, goals: process.env.GOALS, level: process.env.LV }); if (process.env.LV) { const st = r.map(x => x.stars); console.log("   csillag 0/1/2/3:", [0,1,2,3].map(k => Math.round(st.filter(v => v === k).length / N * 100) + "%").join(" ")); } }
 }
