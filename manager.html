@@ -1665,6 +1665,19 @@ const marketPay = (S, p) => salaryFor(p.skill, p.trait, S);
 const payGap = (S, p) => p.salary / marketPay(S, p);          // 1 = piaci bér
 const motivated = (S, p) => !!(p.motiv && S.month <= p.motiv);
 const recentWin = (S, p) => p.win != null && S.month - p.win <= 1;
+// Pénzzel megtartható-e: magas stressz, ellenségek, kirekesztettség csökkenti az esélyt
+function keepChance(S, p) {
+  const foes = S.people.filter(m => m !== p && isFoe(S, p, m)).length;
+  const k = 0.95 - Math.max(0, p.stress - 50) * 0.012 - foes * 0.12 - (outcastRisk(p) > 0 ? 0.25 : 0) + (loyOf(p) >= 60 ? 0.05 : 0);
+  return Math.round(clamp(k, 0.2, 0.95) * 20) / 20;
+}
+function keepWhy(S, p) {
+  const w = [], foes = S.people.filter(m => m !== p && isFoe(S, p, m));
+  if (p.stress > 50) w.push(`${Math.round(p.stress)}% stressz`);
+  if (foes.length) w.push(`rossz viszony: ${foes.map(m => m.name).join(', ')}`);
+  if (outcastRisk(p) > 0) w.push('kirekesztettnek érzi magát');
+  return w;
+}
 function raiseAmt(S, p, kind) {
   if (kind === 'market') return Math.max(0, r50(marketPay(S, p) - p.salary));
   return Math.max(50, r50(p.salary * (kind === 'r10' ? 0.10 : 0.05)));
@@ -2427,8 +2440,10 @@ function endMonth(S) {
     const oc = outcastRisk(p), pr = payRisk(S, p), q = quitRisk(p.stress, p.loyal) + oc + pr;
     if (q > 0 && chance(S, q)) {
       const bye = farewell(S, p), lonely = oc > 0 && p.stress < 85;
-      if (pr > 0 && p.stress < 70 && !lonely) { leave(S, p); S.stats.quit++; S.stats.paidAway = (S.stats.paidAway || 0) + 1;
-        R.items.push(item('bad', `💶🚪 ${p.name} jobban fizető állást talált (eddig a piaci bér ${Math.round(payGap(S, p) * 100)}%-áért dolgozott), és felmondott. ${bye}`)); say(S, `${p.name} a jobb fizetés miatt felmondott. ${bye}`); continue; }
+      if (pr > 0 && p.stress < 70 && !lonely) { S.stats.paidAway = (S.stats.paidAway || 0) + 1;
+        (S.evq = S.evq || []).push({ id: 'leaving', ctx: { pid: p.id } });
+        R.items.push(item('bad', `💶🚪 ${p.name} jobban fizető állást talált, és felmondani készül. Még beszélhetsz vele.`)); continue; }
+      (S.evq = S.evq || []).push({ id: 'quit', ctx: { name: p.name, last: p.last, why: lonely ? 'lonely' : 'burn', bye, skill: p.skill, months: S.month - (p.joined || 1) } });
       leave(S, p); S.stats.quit++;
       for (const o of S.people) o.stress = clamp(o.stress + (lonely ? -2 : 5), 0, 100);
       R.items.push(item('bad', lonely ? `🚪 ${p.name} nem bírta tovább, hogy senki sem áll vele szóba, és felmondott. A csapat megkönnyebbült (−2 stressz). ${bye}` : `${p.name} kiégett és felmondott. ${bye}`));
@@ -2619,7 +2634,8 @@ function endMonth(S) {
   refreshCands(S);
   for (const p of freed) if (S.people.includes(p)) autoAssign(S, p);
   for (const p of S.people) if (where(S, p) === 'bench' && p.assign.startsWith('p:')) autoAssign(S, p);
-  S.event = forced || rollEvent(S);
+  if (forced) (S.evq = S.evq || []).push(forced);
+  S.event = (S.evq && S.evq.length ? S.evq.shift() : null) || rollEvent(S);
   R.event = S.event;
   S.report = R;
   return R;
@@ -2882,12 +2898,25 @@ const EVENTS = [
       { label: 'Ügyvédet és auditort fogadok', fx: { cash: -r100(4000 + S.debt * 80) } },
       { label: 'A csapat egy hónapig rendet rak', fx: { debt: -15, slow: true, stressTeam: 8 } },
       { label: 'Kockáztatok', risk: { p: 0.5, win: {}, lose: { cash: -r100(10000 + S.debt * 200), rep: -6 }, winText: 'Az ellenőr nem talált komoly hibát.', loseText: 'Bírságot kaptunk, és a sajtó is megírta.' } }] },
+  { id: 'leaving', w: 0, cd: 0, title: 'Felmondani készül',
+    when: () => null,
+    text: (S, c) => { const p = person(S, c.pid), w = keepWhy(S, p); return `${p.name} talált egy jobban fizető állást: most a piaci bér ${Math.round(payGap(S, p) * 100)}%-áért dolgozik. Mielőtt aláírja, még beszélni akar veled.${w.length ? ` A pénz nem biztos, hogy elég: ${w.join(', ')}.` : ''}`; },
+    choices: (S, c) => { const p = person(S, c.pid), k = keepChance(S, p), d = Math.max(50, r50(marketPay(S, p) - p.salary)), t = r50(p.salary * 0.1); return [
+      { label: `Piaci bérre emelem (+${fmt(d)}/hó)`, risk: { p: k, win: { salaryP: d, loyP: 20, stressP: -10 }, lose: { quitP: true }, winText: `${p.name} marad. Végre megbecsülve érzi magát.`, loseText: `${p.name} megköszönte, de már döntött. Elment.` } },
+      { label: `Ellenajánlat: +10% (+${fmt(t)}/hó)`, risk: { p: Math.round(k * 0.55 * 20) / 20, win: { salaryP: t, loyP: 5 }, lose: { quitP: true }, winText: `${p.name} elfogadta az ellenajánlatot, de nem lelkes.`, loseText: `${p.name} kevesellte az ajánlatot, és felmondott.` } },
+      { label: 'Elengedem', fx: { quitP: true } }]; } },
+  { id: 'quit', w: 0, cd: 0, title: 'Felmondott',
+    when: () => null,
+    text: (S, c) => `${c.name} ${c.why === 'lonely' ? 'nem bírta tovább, hogy senki sem áll vele szóba, és' : 'kiégett, és'} felmondott. ${c.bye}${c.skill ? ` Vele távozik egy ${c.skill}★ munkatárs tudása.` : ''}${c.why === 'lonely' ? ' A csapat megkönnyebbült (−2 stressz).' : ' A csapat stressze +5.'}`,
+    choices: (S, c) => [
+      { label: 'Tudomásul veszem', fx: {} },
+      { label: 'Búcsúztató a csapattal (−300 €)', fx: { cash: -300, stressTeam: -4 } }] },
   { id: 'poach', w: S => (S.rival ? 6 : 3) * (LV(S).poach || 1), cd: 6, title: 'Elcsábítanák',
     when: S => { const p = pickP(S, p => !p.founder && p.skill >= 3 && !p.loyal); return p && { pid: p.id }; },
-    text: (S, c) => `${person(S, c.pid).name} ajánlatot kapott egy nagy multitól: 40%-kal magasabb bért kínálnak neki. Még nem döntött, előbb veled beszélne.`,
+    text: (S, c) => { const p = person(S, c.pid), w = keepWhy(S, p); return `${p.name} ajánlatot kapott egy nagy multitól: 40%-kal magasabb bért kínálnak neki. Még nem döntött, előbb veled beszélne.${w.length ? ` Nem csak a pénzen múlik (${w.join(', ')}).` : ''}`; },
     choices: (S, c) => { const p = person(S, c.pid), raise = r50(p.salary * 0.4); return [
-      { label: 'Megadom a béremelést', fx: { salaryP: raise, stressP: -10, loyalP: true } },
-      { label: 'Részesedést adok neki', fx: { dilute: 0.01, loyalP: true, stressP: -15 } },
+      { label: 'Megadom a béremelést', risk: { p: keepChance(S, p), win: { salaryP: raise, stressP: -10, loyalP: true }, lose: { quitP: true }, winText: `${p.name} marad, és hálás a bizalomért.`, loseText: `${p.name} megköszönte, de nem a pénzen múlt. Elfogadta a multi ajánlatát.` } },
+      { label: 'Részesedést adok neki', risk: { p: Math.min(0.95, keepChance(S, p) + 0.05), win: { dilute: 0.01, loyalP: true, stressP: -15 }, lose: { quitP: true }, winText: `${p.name} résztulajdonos lett, és marad.`, loseText: `${p.name} nem kért a részesedésből. Elment.` } },
       { label: 'Elengedem', fx: { quitP: true } }]; } },
   { id: 'scope', w: 3, cd: 4, title: 'Menet közben bővülne',
     when: S => { const c = S.projects.filter(p => p.done < p.work * 0.7 && S.month <= p.deadline); if (!c.length) return null; const p = pick(S, c); return { prid: p.id, extra: Math.round(p.work * 0.3) }; },
@@ -3172,7 +3201,7 @@ function choose(S, i) {
   let text = '', good = null;
   if (ch.risk) { const win = chance(S, ch.risk.p); applyFx(S, win ? ch.risk.win : ch.risk.lose, c); text = win ? ch.risk.winText : ch.risk.loseText; good = win; }
   else applyFx(S, ch.fx || {}, c);
-  S.event = null;
+  S.event = S.evq && S.evq.length ? S.evq.shift() : null;
   say(S, `${E.title}: ${ch.label.toLowerCase()}.${text ? ' ' + text : ''}`);
   for (const p of S.people) if (where(S, p) === 'bench' && p.assign.startsWith('p:')) autoAssign(S, p);
   if (S.over) finish(S);
@@ -3237,7 +3266,7 @@ root.TycoonEngine = {
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
   setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, FLAG, dressedUp, isFem, AV_HALF, FEMALE, LADIES_WORK, LADIES_STRESS, phaseOf, inDesign, extCost, setExt, setPkg, SPILL, pkgCount, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
-  rewardFx, reward, raiseWhy, payGap, marketPay, motivated, RAISE_CD,
+  rewardFx, reward, raiseWhy, keepChance, payGap, marketPay, motivated, RAISE_CD,
   where, founder, person, project, idea, live, mrr, cap, stars, payroll, burn, salaryFor, hireFee, xpNeed, quitRisk, incidentRisk,
   qLabel, fxChips, fmt, fmtK, num, clamp
 };
@@ -4107,7 +4136,7 @@ const ITEM_IC = [[/Éles hiba|hiba a rendszerben/, 'bug'], [/hacker/i, 'hacker']
   [/Csúszik|kötbér/, 'month'], [/piacon|versenytárs/i, 'sales'], [/újra dolgozik|szabadság/, 'rest']];
 const KIND_IC = { goal: 'trophy', good: 'idea', level: 'rep', info: 'month', bad: 'stress' };
 const itemIcon = it => (ITEM_IC.find(([re]) => re.test(it.text)) || [0, KIND_IC[it.kind] || 'idea'])[1];
-const EVENT_IC = { gearfail: 'pcs', rivalPrice: 'sales', rivalClient: 'client', gdpr: 'security', poach: 'quit', scope: 'client', outage: 'fire', conf: 'conf',
+const EVENT_IC = { leaving: 'quit', quit: 'quit', gearfail: 'pcs', rivalPrice: 'sales', rivalClient: 'client', gdpr: 'security', poach: 'quit', scope: 'client', outage: 'fire', conf: 'conf',
   angel: 'invest', rival: 'sales', tender: 'client', team: 'pizza', audit: 'tax', coffee: 'coffee', grant: 'grant', influencer: 'influencer', raise: 'cash', burn: 'stress',
   hack: 'hacker', slowpay: 'month', intern: 'hire', oss: 'oss', exit: 'invest', remote: 'home', fuse: 'plug', referral: 'client', hackathon: 'idea', sick: 'sick',
   baby: 'baby', wedding: 'rings', petition: 'quit', stink: 'stress', romance: 'gift', jealous: 'stress', ownidea: 'idea', clash: 'stress', hero: 'trophy', hype: 'rep', beta: 'product', angry: 'angry', shark: 'shark', bridge: 'bank', term: 'invest' };
@@ -4501,6 +4530,7 @@ function onChoose(i) {
   save();
   if (r && r.text) { toast(r.text, r.good === false ? 'b' : r.good ? 'g' : ''); sfx(r.good === false ? 'bad' : 'good'); } else sfx('tap');
   if (S.over) { showEnd(); return; }
+  if (S.event) { render(); showEvent(); return; }
   closeModal(); render();
 }
 function act(r, okMsg, kind) {
