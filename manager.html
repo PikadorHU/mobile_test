@@ -1826,6 +1826,42 @@ function canRebrand(S) {
   if (S.cash < rebrandCost(S)) return { ok: false, why: `Kell ${fmt(rebrandCost(S))}` };
   return { ok: true };
 }
+// jótékonyság és PR-akciók: ritka, időszakos ajánlatok a boltban, főként 75 hírnév alatt
+const PR_DEALS = [
+  { key: 'shelter', i: '🐶', name: 'Adomány az állatmenhelynek', desc: 'A cég nevével ellátott kutyaólak. A fotón mindenki mosolyog, a kutyák is.', cost: 3000, rep: 5 },
+  { key: 'penguin', i: '🐧', name: 'Örökbe fogadunk egy pingvint', desc: 'Az állatkert táblája szerint a pingvin neve mostantól „Deploy”.', cost: 1500, rep: 3 },
+  { key: 'trees', i: '🌳', name: 'Minden commit után ültetünk egy fát', desc: 'Az erdész kissé aggódik a havi commitszám miatt.', cost: 4000, rep: 6 },
+  { key: 'kids', i: '🧒', name: 'Ingyenes kódolótábor gyerekeknek', desc: 'Egy kilencéves kijavít egy régi hibát a termékben. Kicsit kínos, de jó sajtó.', cost: 6000, rep: 8, stress: 4 },
+  { key: 'choir', i: '🎶', name: 'Céges kórus a karácsonyi vásáron', desc: 'Hamisan, de teljes szívből. A csapat is jól szórakozik.', cost: 2000, rep: 3, stress: -6 },
+  { key: 'football', i: '⚽', name: 'Szponzoráljuk a helyi kispályás focicsapatot', desc: 'A mezen a logó, a kapus a hálózati jelszó.', cost: 5000, rep: 6 },
+  { key: 'pizza', i: '🍕', name: 'Ingyen pizza a fél városnak', desc: 'A futárok sztrájkolnak, a város imád minket.', cost: 7000, rep: 9 },
+  { key: 'statue', i: '🗿', name: 'Szobor a kabalaállatunkról a főtéren', desc: 'Három méter, bronz, és pont úgy néz, mint aki fizetésemelést kér.', cost: 12000, rep: 13 },
+  { key: 'blood', i: '🩸', name: 'Céges véradás', desc: 'Olcsó, nemes, és a szervezők fánkot osztanak.', cost: 500, rep: 2 },
+  { key: 'sorry', i: '😢', name: 'Könnyes bocsánatkérő videó', desc: 'Az alapító egy tóparton kér bocsánatot. Vagy megható lesz, vagy mém.', cost: 800, rep: 6, risky: 0.35 },
+  { key: 'influ', i: '📱', name: 'Influenszer „őszinte” véleménye', desc: 'Kicsomagol egy szoftvert. Ha kiderül, hogy fizettünk érte, ciki.', cost: 2500, rep: 6, risky: 0.25 },
+  { key: 'granny', i: '👵', name: 'Számítógépes tanfolyam nagyiknak', desc: 'Az egyik nagyi azóta a legjobb tesztelőnk.', cost: 3500, rep: 5, stress: -2 }
+];
+const prCost = (S, d) => r100(d.cost * mod(S, 'wage'));
+const prDeal = S => S.prDeal && S.month <= S.prDeal.until ? PR_DEALS.find(d => d.key === S.prDeal.key) : null;
+function rollPRDeal(S, R) {
+  if (prDeal(S)) return;
+  if (!chance(S, S.rep < 75 ? (S.rep < 40 ? 0.3 : 0.2) : 0.04)) return;
+  const pool = PR_DEALS.filter(d => !(S.prUsed || []).includes(d.key));
+  const d = pick(S, pool.length ? pool : PR_DEALS);
+  S.prDeal = { key: d.key, until: S.month + 2 };
+  R.items.push(item('info', `${d.i} Új PR-lehetőség a boltban: ${d.name}. Két hónapig él.`));
+}
+function buyPR(S) {
+  const d = prDeal(S); if (!d) return fail('Ez a lehetőség már elmúlt.');
+  const c = prCost(S, d); if (S.cash < c) return fail(`Kell ${fmt(c)}`);
+  addCash(S, -c, 'marketing'); S.prDeal = null;
+  S.prUsed = [...(S.prUsed || []), d.key].slice(-6);
+  if (d.stress) for (const p of S.people) p.stress = clamp(p.stress + d.stress, 0, 100);
+  if (d.risky && chance(S, d.risky)) { S.rep = clamp(S.rep - 3, 0, 100); say(S, `${d.name}: balul sült el, mém lett belőle. −3 hírnév.`); return { ok: true, flop: true, msg: `${d.i} Balul sült el, mindenki rajtunk nevet. −3 hírnév` }; }
+  S.rep = clamp(S.rep + d.rep, 0, 100);
+  say(S, `${d.name}: +${d.rep} hírnév.`);
+  return { ok: true, msg: `${d.i} ${d.name}: +${d.rep} hírnév` };
+}
 function rebrand(S) {
   const c = canRebrand(S); if (!c.ok) return fail(c.why);
   addCash(S, -rebrandCost(S), 'invest');
@@ -2333,6 +2369,7 @@ function endMonth(S) {
     if (live(S) && prod.quality < 40) add(1, 'gyenge, hibás termék');
     // "csak hölgyek" ügyfél női ruhás férfi kollégával
     for (const pr of S.projects) if (pr.tag === 'ladies' && !pr.dressLeak && staff.some(p => where(S, p) === 'p:' + pr.id && dressedUp(pr, p))) { pr.dressLeak = true; add(2, `kitudódott a női ruhás munka (${pr.client})`, true); }
+    hit = Math.min(hit, 12);   // egy hónapban legfeljebb ennyit veszíthetsz a munkahelyi hírnévből
     if (hit > 0) {
       S.rep = clamp(S.rep - hit, 0, 100);
       S.flags.badPlace = (S.flags.badPlace || 0) + 1;
@@ -2346,6 +2383,8 @@ function endMonth(S) {
     if (S.goodSince == null || burnQuit || S.leftLog.includes(M)) S.goodSince = M;
     else if (M - S.goodSince >= 12 && staff.length) { S.goodSince = M; S.rep = clamp(S.rep + 3, 0, 100); R.items.push(item('good', '🌱 Egy éve senki sem égett ki és nem mondott fel: jó munkahely hírében álltok. +3 hírnév.')); }
   }
+
+  rollPRDeal(S, R);
 
   // 11) befektetői tárgyalás
   if (fundTry) {
@@ -3065,6 +3104,7 @@ function finish(S) {
 }
 
 root.TycoonEngine = {
+  PR_DEALS, prCost, prDeal, buyPR,
   LOAD_EASY, lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, BRANDS, pname, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, leadIn, mentorOf, pmOn, PM_FIT, PM_FIT_CAP, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
   FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, partnerOf, exesOf, relOf, relS, rels, REL, QUIRKS, quirkOf, fitOf, fitLabelP, outcastRisk, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
@@ -3828,6 +3868,8 @@ function viewShop(F) {
   }
   h += `</article>`;
   h += extrasHTML();
+  { const d = E.prDeal(S); if (d) { const c = E.prCost(S, d), left = S.prDeal.until - S.month;
+    h += `<h2>Jótékonyság és PR</h2><article class="card"><div class="row between wrap"><span class="small"><b>${d.i} ${esc(d.name)}</b><br><span class="dim">${esc(d.desc)} +${d.rep} hírnév${d.stress ? `, ${d.stress > 0 ? '+' : '−'}${Math.abs(d.stress)} stressz mindenkinek` : ''}${d.risky ? `, de ${Math.round(d.risky * 100)}% eséllyel balul sül el (−3 hírnév)` : ''}. ${left ? 'Még a következő hónapban is elérhető.' : 'Csak ebben a hónapban!'}</span></span><button class="btn sm ${S.cash >= c ? 'pri' : ''}" data-act="pr" ${S.cash >= c ? '' : 'disabled'}>Benne vagyunk · ${fmt(c)}</button></div></article>`; } }
   // marketing
   h += `<h2>Marketing</h2><article class="card"><div class="row between"><b>Havi keret</b><span class="money">${fmt(E.MARKETING[S.marketing])}/hó</span></div>
     <div class="seg" role="group" aria-label="Marketing szint">${E.MKT_NAMES.map((n, l) => `<button data-act="mkt" data-l="${l}" aria-pressed="${l === S.marketing}">${n}<br><span class="dim">${l ? fmtK(E.MARKETING[l]) : '0'}</span></button>`).join('')}</div>
@@ -4368,6 +4410,7 @@ document.addEventListener('click', ev => {
     case 'sellok': { ui.confirm = null; const r = E.sellProduct(S); if (act(r, r.ok ? `Eladva ${fmt(r.price)}-ért` : '', 'win')) buzz([20, 40, 60]); break; }
     case 'ipo': ui.confirm = 'ipo'; break;
     case 'ipook': { ui.confirm = null; const r = E.ipo(S); if (r.ok) { save(); render(); showEnd(); return; } act(r); break; }
+    case 'pr': { const r = E.buyPR(S); act(r, r.msg, r.flop ? 'bad' : 'good'); break; }
     case 'rebrand': act(E.rebrand(S), 'Arculatváltás kész: új külső, több felhasználó', 'good'); break;
     case 'upg': { const u = E.UPGRADES.find(x => x.key === b.dataset.k); act(E.buyUpgrade(S, b.dataset.k), u ? `${u.name}: ${u.desc.charAt(0).toLowerCase() + u.desc.slice(1)}` : '', 'good'); break; }
     case 'unupg': act(E.cancelUpgrade(S, b.dataset.k), 'Lemondva', 'tap'); break;
