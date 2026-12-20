@@ -239,6 +239,25 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;border-radius:12px;bo
 .items li.good::before{background:var(--acc)}.items li.bad::before{background:var(--bad)}.items li.level::before{background:var(--info)}.items li.goal::before{background:var(--warn)}
 .bigsum{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 4px}
 .bigsum b{font-size:28px}
+.sheet.report{padding-bottom:0}
+.rp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.rp-head h2{margin:2px 0 0}
+.rp-m{font-size:22px;font-weight:800}.rp-m .dim{font-size:14px}
+.rp-run{height:4px;border-radius:4px;background:var(--line);margin:10px 0 12px;overflow:hidden}.rp-run i{display:block;height:100%;background:var(--acc)}
+.rp-hero{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel2)}
+.rp-hero>div{display:flex;flex-direction:column;gap:2px;min-width:0}.rp-hero b.num{font-size:32px;line-height:1.1}
+.rp-hero.ok{border-color:#2c6b47;background:linear-gradient(135deg,#123020,var(--panel2))}.rp-hero.bad{border-color:#6b2c2c;background:linear-gradient(135deg,#2d1416,var(--panel2))}
+.spark{width:120px;height:34px;flex:none}.spark path{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round}.spark circle{fill:var(--acc)}.spark.dn path{stroke:var(--bad)}.spark.dn circle{fill:var(--bad)}.spark .z{stroke:var(--bad);stroke-dasharray:3 3;opacity:.6}
+.rp-kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.rp-kpi>div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;min-width:0}
+.rp-kpi span{font-size:12px;color:var(--dim)}.rp-kpi b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-kpi i{font-style:normal;font-size:12px;font-family:var(--num)}.rp-kpi .up{color:var(--acc)}.rp-kpi .dn{color:var(--bad)}.rp-kpi .d0{color:var(--dim)}
+.rp-sec{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}.rp-sec h3{margin:0;font-size:15px;letter-spacing:.02em}
+.rp-bal{display:flex;height:10px;border-radius:6px;overflow:hidden;gap:2px;background:var(--line)}.rp-bal i{display:block}.rp-bal .g,.rp-led .lb .g{background:var(--acc)}.rp-bal .b,.rp-led .lb .b{background:var(--bad)}
+.rp-flow details{margin-top:8px}.rp-flow summary{cursor:pointer;color:var(--dim);font-size:13px;min-height:32px;display:flex;align-items:center}
+.rp-led{list-style:none;padding:0;margin:4px 0}.rp-led li{display:grid;grid-template-columns:minmax(0,1fr) 70px auto;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.rp-led .lb{height:6px;border-radius:4px;background:#1a271f;overflow:hidden}.rp-led .lb i{display:block;height:100%;opacity:.8}.rp-led .num{text-align:right;font-family:var(--num)}
+.rp-grp .items{margin:0}.rp-quiet{margin:16px 0}
+.rp-foot{position:sticky;bottom:0;margin:14px -16px 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--panel) 30%)}
 .founders{display:grid;gap:8px}
 .faces{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,52px);gap:6px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity}
 .face{width:52px;height:52px;padding:2px;border-radius:50%;border:2px solid transparent;background:none;cursor:pointer;scroll-snap-align:start}
@@ -3646,7 +3665,7 @@ function sparkSVG() {
   if (H.length < 2) return '';
   const vals = H.map(x => x.val), cash = H.map(x => x.cash), mx = Math.max(1, ...vals, ...cash), mn = Math.min(0, ...cash);
   const pt = (a, i) => `${(i / (H.length - 1) * 300).toFixed(1)},${(52 - (a - mn) / (mx - mn) * 48).toFixed(1)}`;
-  return `<svg class="spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vals.map(pt).join(' ')}" fill="none" stroke="#3ddc84" stroke-width="2" vector-effect="non-scaling-stroke"/><polyline points="${cash.map(pt).join(' ')}" fill="none" stroke="#6cb6ff" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/></svg><div class="legend"><span><b style="background:#3ddc84"></b>cégérték</span><span><b style="background:#6cb6ff"></b>készpénz</span></div>`;
+  return `<svg class="spark${pts[pts.length - 1] < pts[0] ? ' dn' : ''}" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vals.map(pt).join(' ')}" fill="none" stroke="#3ddc84" stroke-width="2" vector-effect="non-scaling-stroke"/><polyline points="${cash.map(pt).join(' ')}" fill="none" stroke="#6cb6ff" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/></svg><div class="legend"><span><b style="background:#3ddc84"></b>cégérték</span><span><b style="background:#6cb6ff"></b>készpénz</span></div>`;
 }
 function optRow(label, desc, act, btn, c, pri) {
   return `<div class="row between wrap" style="margin-top:10px"><span class="small"><b>${label}</b><br><span class="dim">${desc}</span>${c && !c.ok ? `<br><span class="w">${esc(c.why)}</span>` : ''}</span><button class="btn sm ${pri ? 'pri' : ''}" data-act="${act}" ${c && !c.ok ? 'disabled' : ''}>${btn}</button></div>`;
@@ -3788,19 +3807,37 @@ const EVENT_IC = { gearfail: 'pcs', rivalPrice: 'sales', rivalClient: 'client', 
   hack: 'hacker', slowpay: 'month', intern: 'hire', oss: 'rep', exit: 'invest', remote: 'rest', fuse: 'fire', referral: 'client', hackathon: 'idea', sick: 'rest',
   baby: 'gift', wedding: 'cake', petition: 'quit', stink: 'stress', romance: 'gift', jealous: 'stress', ownidea: 'idea', clash: 'stress', hero: 'trophy', hype: 'rep', beta: 'product', angry: 'client', shark: 'cash', bridge: 'invest', term: 'invest' };
 function showReport(R) {
-  const L = R.ledger;
+  const L = R.ledger, H = S.hist, cur = H[H.length - 1] || {}, prev = H[H.length - 2];
   const inc = [['Előlegek', L.upfront], ['Végszámlák', L.final], ['Üzemeltetés', L.support], ['Termékbevétel', L.product], ['Egyéb bevétel', L.otherIn]].filter(x => x[1]);
   const out = [['Bérek', L.salary], ['Bérleti díj', L.rent], ['Irodai juttatások', L.perks], ['Szerver, felhő', L.hosting], ['Külső szolgáltatók', L.outsource], ['Marketing', L.marketing], ['Hitel', L.loan], ['Felvétel, végkielégítés', L.hiring], ['Beruházás', L.invest], ['Hibajavítás', L.incident], ['Egyéb kiadás', L.otherOut]].filter(x => x[1]);
-  const net = R.close - R.open;
-  const order = { goal: 0, good: 1, level: 2, info: 3, bad: 4 };
-  const items = R.items.slice().sort((a, b) => order[a.kind] - order[b.kind]);
-  openModal(`<p class="kicker">Havi jelentés</p><h2 id="mTitle">${R.month}. hónap lezárva</h2>
+  const net = R.close - R.open, sum = a => a.reduce((t, x) => t + Math.abs(x[1]), 0), tin = sum(inc), tout = sum(out), big = Math.max(tin, tout, 1);
+  const total = E.months(S), runPct = Math.round(R.month / total * 100);
+  // mutatók az előző hónaphoz képest
+  const dl = (k, f) => prev && cur[k] != null ? cur[k] - prev[k] : null;
+  const dTxt = (d, f) => d == null || !Math.round(d) ? '<i class="d0">±0</i>' : `<i class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${f(Math.abs(d))}</i>`;
+  const kpis = [['Egyenleg', fmtK(R.close), prev ? R.close - prev.cash : net, fmtK, R.close < 0], ['Havi bevétel (MRR)', fmtK(cur.mrr || 0), dl('mrr'), fmtK],
+    ['Cégérték', fmtK(cur.val || 0), dl('val'), fmtK], ['Hírnév', Math.round(cur.rep || S.rep), dl('rep'), x => Math.round(x)]];
+  // egyenleg-görbe az eddigi hónapokból
+  const pts = H.slice(-12).map(h => h.cash), spark = (() => { if (pts.length < 2) return '';
+    const lo = Math.min(0, ...pts), hi = Math.max(...pts), w = 120, h = 34, x = i => i / (pts.length - 1) * w, y = v => h - 2 - (v - lo) / ((hi - lo) || 1) * (h - 4);
+    const d = pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true">${lo < 0 ? `<line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" class="z"/>` : ''}<path d="${d}"/><circle cx="${x(pts.length - 1)}" cy="${y(pts[pts.length - 1])}" r="3"/></svg>`; })();
+  const rows = (arr, c) => arr.slice().sort((p, q) => Math.abs(q[1]) - Math.abs(p[1])).map(x => `<li><span>${x[0]}</span><span class="lb"><i class="${c}" style="width:${Math.max(3, Math.round(Math.abs(x[1]) / big * 100))}%"></i></span><span class="num ${c}">${sgn(x[1])}${NB}€</span></li>`).join('');
+  const groups = [['Kiemelt', ['goal', 'good', 'level'], 'g'], ['Figyelem', ['bad'], 'b'], ['Hírek', ['info'], 'i']]
+    .map(([t, ks, c]) => [t, R.items.filter(it => ks.includes(it.kind)).sort((p, q) => ks.indexOf(p.kind) - ks.indexOf(q.kind)), c]).filter(g => g[1].length);
+  const mood = net > 0 && !R.items.some(i => i.kind === 'bad') ? 'ok' : net < 0 || R.close < 0 ? 'bad' : 'mix';
+  openModal(`<div class="rp-head"><div><p class="kicker">Havi jelentés</p><h2 id="mTitle">${R.month}. hónap lezárva</h2></div><span class="rp-m num">${R.month}<span class="dim">/${total}</span></span></div>
+    <div class="rp-run" aria-label="A futás ${runPct}%-a telt el"><i style="width:${runPct}%"></i></div>
     ${R.launch ? `<div class="launch"><span class="gl">Megjelent!</span><b>${esc(R.launch.brand)}</b><small>${esc(R.launch.idea)} ${esc(R.launch.who)} · ${E.num(R.launch.users)} felhasználó az első napon · ${fmt(R.launch.mrr)}/hó</small></div>` : ''}
-    <div class="bigsum"><span class="dim">Eredmény</span><b class="num ${net >= 0 ? 'g' : 'b'}" id="rNet" data-from="0">${fmt(0)}</b></div>
-    <div class="kv">${inc.map(x => `<span>${x[0]}</span><span class="g">${sgn(x[1])}${NB}€</span>`).join('')}${out.map(x => `<span>${x[0]}</span><span class="b">${sgn(x[1])}${NB}€</span>`).join('')}<span class="tot">Egyenleg</span><span class="tot ${R.close < 0 ? 'b' : ''}">${fmt(R.close)}</span></div>
-    ${items.length ? `<ul class="items">${items.map(it => `<li class="${it.kind}">${ico(itemIcon(it), 22, 'itic')}${esc(it.text.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}</li>`).join('')}</ul>` : '<p class="small dim">Csendes hónap volt.</p>'}
-    <button class="btn pri big" data-act="next" data-focus>${S.over ? 'Eredmény' : S.event ? 'Tovább: döntés vár' : 'Tovább'}</button>`);
+    <section class="rp-hero ${mood}"><div><span class="small dim">A hónap eredménye</span><b class="num" id="rNet" data-from="0">${fmt(0)}</b><span class="small dim">${fmt(R.open)} → <b class="${R.close < 0 ? 'b' : ''}">${fmt(R.close)}</b></span></div>${spark}</section>
+    <div class="rp-kpi">${kpis.map(([l, v, d, f, bad]) => `<div><span>${l}</span><b class="num ${bad ? 'b' : ''}">${v}</b>${dTxt(d, f)}</div>`).join('')}</div>
+    <section class="rp-flow"><div class="rp-sec"><h3>Pénzmozgás</h3><span class="small dim">be ${fmtK(tin)} · ki ${fmtK(tout)}</span></div>
+      <div class="rp-bal" aria-hidden="true"><i class="g" style="width:${Math.round(tin / (tin + tout || 1) * 100)}%"></i><i class="b" style="width:${Math.round(tout / (tin + tout || 1) * 100)}%"></i></div>
+      <details ${inc.length + out.length <= 5 ? 'open' : ''}><summary>Tételek (${inc.length + out.length})</summary><ul class="rp-led">${rows(inc, 'g')}${rows(out, 'b')}</ul></details></section>
+    ${groups.length ? groups.map(([t, its, c]) => `<section class="rp-grp"><div class="rp-sec"><h3>${t}</h3><span class="chip ${c}">${its.length}</span></div><ul class="items">${its.map(it => `<li class="${it.kind}">${ico(itemIcon(it), 22, 'itic')}${esc(it.text.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}</li>`).join('')}</ul></section>`).join('') : '<p class="small dim rp-quiet">Csendes hónap volt.</p>'}
+    <div class="rp-foot"><button class="btn pri big" data-act="next" data-focus>${S.over ? 'Eredmény' : S.event ? 'Tovább: döntés vár' : `Tovább a(z) ${R.month + 1}. hónapra`}</button></div>`, 'report');
   countUp($('#rNet'), net, fmtSigned);
+  $('#rNet').classList.add(net >= 0 ? 'g' : 'b');
   if (R.launch || R.items.some(i => i.kind === 'goal')) { sfx('win'); buzz([20, 40, 20]); }
   else if (R.items.some(i => i.kind === 'level')) sfx('level');
   else if (net < 0 || R.items.some(i => i.kind === 'bad')) sfx('bad');

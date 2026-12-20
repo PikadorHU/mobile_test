@@ -499,9 +499,12 @@ Mit mutatnak a számok:
   - az ajánlatokon jelzés, hogy belefér-e a szabad kapacitásba;
   - az alsó sávban a várható egyenleg és a legfontosabb figyelmeztetés.
 - **Havi jelentés:**
-  - felpörgő eredményszám;
-  - könyvelés soronként;
-  - események fontossági sorrendben: célok, sikerek, szintlépések, bajok.
+  - fejléc a futás állásával (hónap / összes, haladássáv);
+  - kiemelt eredménydoboz: felpörgő eredményszám, nyitó → záró egyenleg, az utolsó 12 hónap egyenleggörbéje (zöld, ha nő, piros, ha csökken);
+  - négy mutatócsempe az előző hónaphoz mért változással: egyenleg, MRR, cégérték, hírnév;
+  - pénzmozgás: be/ki arányt mutató sáv, alatta lenyitható tételsor nagyság szerint, arányos minisávokkal;
+  - események csoportosítva: Kiemelt (célok, sikerek, szintlépések), Figyelem (bajok), Hírek;
+  - alul ragadós „Tovább” gomb.
 - **Visszajelzés:**
   - rövid WebAudio-hangok és rezgés (kikapcsolható);
   - felugró értesítések;
