@@ -141,13 +141,15 @@ function smartTurn(E, S, cfg, T) {
   const nMaint = S.people.length >= 3 ? (S.debt > 55 ? 2 : S.debt > cfg.maintAt ? 1 : 0) + Math.ceil(supNeed / 11) : 0;
   // pályacél: ha zászlóshajó kell és épp fut egy, arra kerül a csapat, a termékre legfeljebb 1 ember jut
   const flagRun = E.LV && E.LV(S).flagGoal && (S.stats.flagship || 0) < E.LV(S).flagGoal.need && S.projects.some(pr => pr.flag);
-  const prodN = S.product ? (flagRun ? (E.live(S) ? 0 : 1) : Math.max(1, Math.round(S.people.length * cfg.prodShare))) : 0;
   const role = new Map();
   if (cfg.fund && E.canFund(S) && F.assign !== 'rest') role.set(F, 'fund');
   else if (F.trait === 'uzleti' && S.people.length >= 3) role.set(F, 'sales');
   else if (S.offers.length < 2 && S.people.length >= 3 && !(S.product && S.people.length < 4)) role.set(F, 'sales');
   const maintC = nonF.filter(p => !role.has(p)).sort((a, b) => (b.trait === 'precis') - (a.trait === 'precis') || (b.assign === 'maint') - (a.assign === 'maint') || a.skill - b.skill);
   for (let k = 0; k < nMaint && maintC[k]; k++) role.set(maintC[k], 'maint');
+  // termékre a karbantartás után megmaradt emberek egy része jut; ha fogy a pénz és a termék nem tartja el a céget, legfeljebb 1 ember
+  const freeN = ppl.filter(p => !role.has(p)).length, broke = E.mrr(S) < E.burn(S) * 0.6 && S.cash < E.burn(S) * 6;
+  const prodN = S.product ? (flagRun ? (E.live(S) ? 0 : 1) : broke ? 1 : Math.max(1, Math.round(freeN * cfg.prodShare))) : 0;
   const prodC = ppl.filter(p => !role.has(p)).sort((a, b) => (b.assign === 'product') - (a.assign === 'product') || b.skill - a.skill);
   for (let k = 0; k < prodN && prodC[k]; k++) role.set(prodC[k], 'product');
   if (S.next && !E.nextReady(S)) { const nc = ppl.filter(p => !p.founder && (!role.has(p) || role.get(p) === 'product')).sort((a, b) => (b.assign === 'next') - (a.assign === 'next') || a.skill - b.skill); for (let k = 0; k < Math.max(1, Math.round(S.people.length / 5)) && nc[k]; k++) role.set(nc[k], 'next'); }
