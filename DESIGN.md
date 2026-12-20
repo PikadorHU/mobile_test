@@ -147,7 +147,7 @@ Ajánlatok:
 Projektek:
 - **Előleg:** a díj 30%-a azonnal. A többi leszállításkor jár.
 - **Csúszás:** havonta −2 hírnév és 15% kötbér a hátralévő díjból. Három késett hónap után az ügyfél felbontja a szerződést (−8 hírnév).
-- **Minőség:** az átlagos tudás emeli; a kódkáosz, a hajtás és a késés rontja. Ez dönti el a hírnévjutalmat és az üzemeltetési ajánlat esélyét.
+- **Minőség:** az átlagos tudás emeli; a kódkáosz, a hajtás és a késés rontja. A határidő előtti befejezés hónaponként +0,05 minőséget ad, legfeljebb két hónapig (+0,1). Ez dönti el a hírnévjutalmat és az üzemeltetési ajánlat esélyét.
 
 Címkék (az ajánlatok felén):
 

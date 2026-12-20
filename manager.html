@@ -1198,12 +1198,14 @@ function plan(S) {
   }
   return P;
 }
-function projQuality(S, pr, extra) {
+const EARLY_Q = 0.05, EARLY_MAX = 2;   // korai befejezés: határidő előtti hónaponként +0,05 minőség, legfeljebb 2 hónapig
+const earlyBy = (pr, m) => clamp(pr.deadline - m, 0, EARLY_MAX);
+function projQuality(S, pr, extra, early = 0) {
   const wp = pr.wp + (extra ? extra.wp : 0), sk = pr.skillWP + (extra ? extra.skill : 0);
   const cr = pr.crunchWP + (extra && S.crunch ? extra.wp : 0);
   const avg = wp > 0 ? sk / wp : 2;
   const des = (pr.designed || (extra && extra.design) ? 0.1 : 0) + (pr.loved || (extra && extra.love) ? 0.08 : 0);   // szerelmes grafikus: ihletett munka
-  return clamp(0.35 + des + avg * 0.12 - S.debt / 160 - (wp > 0 ? cr / wp : 0) * 0.2 - pr.late * 0.05, 0, 1);
+  return clamp(0.35 + des + avg * 0.12 - S.debt / 160 - (wp > 0 ? cr / wp : 0) * 0.2 - pr.late * 0.05 + early * EARLY_Q, 0, 1);
 }
 function qLabel(q) { return q >= 0.7 ? 'Kiváló' : q >= 0.45 ? 'Jó' : q >= 0.25 ? 'Közepes' : 'Gyenge'; }
 function qualityDecay(S) { return 1.5 + (LV(S).extras ? Math.min(mrr(S), 80000) : mrr(S)) / 4000; }   // nagyobb termék = több karbantartás
@@ -1229,7 +1231,7 @@ function forecast(S) {
     const months = rem < OT_LEFT ? 1 : o.wp > 0 ? Math.floor((rem - OT_LEFT) / o.wp + 1e-9) + 1 : Infinity;   // az utolsó <1 pontot túlórában befejezik
     const eta = S.month + months - 1;
     const status = !isFinite(months) ? 'idle' : eta <= pr.deadline ? 'ok' : eta <= pr.deadline + 1 ? 'risk' : 'late';
-    proj[pr.id] = { rate: o.wp, n: o.n, eff: o.eff, help: o.help || 0, months, eta, status, q: qLabel(projQuality(S, pr, o)), design: o.design, lead: o.lead };
+    proj[pr.id] = { rate: o.wp, n: o.n, eff: o.eff, help: o.help || 0, months, eta, status, q: qLabel(projQuality(S, pr, o, isFinite(months) ? earlyBy(pr, eta) : 0)), early: isFinite(months) ? earlyBy(pr, eta) : 0, design: o.design, lead: o.lead };
     if (o.wp > 0 && pr.done + o.wp > pr.work - OT_LEFT) inc += pr.pay - pr.paid;
   }
   const per = {};
@@ -1823,7 +1825,7 @@ function endMonth(S) {
   for (const pr of [...S.projects]) {
     const team = S.people.filter(p => p.assign === 'p:' + pr.id);
     if (pr.done >= pr.work) {
-      const q = projQuality(S, pr), T = pr.tag ? TAGS[pr.tag] : {};
+      const early = earlyBy(pr, S.month), q = projQuality(S, pr, null, early), T = pr.tag ? TAGS[pr.tag] : {};
       const rest = Math.max(0, pr.pay - pr.paid);
       let rep = TIER_REP[pr.tier] * (q >= 0.7 ? 1.5 : q >= 0.45 ? 1 : q >= 0.25 ? 0.4 : -0.5) * (T.rep || 1);
       if (pr.tag === 'picky') rep = q >= 0.7 ? rep * 2 : q < 0.45 ? -4 : rep;
@@ -1840,7 +1842,7 @@ function endMonth(S) {
       S.stats.delivered++; S.lastShip = S.month; if (pr.tier >= 3) S.stats.bigDeal = (S.stats.bigDeal || 0) + 1;
       for (const p of team) p.ships = (p.ships || 0) + 1;
       const names = team.map(p => p.founder ? 'te' : p.name);
-      R.items.push(item('good', `Leszállítva: ${pr.type} (${pr.client}) · ${qLabel(q)} munka · ${rep >= 0 ? '+' : ''}${rep.toFixed(1).replace('.', ',')} hírnév${names.length ? ' · ' + names.join(', ') + ' munkája' : ''}`));
+      R.items.push(item('good', `Leszállítva: ${pr.type} (${pr.client}) · ${qLabel(q)} munka${early ? ` · ⏱️ ${early} hónappal korábban, +${early * 5}% minőség` : ''} · ${rep >= 0 ? '+' : ''}${rep.toFixed(1).replace('.', ',')} hírnév${names.length ? ' · ' + names.join(', ') + ' munkája' : ''}`));
       if (q >= 0.45 && chance(S, 0.2 + pr.tier * 0.1 + (q >= 0.7 ? 0.15 : 0))) {
         const fee = r50(pr.work * 14), o = { id: ++S.uid, kind: 'support', client: pr.client, type: 'Üzemeltetés', tier: pr.tier, fee, need: Math.max(2, Math.round(fee / 160)), months: 12, expires: S.month + 2 };
         S.offers.push(o);
@@ -3109,7 +3111,7 @@ function teamHTML(team) {
 function projStatus(pr, f) {
   if (S.month > pr.deadline) return ['b', pr.late >= 2 ? 'Késésben! Ha ebben a hónapban sem lesz kész, felbontják.' : 'Késésben! Két hónapod van, utána felbontják.'];
   if (f.status === 'idle') return ['b', 'Senki sem dolgozik rajta'];
-  if (f.status === 'ok') return ['g', f.months <= 1 ? 'Ebben a hónapban elkészül' : `Kész: ${f.eta}. hónap végére (határidő: ${pr.deadline}.)`];
+  if (f.status === 'ok') return ['g', (f.months <= 1 ? 'Ebben a hónapban elkészül' : `Kész: ${f.eta}. hónap végére (határidő: ${pr.deadline}.)`) + (f.early ? ` · korai befejezés: +${f.early * 5}% minőség` : '')];
   if (f.status === 'risk') return ['w', `Szoros: ${f.eta}. hónapra lesz kész, a határidő ${pr.deadline}.`];
   return ['b', `Csúszni fog: kb. ${isFinite(f.eta) ? f.eta + '.' : '?'} hónap, a határidő ${pr.deadline}.`];
 }
