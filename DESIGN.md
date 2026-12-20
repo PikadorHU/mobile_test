@@ -163,6 +163,7 @@ Címkék (az ajánlatok felén):
 **Fázisos projektek:**
 - Minden 3★ és 4★ munka, valamint a 2★-os munkák 30%-a fázisos: *Tervezés 🎨 (25%) → Fejlesztés (55%) → Tesztelés (20%)*.
 - A tervezési fázis grafikust kér. Ha nincs grafikus a projekten, csak 70%-os tempóban halad (a besegítők munkája is).
+- **Külsős grafikus:** a projektkártyán bérelhető a tervezési fázisra. Havidíja egy 3★-os grafikus bérének másfélszerese (Budapesten 3 150 €/hó). Teljes tempót ad, de design-bónuszt nem: az csak a saját grafikussal jár. A tervezés végén magától lejár, és közben bármikor lemondható.
 - Minden lezárt, nem utolsó fázis után 20% részszámla jár (30% előleg + 20% + 20% + 30% végszámla). Ettől jobb a pénzfolyam, és a grafikus felvétele a nagy munkáknál valódi döntés lesz.
 - Balansz (150 futás): a grafikust nem vevő ügynökségi bot medián pontszáma változatlan (971k), a bukott projektek átlaga 0,3-ról 0,7-re nőtt.
 

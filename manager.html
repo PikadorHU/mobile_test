@@ -916,7 +916,16 @@ const PHASES = [['Tervezés', 0.25, true], ['Fejlesztés', 0.55, false], ['Teszt
 const PHASE_PAY = 0.2, NODESIGN = 0.7;   // részszámla fázisonként a díjból; grafikus nélkül a tervezés ennyire halad
 function makePhases(work) { let c = 0; return PHASES.map(([n, f, d], i) => ({ n, end: i === PHASES.length - 1 ? work : (c += Math.round(work * f)), d })); }
 const phaseOf = pr => pr.phases ? pr.phases.findIndex(f => pr.done < f.end) : -1;
-const phaseSlow = (pr, team) => { const i = phaseOf(pr); return i >= 0 && pr.phases[i].d && !designOn(null, team) ? NODESIGN : 1; };
+const inDesign = pr => { const i = phaseOf(pr); return i >= 0 && pr.phases[i].d; };
+const phaseSlow = (pr, team) => inDesign(pr) && !pr.ext && !designOn(null, team) ? NODESIGN : 1;
+// külsős grafikus: havidíjért a tervezési fázisban teljes tempót ad (design-bónuszt nem, az a saját grafikusé)
+const extCost = S => r50(salaryFor(3, 'grafikus', S) * 1.5);
+const extTotal = S => S.projects.reduce((a, pr) => a + (pr.ext && inDesign(pr) ? extCost(S) : 0), 0);
+function setExt(S, id, on) {
+  const pr = S.projects.find(x => x.id === id); if (!pr) return fail('Nincs ilyen projekt.');
+  if (on && !inDesign(pr)) return fail('Csak a tervezési fázisban kell grafikus.');
+  pr.ext = !!on; return { ok: true };
+}
 
 const FIRST = ['Anna', 'Bence', 'Csilla', 'Dániel', 'Eszter', 'Ferenc', 'Gábor', 'Hanna', 'Ivett', 'Jenő', 'Kata', 'Levente', 'Márk', 'Nóra', 'Olivér', 'Petra', 'Réka', 'Soma', 'Tamás', 'Vivien', 'Zsófi', 'Ádám', 'Bálint', 'Dóra', 'Emese', 'Gergő', 'Lili', 'Máté', 'Zoltán', 'Boglárka', 'Kristóf', 'Luca'];
 const LAST = ['Nagy', 'Kovács', 'Tóth', 'Szabó', 'Horváth', 'Varga', 'Kiss', 'Molnár', 'Németh', 'Farkas', 'Balogh', 'Papp', 'Takács', 'Juhász', 'Mészáros', 'Simon', 'Fekete', 'Szilágyi', 'Török', 'Fehér'];
@@ -933,7 +942,7 @@ const rentOf = (S, i) => r50(OFFICES[i == null ? S.office : i].rent * mod(S, 're
 const moveCost = (S, i) => r100(OFFICES[i].move * mod(S, 'rent'));
 const stars = S => Math.floor(S.rep / 20);
 const payroll = S => S.people.reduce((a, p) => a + p.salary, 0);
-const burn = S => payroll(S) + rentOf(S) + upgUpkeep(S) + hosting(S).cost + qaFee(S) + supportFee(S) + MARKETING[S.marketing] + (S.loan ? S.loan.pay : 0);
+const burn = S => extTotal(S) + payroll(S) + rentOf(S) + upgUpkeep(S) + hosting(S).cost + qaFee(S) + supportFee(S) + MARKETING[S.marketing] + (S.loan ? S.loan.pay : 0);
 function salaryFor(skill, trait, S) { return r50((600 + skill * 500) * (TRAITS[trait].pay || 1) * (S ? mod(S, 'wage') : 1)); }
 function hireFee(c) { return c.from ? 0 : r50(c.salary * 0.5); }
 const ACQ_STAY = 2;   // a felvásárolt cég át nem vett emberei ennyi hónapig felvehetők maradnak
@@ -1774,7 +1783,7 @@ function endMonth(S) {
 
   // 1) munka a projekteken és a terméken
   for (const pr of S.projects) {
-    const o = P.proj[pr.id]; if (o.design) pr.designed = true; if (o.love) pr.loved = true; const ph0 = phaseOf(pr); pr.done = Math.min(pr.work, pr.done + o.wp); pr.wp += o.wp; pr.skillWP += o.skill; if (S.crunch) pr.crunchWP += o.wp;
+    const o = P.proj[pr.id]; if (o.design) pr.designed = true; if (o.love) pr.loved = true; const ph0 = phaseOf(pr); if (pr.ext && inDesign(pr)) addCash(S, -extCost(S), 'outsource'); pr.done = Math.min(pr.work, pr.done + o.wp); pr.wp += o.wp; pr.skillWP += o.skill; if (S.crunch) pr.crunchWP += o.wp;
     // Ha 1 pontnál kevesebb maradna, valaki túlórában befejezi, és bónuszt kap érte
     if (o.wp > 0 && pr.done < pr.work && pr.work - pr.done < OT_LEFT) {
       pr.done = pr.work;
@@ -1784,6 +1793,7 @@ function endMonth(S) {
       const m = Math.max(0, Math.min(r100(pr.pay * PHASE_PAY), pr.pay - pr.paid)); pr.paid += m; addCash(S, m, 'final');
       R.items.push(item('good', `🏁 ${pr.client}: lezárult a(z) ${pr.phases[i].n.toLowerCase()} fázis, részszámla ${fmt(m)}.`));
     }
+    if (pr.ext && !inDesign(pr)) { pr.ext = false; R.items.push(item('info', `🎨 A külsős grafikus végzett a(z) ${pr.client} terveivel, a szerződése lejárt.`)); }
   }
   const prod = S.product;
   if (prod && prod.stage === 'mvp') {
@@ -2678,7 +2688,7 @@ root.TycoonEngine = {
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
-  setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, phaseOf, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
+  setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, phaseOf, inDesign, extCost, setExt, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
   where, founder, person, project, idea, live, mrr, cap, stars, payroll, burn, salaryFor, hireFee, xpNeed, quitRisk, incidentRisk,
   qLabel, fxChips, fmt, fmtK, num, clamp
 };
@@ -3138,7 +3148,7 @@ function projStatus(pr, f) {
 function phasesHTML(pr, f) {
   if (!pr.phases) return '';
   const i = E.phaseOf(pr);
-  return `<div class="chips">${pr.phases.map((p, k) => `<span class="chip ${k < i || i < 0 ? 'g' : k === i ? (f.slow < 1 ? 'w' : '') : 'dim'}">${k < i || i < 0 ? '✓ ' : ''}${esc(p.n)}${p.d ? ' 🎨' : ''}</span>`).join('')}</div>${f.slow < 1 ? `<p class="small w">A tervezéshez grafikus kell: nélküle csak ${Math.round(E.NODESIGN * 100)}%-os tempóban halad.</p>` : ''}`;
+  return `<div class="chips">${pr.phases.map((p, k) => `<span class="chip ${k < i || i < 0 ? 'g' : k === i ? (f.slow < 1 ? 'w' : '') : 'dim'}">${k < i || i < 0 ? '✓ ' : ''}${esc(p.n)}${p.d ? ' 🎨' : ''}</span>`).join('')}</div>${f.slow < 1 ? `<p class="small w">A tervezéshez grafikus kell: nélküle csak ${Math.round(E.NODESIGN * 100)}%-os tempóban halad.</p>` : ''}${pr.ext ? `<div class="row between"><span class="small g">🎨 Külsős grafikus dolgozik rajta: ${fmt(E.extCost(S))}/hó, a tervezés végéig.</span><button class="btn sm" data-act="ext" data-id="${pr.id}" data-on="0">Lemondom</button></div>` : f.slow < 1 ? `<div class="row between"><span class="small dim">Külsős grafikus: teljes tempó, ${fmt(E.extCost(S))}/hó, amíg tart a tervezés.</span><button class="btn sm" data-act="ext" data-id="${pr.id}" data-on="1">Bérlek egyet</button></div>` : ''}`;
 }
 function viewWork(F) {
   let h = `<button class="btn big pin" data-act="board" style="margin-top:10px">Beosztási tábla · ki hova menjen</button><h2>Ügyfélprojektek</h2>`;
@@ -3892,6 +3902,7 @@ document.addEventListener('click', ev => {
     case 'nofire': case 'noquit': ui.confirm = null; break;
     case 'fireok': { const r = E.fire(S, id); act(r, r.msg || 'Elbocsátás megtörtént', 'bad'); } ui.confirm = null; break;
     case 'pickfor': showPick(b.dataset.t); return;
+    case 'ext': act(E.setExt(S, +b.dataset.id, b.dataset.on === '1'), b.dataset.on === '1' ? 'Külsős grafikus bérelve a tervezésre' : 'Külsős grafikus lemondva'); break;
     case 'board': ui.sel = null; showBoard(); return;
     case 'rsel': ui.rsel = ui.rsel === +b.dataset.id ? null : +b.dataset.id; sfx('tap'); break;
     case 'bsel': ui.sel = ui.sel === id ? null : id; sfx('tap'); showBoard(); return;
