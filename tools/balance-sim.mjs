@@ -131,7 +131,8 @@ function smartTurn(E, S, cfg, T) {
   for (const o of S.offers.slice().sort((a, b) => b.tier - a.tier || b.pay / b.work - a.pay / a.work)) {
     if (o.kind === 'support') { if (S.people.length >= 3) { E.accept(S, o.id); T.dec++; } continue; }
     if (o.tag === 'risky' && S.cash < 15000) continue;
-    if (committed(S) + o.work / o.months <= clientCap() * cfg.slack) { E.accept(S, o.id); T.dec++; }
+    const G = E.LV && E.LV(S).giga, needGiga = G && o.tier >= G.tier && (S.stats.giga || 0) < G.need && !S.projects.some(pr => pr.tier >= G.tier);
+    if (needGiga || committed(S) + o.work / o.months <= clientCap() * cfg.slack) { E.accept(S, o.id); T.dec++; }
   }
   // felvétel
   const load = committed(S) / Math.max(1, clientCap());
