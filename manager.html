@@ -109,7 +109,7 @@ select:disabled{opacity:.6}
 .stat.pop.up b{animation:pop .45s ease;color:var(--acc)}
 .stat.pop.down b{animation:pop .45s ease;color:var(--bad)}
 .stat.pop b{transition:color 1.2s}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 10px 10px}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:4px 10px 10px}
 #tabs button{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;font-weight:700;position:relative}
 #tabs button[aria-selected=true]{background:var(--acc);color:var(--acc-ink);border-color:transparent}
 #tabs i{position:absolute;top:-6px;right:8px;font-style:normal;font-size:12px;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--warn);color:#1b1300;font-weight:800}
@@ -293,7 +293,7 @@ body.w3 #view{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.wide .col{overflow-y:auto;min-height:0;padding:0 6px 28px;overscroll-behavior:contain}
 body.wide .colh{display:block;position:sticky;top:0;z-index:2;margin:0 -6px;padding:8px 6px 6px;background:var(--bg);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);border-bottom:1px solid var(--line)}
 body.w3 #tabs{display:none}
-body.wide:not(.w3) #tabs{grid-template-columns:repeat(3,1fr);padding:4px 2px 2px}
+body.wide:not(.w3) #tabs{grid-template-columns:repeat(4,1fr);padding:4px 2px 2px}
 body.wide:not(.w3) #tabs [data-tab=work]{display:none}
 body.wide #bar{position:static;grid-column:1/-1;grid-row:3;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
 body.wide #bar>div{max-width:none;display:flex;align-items:center;justify-content:flex-end;gap:16px}
@@ -321,6 +321,7 @@ body.wide .founders .founder{height:100%}
     <nav id="tabs" role="tablist" aria-label="Nézetek">
       <button role="tab" data-act="tab" data-tab="work">Munka<i></i></button>
       <button role="tab" data-act="tab" data-tab="team">Csapat<i></i></button>
+      <button role="tab" data-act="tab" data-tab="social">Iroda<i></i></button>
       <button role="tab" data-act="tab" data-tab="company">Cég<i></i></button>
       <button role="tab" data-act="tab" data-tab="shop">Bolt<i></i></button>
     </nav>
@@ -2981,15 +2982,15 @@ function render() {
   renderTabs(F);
   const n = layoutCols();
   if (n === 1) {
-    const body = ui.tab === 'team' ? viewTeam(F) : ui.tab === 'company' ? viewCompany(F) : ui.tab === 'shop' ? viewShop(F) : viewWork(F);
+    const body = ui.tab === 'team' ? viewTeam(F) : ui.tab === 'social' ? viewSocial(F) : ui.tab === 'company' ? viewCompany(F) : ui.tab === 'shop' ? viewShop(F) : viewWork(F);
     $('#headGoal').innerHTML = '';
     $('#view').innerHTML = goalHTML() + hintHTML(F) + body;
   } else {
     // tablet: oszlopok egymás mellett, mindegyik saját görgetéssel
     const keep = {}; document.querySelectorAll('#view .col').forEach(c => { keep[c.dataset.col] = c.scrollTop; });
     $('#headGoal').innerHTML = goalHTML();
-    const cols = n === 3 ? ['work', 'team', 'company'] : ['work', ui.tab === 'company' || ui.tab === 'shop' ? ui.tab : 'team'];
-    const VIEW = { work: viewWork, team: viewTeam, company: F => (n === 3 ? viewShop(F) + '<p class="colh">Cég</p>' : '') + viewCompany(F), shop: viewShop }, NAME = { work: 'Munka', team: 'Csapat', company: n === 3 ? 'Bolt' : 'Cég', shop: 'Bolt' };
+    const cols = n === 3 ? ['work', 'team', 'company'] : ['work', ['company', 'shop', 'social'].includes(ui.tab) ? ui.tab : 'team'];
+    const VIEW = { social: viewSocial, work: viewWork, team: F => viewTeam(F) + (n === 3 ? '<p class="colh">Iroda · kapcsolatok</p>' + viewSocial(F) : ''), company: F => (n === 3 ? viewShop(F) + '<p class="colh">Cég</p>' : '') + viewCompany(F), shop: viewShop }, NAME = { social: 'Iroda · kapcsolatok', work: 'Munka', team: 'Csapat', company: n === 3 ? 'Bolt' : 'Cég', shop: 'Bolt' };
     $('#view').innerHTML = cols.map(k => `<div class="col" data-col="${k}"><p class="colh">${NAME[k]}</p>${k === 'work' ? hintHTML(F) : ''}${VIEW[k](F)}</div>`).join('');
     document.querySelectorAll('#view .col').forEach(c => { if (keep[c.dataset.col]) c.scrollTop = keep[c.dataset.col]; });
   }
@@ -3020,7 +3021,7 @@ function renderTabs(F) {
     const t = b.dataset.tab;
     const cur = layoutCols() === 2 && ui.tab === 'work' ? 'team' : ui.tab;
     b.setAttribute('aria-selected', String(t === cur));
-    b.querySelector('i').textContent = t === 'work' ? (late || '') : t === 'team' ? (warn || '') : t === 'company' ? (F.cashEnd < 0 ? '!' : '') : '';
+    b.querySelector('i').textContent = t === 'work' ? (late || '') : t === 'team' ? (warn || '') : t === 'company' ? (F.cashEnd < 0 ? '!' : '') : t === 'social' ? ((S.gossip || []).filter(g => !g.done).length || '') : '';
   }
 }
 function goalHTML() {
@@ -3223,8 +3224,7 @@ function expandHTML() {
 // ---------- Csapat fül ----------
 function viewTeam(F) {
   const cr = S.crunch;
-  const openG = (S.gossip || []).filter(g => !g.done).length;
-  let h = `<button class="btn big" data-act="board" style="margin-top:10px">Beosztási tábla · ki hova menjen</button><button class="btn big" data-act="social" style="margin-top:6px">❤️ Kapcsolati háló · 🗞️ pletykák${openG ? ` (${openG})` : ''}</button><h2>Csapat <span class="small dim">${S.people.length}/${E.cap(S)} fő · bérek ${fmt(E.payroll(S))}/hó</span></h2>
+  let h = `<button class="btn big" data-act="board" style="margin-top:10px">Beosztási tábla · ki hova menjen</button><h2>Csapat <span class="small dim">${S.people.length}/${E.cap(S)} fő · bérek ${fmt(E.payroll(S))}/hó</span></h2>
 `;
   const crunchCard = `  <article class="card">
     <label class="sw"><span><b>Hajtás ebben a hónapban</b><br><span class="small dim">+30% tempó, de +10 stressz és több kódkáosz mindenkinek, aki fejleszt.</span></span><input type="checkbox" data-act="crunch" ${cr ? 'checked' : ''}></label>
@@ -3256,7 +3256,7 @@ function viewTeam(F) {
       <div class="pc-bars"><span title="Stressz" aria-label="Stressz">😓</span>${bar(st / 100, 'st ' + stCls)}<span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span>
         <span title="Fejlődés" aria-label="Fejlődés">📈</span>${p.skill < 5 ? `${bar(p.xp / E.xpNeed(p), 'xp')}<span class="num">${p.skill + 1}★</span>` : `${bar(1, 'xp')}<span class="num">✔</span>`}</div>
       ${E.mentorOf(S, p) ? `<div class="small g">🎓 ${esc(E.mentorOf(S, p).founder ? 'Te mentorálod' : E.mentorOf(S, p).name + ' mentorálja')}: ×1,5 fejlődés${p.skill < 5 ? '' : ' (már a csúcson)'}, −20% kódkáosz</div>` : ''}
-      ${relLines(p)}
+      ${relDetails(p)}
       ${forced || warn ? `<div class="chips">${forced ? `<span class="chip w">${forced}</span>` : ''}${warn}</div>` : ''}
       <div class="row selrow"><select data-act="assign" data-id="${p.id}" ${p.locked ? 'disabled' : ''} aria-label="${esc(p.founder ? 'A te feladatod' : p.name + ' feladata')}">${assignOptions(p).map(([v, l]) => `<option value="${v}" ${v === p.assign ? 'selected' : ''}>${esc(l)} · ${esc(effectOf(p, v))}</option>`).join('')}</select>${working ? `<button class="btn sm ib ${light ? 'on' : ''}" data-act="tempo" data-id="${p.id}" data-l="${light ? 'normal' : 'light'}" title="${light ? 'Lazán: 60% teljesítmény, stressz +3. Koppints a normál tempóhoz.' : 'Normál: 100% teljesítmény, stressz +7. Koppints a lazább tempóhoz.'}" aria-label="${light ? 'Lazább tempó, váltás normálra' : 'Normál tempó, váltás lazábbra'}">${light ? '😌' : '💪'}</button>` : ''}<button class="btn sm ib ${p.locked ? 'locked' : ''}" data-act="lock" data-id="${p.id}" aria-pressed="${!!p.locked}" title="${p.locked ? 'Feloldás' : 'Rögzítés ehhez a feladathoz'}" aria-label="${p.locked ? 'Rögzítés feloldása' : 'Rögzítés ehhez a feladathoz'}">${p.locked ? '🔒' : '🔓'}</button></div>
       ${confirming ? `<div class="row between wrap confirm"><span class="small">${esc(E.farewell(S, p))}${E.friendsOf(S, p).length ? ` A barátai (${esc(E.friendsOf(S, p).map(m => m.name).join(', '))}) nehezen viselik: +5 stressz.` : ''}<br>Végkielégítés ${fmt(E.fireCost(S, p))}${E.mod(S, 'fire') > 1 ? ' (itt szigorú a munkajog)' : ''}, a többiek stressze +5.</span><span class="row"><button class="btn dang sm" data-act="fireok" data-id="${p.id}">Elbocsátom</button><button class="btn sm" data-act="nofire">Mégse</button></span></div>` : ''}
@@ -3531,12 +3531,20 @@ function relLines(p) {
   if (f != null && f <= -15) out.push(`<span class="${f <= -25 ? 'b' : 'w'}">🚷 ${esc(E.fitLabelP(f))} (beilleszkedés ${f})${p.outcast >= 2 ? ` · felmondhat: ${pct(E.outcastRisk(p))}` : ''}</span>`);
   return out.length ? `<div class="small rels">${out.join('<br>')}</div>` : '';
 }
+function relDetails(p) {
+  if (p.founder) return '';
+  const others = S.people.filter(m => m !== p && !m.founder);
+  if (!others.length && !E.quirkOf(p)) return '';
+  const b = relBadge(p), f = E.fitOf(S, p), pt = E.partnerOf(S, p);
+  const sum = [pt ? '❤️ ' + esc(pt.name) : '', b && !pt ? b[0] : '', f != null ? esc(E.fitLabelP(f)) : ''].filter(Boolean).join(' · ');
+  const list = others.map(m => ({ m, r: E.relOf(S, p, m) })).sort((x, y) => (y.r ? y.r.a : 0) - (x.r ? x.r.a : 0));
+  return `<details class="trait"><summary>👥 Viszonya a kollégákkal${sum ? ' · ' + sum : ''}</summary>${relLines(p)}<ul class="gos">${list.map(({ m, r }) => `<li>${r && r.s ? E.REL[r.s].i : r && r.a >= 20 ? '🙂' : r && r.a <= -20 ? '🙄' : '😐'} ${esc(m.name)} <span class="dim">${fitBar(r ? r.a : 0)} ${r ? r.a : 0}${r && r.s ? ' · ' + esc(E.REL[r.s].n.toLowerCase()) : ''}</span></li>`).join('')}</ul></details>`;
+}
 function fitBar(f) {
   const w = Math.min(50, Math.abs(f) / 2), col = f >= 10 ? '#3ddc84' : f > -15 ? '#f5b84b' : '#ff6b6b';
   return `<span class="fitbar" aria-hidden="true"><b style="left:${f >= 0 ? 50 : 50 - w}%;width:${w}%;background:${col}"></b></span>`;
 }
-function showSocial() {
-  ui.nextKey = 'social'; ui.F = E.forecast(S);
+function viewSocial(F) {
   const ppl = S.people.filter(p => !p.founder), n = ppl.length, sel = ui.rsel;
   const pos = {}; ppl.forEach((p, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / Math.max(1, n), R = n <= 1 ? 0 : 38; pos[p.id] = [50 + R * Math.cos(a), 50 + R * Math.sin(a)]; });
   const lines = [], list = { love: [], ex: [], hate: [], foe: [], friend: [] };
@@ -3560,7 +3568,7 @@ function showSocial() {
   const selInfo = pr ? (() => { const others = ppl.filter(m => m !== pr).map(m => ({ m, r: E.relOf(S, pr, m) })).sort((a, b) => (b.r ? b.r.a : 0) - (a.r ? a.r.a : 0));
     return `<div class="card"><b>${esc(pr.name)}</b> <span class="small dim">${esc(E.fitLabelP(E.fitOf(S, pr)))}${E.quirkOf(pr) ? ' · ' + esc(E.quirkOf(pr).i + ' ' + E.quirkOf(pr).n) : ''}</span>
       <ul class="gos">${others.map(({ m, r }) => `<li>${r && r.s ? E.REL[r.s].i : r && r.a >= 20 ? '🙂' : r && r.a <= -20 ? '🙄' : '😐'} ${esc(m.name)} <span class="dim">${fitBar(r ? r.a : 0)} ${r ? r.a : 0}</span></li>`).join('')}</ul></div>`; })() : '';
-  openModal(`<p class="kicker">Kapcsolati háló · ${S.month}. hónap</p><h2 id="mTitle">Ki kivel van?</h2>
+  return `<h2>Ki kivel van? <span class="small dim">${S.month}. hónap</span></h2>
     <p class="small dim">Aki együtt dolgozik, annak a rokonszenve változik: van, akik között működik a kémia, és van, akik között nem. Koppints valakire, hogy csak az ő szálait lásd.</p>
     ${n < 2 ? '<p class="empty">Ehhez legalább két kolléga kell.</p>' : `<div class="relnet"><svg viewBox="0 0 100 100" aria-hidden="true">${lines.join('')}</svg>${nodes}</div>
     <div class="legend">${Object.entries(E.REL).map(([k, v]) => `<span><i style="background:${v.c}"></i>${v.n}</span>`).join('')}</div>`}
@@ -3570,7 +3578,7 @@ function showSocial() {
     <p class="kicker" style="margin:10px 0 0">🗞️ Pletykák a konyhából</p>
     ${G.length ? `<ul class="gos">${G.map(g => `<li><span class="dim">${g.m}. hó:</span> ${esc(g.text)}${gTag(g)}</li>`).join('')}</ul>` : '<p class="small dim">Még senki nem pletykál. Egyelőre.</p>'}
     <p class="small dim">A pletykák egy része igaz, más része csak légből kapott, de néha az élet utoléri őket.</p>
-    <button class="btn pri big" data-act="close">Bezár</button>`);
+`;
 }
 function showBoard() {
   ui.nextKey = 'board';
@@ -3815,8 +3823,7 @@ document.addEventListener('click', ev => {
     case 'fireok': { const r = E.fire(S, id); act(r, r.msg || 'Elbocsátás megtörtént', 'bad'); } ui.confirm = null; break;
     case 'pickfor': showPick(b.dataset.t); return;
     case 'board': ui.sel = null; showBoard(); return;
-    case 'social': ui.rsel = null; showSocial(); return;
-    case 'rsel': ui.rsel = ui.rsel === +b.dataset.id ? null : +b.dataset.id; sfx('tap'); showSocial(); return;
+    case 'rsel': ui.rsel = ui.rsel === +b.dataset.id ? null : +b.dataset.id; sfx('tap'); break;
     case 'bsel': ui.sel = ui.sel === id ? null : id; sfx('tap'); showBoard(); return;
     case 'bput': if (ui.sel) { const r = E.assign(S, ui.sel, b.dataset.t); if (r.ok) { sfx('tap'); buzz(8); ui.sel = null; save(); render(); } else toast(r.msg, 'b'); } showBoard(); return;
     case 'who': sfx('tap'); showWho(id); return;
