@@ -1098,6 +1098,7 @@ function where(S, p) {
   if (a === 'fund' && !(p.founder && canFund(S))) return 'bench';
   return a;
 }
+const LOAD_IDLE = -8;   // ennyi a stresszváltozás, ha valakinek gyakorlatilag nincs dolga a munkáján (a szabadság −40)
 const OT_LEFT = 1, OT_BONUS = 0.05, OT_SAL = 0.5;   // túlóra: ennyi pont alatti maradékot befejeznek; bónusz: projektdíj 5%-a, ill. termékmunkánál a havi fizetés fele
 // Túlórás befejezés: a sávon legtöbbet teljesítő dolgozó (vagy besegítő) kapja a bónuszt
 function overtime(S, P, R, lane, bonusOf, what, why) {
@@ -1172,6 +1173,10 @@ function plan(S) {
       else { const o = P.proj[+best.slice(2)]; o.wp += w; o.skill += w * p.skill; o.help = (o.help || 0) + w; P.debt += debtOf(p, w); }
     }
   }
+  // kihasználtság: ha a csapat sokkal többet tudna, mint ami még hátravan, a hónap lazább
+  P.load = {};
+  for (const pr of S.projects) { const o = P.proj[pr.id]; P.load['p:' + pr.id] = o.wp > 0 ? clamp((pr.work - pr.done) / o.wp, 0, 1) : 1; }
+  if (S.product && S.product.stage === 'mvp' && P.prod > 0) P.load.product = clamp((S.product.need - S.product.progress) / P.prod, 0, 1);
   for (const p of S.people) {
     const a = where(S, p), T = TRAITS[p.trait], mates = (g[a] || []).filter(m => m !== p);
     let d;
@@ -1181,6 +1186,8 @@ function plan(S) {
       d = a === 'sales' ? 5 : a === 'maint' ? 3 : a === 'fund' ? 8 : 7;
       if (isLight(p) && a !== 'fund') d = Math.round(d * 0.43);
       if (S.crunch && (a === 'product' || a === 'next' || a === 'maint' || a.startsWith('p:'))) d += Math.round(10 * mod(S, 'crunch'));
+      const u = P.load[a] ?? 1;
+      if (u < 1) d = d * u + LOAD_IDLE * (1 - u);   // félgőzzel dolgozik: kevesebb stressz, nagyon laza hónapban csökken is
       if (a.startsWith('p:')) { const pr = S.projects.find(x => 'p:' + x.id === a); if (pr && S.month > pr.deadline) d += 4; }
       d *= T.stress;
       if (mates.some(m => TRAITS[m.trait].aura === 'calm')) d -= 3;
@@ -1231,7 +1238,7 @@ function forecast(S) {
     const months = rem < OT_LEFT ? 1 : o.wp > 0 ? Math.floor((rem - OT_LEFT) / o.wp + 1e-9) + 1 : Infinity;   // az utolsó <1 pontot túlórában befejezik
     const eta = S.month + months - 1;
     const status = !isFinite(months) ? 'idle' : eta <= pr.deadline ? 'ok' : eta <= pr.deadline + 1 ? 'risk' : 'late';
-    proj[pr.id] = { rate: o.wp, n: o.n, eff: o.eff, help: o.help || 0, months, eta, status, q: qLabel(projQuality(S, pr, o, isFinite(months) ? earlyBy(pr, eta) : 0)), early: isFinite(months) ? earlyBy(pr, eta) : 0, design: o.design, lead: o.lead };
+    proj[pr.id] = { rate: o.wp, n: o.n, eff: o.eff, help: o.help || 0, months, eta, status, load: P.load['p:' + pr.id], q: qLabel(projQuality(S, pr, o, isFinite(months) ? earlyBy(pr, eta) : 0)), early: isFinite(months) ? earlyBy(pr, eta) : 0, design: o.design, lead: o.lead };
     if (o.wp > 0 && pr.done + o.wp > pr.work - OT_LEFT) inc += pr.pay - pr.paid;
   }
   const per = {};
@@ -1242,7 +1249,7 @@ function forecast(S) {
   let prod = null;
   if (S.product) {
     const pr = S.product;
-    if (pr.stage === 'mvp') { const m = (pr.need - pr.progress) < OT_LEFT ? 1 : P.prod > 0 ? Math.floor(((pr.need - pr.progress) - OT_LEFT) / P.prod + 1e-9) + 1 : Infinity; prod = { rate: P.prod, n: P.prodN, months: m, eta: S.month + m - 1 }; }
+    if (pr.stage === 'mvp') { const m = (pr.need - pr.progress) < OT_LEFT ? 1 : P.prod > 0 ? Math.floor(((pr.need - pr.progress) - OT_LEFT) / P.prod + 1e-9) + 1 : Infinity; prod = { rate: P.prod, n: P.prodN, load: P.load.product ?? 1, months: m, eta: S.month + m - 1 }; }
     else prod = { rate: P.prod, n: P.prodN, dq: P.prod * 0.6 * (1 - pr.quality / 110) - qualityDecay(S), decay: qualityDecay(S) };
   }
   let next = null;
@@ -3634,12 +3641,12 @@ function showBoard() {
     const need = late ? rem : rem / (pr.deadline - S.month + 1);
     const ok = f.rate >= need - 0.01;
     const mLeft = pr.deadline - S.month + 1;
-    lanes.push({ t: 'p:' + pr.id, name: pr.type, sub: `${pr.client} · még ${Math.ceil(rem)} / ${pr.work} pont · ${late ? `${S.month - pr.deadline} hónapja csúszik` : mLeft === 1 ? 'ez az utolsó hónap' : `${mLeft} hónap van hátra`}`, prog: pr.done / pr.work, stat: `+${Math.round(f.rate)} pont/hó · ${Math.ceil(need)} kell`, cls: ok ? 'ok' : 'bad', miss: ok ? 0 : Math.ceil(need - f.rate) });
+    lanes.push({ t: 'p:' + pr.id, name: pr.type, sub: `${pr.client} · még ${Math.ceil(rem)} / ${pr.work} pont · ${late ? `${S.month - pr.deadline} hónapja csúszik` : mLeft === 1 ? 'ez az utolsó hónap' : `${mLeft} hónap van hátra`}`, prog: pr.done / pr.work, stat: `+${Math.round(f.rate)} pont/hó · ${Math.ceil(need)} kell${f.load < 0.6 ? ' · 😌 laza hónap' : ''}`, cls: ok ? 'ok' : 'bad', miss: ok ? 0 : Math.ceil(need - f.rate) });
   }
   if (S.product) {
     const pr = S.product, f = F.prod;
     lanes.push({ t: 'product', name: E.pname(pr), prog: pr.stage === 'mvp' ? pr.progress / pr.need : pr.v2 ? pr.v2.progress / pr.v2.need : null, sub: pr.stage === 'mvp' ? `MVP · még ${Math.ceil(pr.need - pr.progress)} / ${pr.need} pont${f.rate ? ` · kb. ${Math.max(1, f.eta - S.month + 1)} hónap` : ''}` : pr.v2 ? `2.0 · még ${Math.ceil(pr.v2.need - pr.v2.progress)} / ${pr.v2.need} pont` : 'élő termék',
-      stat: pr.stage === 'mvp' ? `+${Math.round(f.rate)} pont/hó${f.rate ? ` · élesítés: ${f.eta}. hó` : ''}` : `minőség ${f.dq >= 0 ? '+' : ''}${dec(f.dq)}/hó`, cls: pr.stage === 'mvp' ? (f.rate ? '' : 'bad') : (f.dq >= 0 ? 'ok' : 'bad'), miss: 0 });
+      stat: pr.stage === 'mvp' ? `+${Math.round(f.rate)} pont/hó${f.rate ? ` · élesítés: ${f.eta}. hó` : ''}${f.load < 0.6 ? ' · 😌 laza hónap' : ''}` : `minőség ${f.dq >= 0 ? '+' : ''}${dec(f.dq)}/hó`, cls: pr.stage === 'mvp' ? (f.rate ? '' : 'bad') : (f.dq >= 0 ? 'ok' : 'bad'), miss: 0 });
   }
   if (S.next) {
     const nx = S.next, f = F.next, ready = nx.progress >= nx.need;
