@@ -355,7 +355,7 @@ const TRAITS = {
   gyors:   { name: 'Gyors kezű', desc: '+25% tempó, de dupla kódkáosz.', work: 1.25, debt: 2, stress: 1, sales: 1, xp: 1 },
   zseni:   { name: 'Zseni', desc: '+40% tempó, de könnyen stresszel és drága.', work: 1.4, debt: 1, stress: 1.5, sales: 0.6, xp: 1, pay: 1.3 },
   csapat:  { name: 'Csapatjátékos', desc: 'Akik vele dolgoznak, kevésbé stresszelnek.', work: 1, debt: 1, stress: 0.9, sales: 1.1, xp: 1, aura: 'calm' },
-  mentor:  { name: 'Mentor', desc: 'Akik vele dolgoznak, másfélszer gyorsabban fejlődnek.', work: 0.95, debt: 0.8, stress: 1, sales: 1, xp: 1, aura: 'mentor' },
+  mentor:  { name: 'Mentor', desc: 'Akik vele dolgoznak, másfélszer gyorsabban fejlődnek, 20%-kal kevesebb kódkáoszt hagynak maguk után, és ha a keze alatt lépnek szintet, hűségesebbek lesznek (+10 hűség).', work: 0.95, debt: 0.8, stress: 1, sales: 1, xp: 1, aura: 'mentor' },
   sales:   { name: 'Értékesítő', desc: 'Értékesítésben kétszeres, kódban gyengébb.', work: 0.8, debt: 1.2, stress: 1, sales: 2.2, xp: 1 },
   junior:  { name: 'Lelkes junior', desc: 'Olcsó, és kétszer olyan gyorsan tanul.', work: 1, debt: 1.3, stress: 0.8, sales: 1, xp: 2, pay: 0.8 },
   stabil:  { name: 'Rendíthetetlen', desc: 'Feleannyi stressz.', work: 1, debt: 1, stress: 0.5, sales: 1, xp: 1 },
@@ -626,6 +626,7 @@ const lifeMult = S => { const L = LV(S).lifecycle; if (!L || !live(S)) return 1;
 const inCrisis = S => { const C = LV(S).crisis; return !!(C && S.month >= C.at && S.month < C.at + C.len); };
 const secOn = S => S.people.some(p => TRAITS[p.trait].sec && where(S, p) !== 'rest' && where(S, p) !== 'bench');
 const PM_FIT = 0.02, PM_FIT_CAP = 1.1;
+const mentorOf = (S, p) => { const a = where(S, p); if (a === 'rest' || a === 'bench' || TRAITS[p.trait].aura === 'mentor') return null; return S.people.find(m => m !== p && TRAITS[m.trait].aura === 'mentor' && where(S, m) === a) || null; };
 const pmOn = S => S.people.some(p => TRAITS[p.trait].pm && where(S, p) === 'product');
 const renewCost = S => r100(6000 * mod(S, 'wage'));
 const leadOn = S => S.people.some(p => TRAITS[p.trait].aura === 'lead' && where(S, p) !== 'rest' && where(S, p) !== 'bench');
@@ -876,7 +877,7 @@ function plan(S) {
   const foeOn = p => working(p) && matesOf(p).some(m => isFoe(S, p, m));
   const CR = p => (crewOn(p) ? 1.1 : 1) * (friendOn(p) ? 1.05 : 1) * (foeOn(p) ? 0.9 : 1);
   const power = p => CR(p) * p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * dm * crunch * slow * (isLight(p) ? LIGHT : 1);
-  const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt')) * (S.qa ? 0.8 : 1);
+  const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt')) * (S.qa ? 0.8 : 1) * (mentorOf(S, p) ? 0.8 : 1);
   for (const pr of S.projects) {
     const team = g['p:' + pr.id] || [];
     const eff = 1 - (1 - Math.min(1, Math.max(0.6, 1 - 0.08 * (team.length - 1)))) * (leadIn(team) ? leadCut(team.length) : 1);
@@ -1528,7 +1529,7 @@ function endMonth(S) {
     p.stress = clamp(p.stress + P.dStress[p.id], 0, 100);
     if (p.skill < 5) {
       p.xp += P.xp[p.id];
-      if (p.xp >= xpNeed(p)) { p.xp -= xpNeed(p); p.skill++; if (!p.founder) p.raise = true; R.items.push(item('level', `${p.founder ? 'Fejlődtél' : p.name + ' fejlődött'}: ${p.skill}★`)); }
+      if (p.xp >= xpNeed(p)) { const mt = mentorOf(S, p); p.xp -= xpNeed(p); p.skill++; if (!p.founder) p.raise = true; if (mt) addLoy(p, 10); R.items.push(item('level', `${p.founder ? 'Fejlődtél' : p.name + ' fejlődött'}: ${p.skill}★${mt ? ` · 🎓 ${mt.founder ? 'a te' : mt.name} mentorálásával${p.founder ? '' : ', +10 hűség'}` : ''}`)); }
     }
     p.sick = false;
   }
@@ -2360,7 +2361,7 @@ function finish(S) {
 
 root.TycoonEngine = {
   lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
-  KINDS, BRANDS, pname, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, leadIn, pmOn, PM_FIT, PM_FIT_CAP, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
+  KINDS, BRANDS, pname, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, leadIn, mentorOf, pmOn, PM_FIT, PM_FIT_CAP, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
   FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
   START_COST, START_WHAT, startCost, minStartCost, canStartNext, startNext, dropNext, nextReady, nextOn, NEXT_FROM, CARRY, SALE_SHARE, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
   UPGRADES, upgradeList, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
@@ -2972,6 +2973,7 @@ function viewTeam(F) {
       ${open && !p.founder ? whoCard(p, true) : ''}${open ? `<div class="pc-more"><p class="small dim">${esc(T.desc)}</p>${p.founder ? '' : `<button class="link" data-act="fire" data-id="${p.id}">Elbocsátás</button>`}</div>` : ''}
       <div class="pc-bars"><span title="Stressz" aria-label="Stressz">😓</span>${bar(st / 100, 'st ' + stCls)}<span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span>
         <span title="Fejlődés" aria-label="Fejlődés">📈</span>${p.skill < 5 ? `${bar(p.xp / E.xpNeed(p), 'xp')}<span class="num">${p.skill + 1}★</span>` : `${bar(1, 'xp')}<span class="num">✔</span>`}</div>
+      ${E.mentorOf(S, p) ? `<div class="small g">🎓 ${esc(E.mentorOf(S, p).founder ? 'Te mentorálod' : E.mentorOf(S, p).name + ' mentorálja')}: ×1,5 fejlődés${p.skill < 5 ? '' : ' (már a csúcson)'}, −20% kódkáosz</div>` : ''}
       ${forced || warn ? `<div class="chips">${forced ? `<span class="chip w">${forced}</span>` : ''}${warn}</div>` : ''}
       <div class="row selrow"><select data-act="assign" data-id="${p.id}" ${p.locked ? 'disabled' : ''} aria-label="${esc(p.founder ? 'A te feladatod' : p.name + ' feladata')}">${assignOptions(p).map(([v, l]) => `<option value="${v}" ${v === p.assign ? 'selected' : ''}>${esc(l)} · ${esc(effectOf(p, v))}</option>`).join('')}</select>${working ? `<button class="btn sm ib ${light ? 'on' : ''}" data-act="tempo" data-id="${p.id}" data-l="${light ? 'normal' : 'light'}" title="${light ? 'Lazán: 60% teljesítmény, stressz +3. Koppints a normál tempóhoz.' : 'Normál: 100% teljesítmény, stressz +7. Koppints a lazább tempóhoz.'}" aria-label="${light ? 'Lazább tempó, váltás normálra' : 'Normál tempó, váltás lazábbra'}">${light ? '😌' : '💪'}</button>` : ''}<button class="btn sm ib ${p.locked ? 'locked' : ''}" data-act="lock" data-id="${p.id}" aria-pressed="${!!p.locked}" title="${p.locked ? 'Feloldás' : 'Rögzítés ehhez a feladathoz'}" aria-label="${p.locked ? 'Rögzítés feloldása' : 'Rögzítés ehhez a feladathoz'}">${p.locked ? '🔒' : '🔓'}</button></div>
       ${confirming ? `<div class="row between wrap confirm"><span class="small">${esc(E.farewell(S, p))}${E.friendsOf(S, p).length ? ` A barátai (${esc(E.friendsOf(S, p).map(m => m.name).join(', '))}) nehezen viselik: +5 stressz.` : ''}<br>Végkielégítés ${fmt(E.fireCost(S, p))}${E.mod(S, 'fire') > 1 ? ' (itt szigorú a munkajog)' : ''}, a többiek stressze +5.</span><span class="row"><button class="btn dang sm" data-act="fireok" data-id="${p.id}">Elbocsátom</button><button class="btn sm" data-act="nofire">Mégse</button></span></div>` : ''}
