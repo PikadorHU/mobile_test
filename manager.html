@@ -360,7 +360,7 @@ const TRAITS = {
   junior:  { name: 'Lelkes junior', desc: 'Olcsó, és kétszer olyan gyorsan tanul.', work: 1, debt: 1.3, stress: 0.8, sales: 1, xp: 2, pay: 0.8 },
   stabil:  { name: 'Rendíthetetlen', desc: 'Feleannyi stressz.', work: 1, debt: 1, stress: 0.5, sales: 1, xp: 1 },
   grafikus: { name: 'Grafikus', desc: 'Kódban lassabb, de szebb munkát ad le. Projekten: jobb minőség és +15% végszámla (az ügyfél fizet a szépért). Terméken: gyorsabban javul, 15%-kal kevesebb lemorzsolódás, 25%-kal több szájreklám. Arculatváltáshoz kell.', work: 0.7, debt: 0.8, stress: 1, sales: 1.2, xp: 1, design: true },
-  vezeto:  { name: 'Csapatvezető', desc: 'Amíg dolgozik, az egész csapat 5%-kal hatékonyabb, és havonta 2-vel kevesebbet stresszel. Akivel egy projekten vagy a terméken dolgozik, ott nincs egyeztetési veszteség, és a társai további 2-vel kevesebbet stresszelnek.', work: 0.8, debt: 1, stress: 0.8, sales: 1.2, xp: 1, pay: 1.2, aura: 'lead' },
+  vezeto:  { name: 'Csapatvezető', desc: 'Amíg dolgozik, az egész csapat 5%-kal hatékonyabb, és havonta 2-vel kevesebbet stresszel. Akivel egy projekten vagy a terméken dolgozik, ott az egyeztetési veszteség 3 főig a felére, nagyobb csapatban harmadával csökken, és a társai további 2-vel kevesebbet stresszelnek.', work: 0.8, debt: 1, stress: 0.8, sales: 1.2, xp: 1, pay: 1.2, aura: 'lead' },
   termek:  { name: 'Termékmenedzser', desc: 'A terméken dolgozva +15% növekedést hoz, és 10%-kal kevesebb felhasználó morzsolódik le.', work: 0.75, debt: 1, stress: 1, sales: 1.5, xp: 1, pay: 1.2, pm: true },
   biztonsag: { name: 'Biztonsági szakértő', desc: 'Amíg dolgozik, feleannyi az éles hiba esélye, és a hackerek is elkerülnek. Karbantartásban 30%-kal erősebb.', work: 0.9, debt: 0.5, stress: 1, sales: 0.8, xp: 1, pay: 1.1, sec: true }
 };
@@ -672,6 +672,7 @@ function regGain(S) {
   return { total: parts.reduce((a, x) => a + x[1], 0), parts };
 }
 const regAuditCost = S => r100(8000 * mod(S, 'wage'));
+const leadCut = n => n <= 3 ? 0.5 : 0.67;   // vezetővel az egyeztetési veszteség felére (3 főig) / kétharmadára csökken
 const leadIn = grp => (grp || []).some(p => TRAITS[p.trait].aura === 'lead');   // csapatvezető ebben a csoportban: nincs egyeztetési veszteség
 const designOn = (S, grp) => (grp || []).some(p => TRAITS[p.trait].design);
 const prodDesignOn = S => !!S.product && !S.product.v2 && designOn(S, S.people.filter(p => where(S, p) === 'product'));   // grafikus a terméken (v2 alatt nem a felületen dolgozik)
@@ -877,13 +878,13 @@ function plan(S) {
   const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt')) * (S.qa ? 0.8 : 1);
   for (const pr of S.projects) {
     const team = g['p:' + pr.id] || [];
-    const eff = leadIn(team) ? 1 : Math.min(1, Math.max(0.6, 1 - 0.08 * (team.length - 1)));
+    const eff = 1 - (1 - Math.min(1, Math.max(0.6, 1 - 0.08 * (team.length - 1)))) * (leadIn(team) ? leadCut(team.length) : 1);
     const o = { wp: 0, skill: 0, n: team.length, eff, design: designOn(S, team), lead: leadIn(team) && team.length > 1 };
     for (const p of team) { const w = power(p) * eff; P.per[p.id] = w; o.wp += w; o.skill += w * p.skill; P.debt += debtOf(p, w); }
     P.proj[pr.id] = o;
   }
   const pt = g.product || [];
-  const peff = leadIn(pt) ? 1 : Math.max(0.6, 1 - 0.05 * (pt.length - 1));
+  const peff = 1 - (1 - Math.max(0.6, 1 - 0.05 * (pt.length - 1))) * (leadIn(pt) ? leadCut(pt.length) : 1);
   P.prodLead = leadIn(pt) && pt.length > 1;
   P.prodN = pt.length; P.prodEff = peff; P.prodDesign = designOn(S, pt);
   for (const p of pt) { const w = power(p) * peff; P.per[p.id] = w; P.prod += w; P.prodSkill += w * p.skill; P.debt += debtOf(p, w); }
@@ -2792,7 +2793,7 @@ function viewWork(F) {
       <div class="sub">${esc(pr.client)} · díj <span class="money">${fmt(pr.pay)}</span>, ebből ${fmt(pr.paid)} előleg</div>
       ${bar(now, '', `<u style="left:${(now * 100).toFixed(1)}%;width:${(add * 100).toFixed(1)}%"></u>`)}
       <div class="row between small"><span class="num">${Math.round(pr.done)} / ${pr.work} pont · <b>még ${Math.ceil(pr.work - pr.done)}</b>${S.month <= pr.deadline ? ` (${Math.ceil((pr.work - pr.done) / (pr.deadline - S.month + 1))}/hó kell)` : ""}</span><span class="${cls}">${esc(txt)}</span></div>
-      ${contribHTML('p:' + pr.id)}<div class="row between" style="margin-top:8px"><div class="row"><span class="team">${teamHTML(team)}</span><span class="small dim">${f.rate ? `+${Math.round(f.rate)} pont/hó · ${esc(f.q)} minőség` : ''}${pr.designed || f.design ? ` · <span class="g">🎨 +${Math.round(E.DESIGN_PAY * 100)}% végszámla</span>` : ''}${f.lead ? ` · <span class="g">🧭 vezető: nincs egyeztetési veszteség, −2 stressz</span>` : f.n > 1 ? ` · egyeztetés −${Math.round((1 - f.eff) * 100)}%` : ''}</span></div>
+      ${contribHTML('p:' + pr.id)}<div class="row between" style="margin-top:8px"><div class="row"><span class="team">${teamHTML(team)}</span><span class="small dim">${f.rate ? `+${Math.round(f.rate)} pont/hó · ${esc(f.q)} minőség` : ''}${pr.designed || f.design ? ` · <span class="g">🎨 +${Math.round(E.DESIGN_PAY * 100)}% végszámla</span>` : ''}${f.n > 1 ? ` · egyeztetés −${Math.round((1 - f.eff) * 100)}%` : ''}${f.lead ? ` · <span class="g">🧭 vezető: ${f.n <= 3 ? 'feleződő' : 'harmadával kisebb'} egyeztetési veszteség, −2 stressz</span>` : ''}</span></div>
       <button class="btn sm" data-act="pickfor" data-t="p:${pr.id}">Ember +</button></div>
     </article>`;
   }
@@ -2857,7 +2858,7 @@ function productHTML(F) {
     <div class="bigsum"><span class="small dim">Havi visszatérő bevétel</span><b class="num p">${fmt(pr.mrr)}</b></div>
     <div class="facts"><span><b>${E.num(pr.users)}</b> felhasználó${last != null ? ` <span class="${last >= 0 ? 'g' : 'b'}">(${sgn(last)})</span>` : ''}</span><span>lemorzsolódás <b>${dec(churn * 100)}%</b>/hó${S.debt >= 8 ? ` <span class="w">(ebből ${dec(S.debt / 8)}% a kódkáosz miatt)</span>` : ''}</span><span>piaci illeszkedés: <b class="${pr.fit >= 1 ? 'g' : pr.fit >= 0.7 ? '' : 'b'}">${E.fitLabel(pr.fit)}</b></span></div>
     <div class="small dim">Minőség ${Math.round(pr.quality)}/100 · ebben a hónapban ${f.dq >= 0 ? '+' : ''}${f.dq.toFixed(1).replace('.', ',')} (kopás ${f.decay.toFixed(1).replace('.', ',')}/hó, a bevétellel nő)</div>
-    ${E.leadIn(S.people.filter(p => E.where(S, p) === 'product')) && S.people.filter(p => E.where(S, p) === 'product').length > 1 ? `<div class="small g">🧭 Csapatvezető a terméken: nincs egyeztetési veszteség, a társai −2 stresszel.</div>` : ''}
+    ${E.leadIn(S.people.filter(p => E.where(S, p) === 'product')) && S.people.filter(p => E.where(S, p) === 'product').length > 1 ? `<div class="small g">🧭 Csapatvezető a terméken: ${S.people.filter(p => E.where(S, p) === 'product').length <= 3 ? 'felére' : 'harmadával'} csökken az egyeztetési veszteség, a társai −2 stresszel.</div>` : ''}
     ${E.prodDesignOn(S) ? `<div class="small g">🎨 Grafikus a terméken: 15%-kal kevesebb lemorzsolódás, 25%-kal több szájreklám, gyorsabban javuló minőség.</div>` : ''}
     ${bar(pr.quality / 100, 'pr')}
     ${contribHTML('product')}<div class="row between" style="margin-top:4px"><div class="row"><span class="team">${teamHTML(team)}</span><span class="small dim">${f.rate ? `+${Math.round(f.rate)} pont/hó` : ''}</span></div><button class="btn sm" data-act="pickfor" data-t="product">Ember +</button></div>
