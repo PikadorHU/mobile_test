@@ -298,6 +298,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .meter i{display:block;height:100%;background:var(--prod)}
 .meter i.neg{background:var(--warn)}
 #toasts{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));z-index:30;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.pc-more:has(.rw){flex-wrap:wrap}.pc-more .rw{order:3;flex:1 1 100%}.rw .row .btn{width:auto}
+.rw{margin:4px 0;padding:8px;border-radius:10px;background:rgba(255,255,255,.04)}.rw .row{gap:6px;margin-top:6px}.rwres{margin-top:6px;color:#3ddc84}
 .toast{max-width:92%;background:#1b2a20;border:1px solid #2f4a37;color:var(--ink);padding:9px 14px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:up .2s ease;transition:opacity .4s,transform .4s}
 .toast.b{border-color:#5a2a2a}.toast.g{border-color:#2c6b45}
 .toast.out{opacity:0;transform:translateY(-8px)}
@@ -1418,7 +1420,7 @@ function plan(S) {
   for (const p of S.people) RF[p.id] = working(p) ? relFx(S, p, matesOf(p)) : { mult: 1, stress: 0, love: false, tags: [] };
   P.rel = RF;
   const hobOn = p => working(p) && matesOf(p).some(m => sameHobby(p, m));
-  const CR = p => (crewOn(p) ? 1.1 : 1) * (friendOn(p) ? 1.05 : 1) * (hobOn(p) ? 1.05 : 1) * (foeOn(p) ? 0.9 : 1) * RF[p.id].mult;
+  const CR = p => (crewOn(p) ? 1.1 : 1) * (friendOn(p) ? 1.05 : 1) * (hobOn(p) ? 1.05 : 1) * (foeOn(p) ? 0.9 : 1) * (motivated(S, p) ? MOTIV_BOOST : 1) * RF[p.id].mult;
   const loveDes = grp => (grp || []).some(p => RF[p.id].love && (TRAITS[p.trait].design || RF[p.id].tags.some(t => t[0] === 'love' && TRAITS[t[1].trait].design)));
   const basePower = p => CR(p) * p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * dm * crunch * slow * (isLight(p) ? LIGHT : 1);
   const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt')) * (S.qa ? 0.8 : 1) * (mentorOf(S, p) ? 0.8 : 1);
@@ -1653,6 +1655,61 @@ function fire(S, pid) {
   S.stats.fired++; (S.firedLog = S.firedLog || []).push(S.month); S.firedLog = S.firedLog.filter(m => S.month - m < 2);
   say(S, `${bye} (Elbocsátva, végkielégítés: ${fmt(sev)}.)`);
   return { ok: true, msg: bye };
+}
+
+// ---------- Jutalmazás: béremelés és bónusz ----------
+const RAISE_CD = 6, MOTIV_M = 2, MOTIV_BOOST = 1.1, BONUS_FADE = 3, UNDERPAID = 0.85;
+const marketPay = (S, p) => salaryFor(p.skill, p.trait, S);
+const payGap = (S, p) => p.salary / marketPay(S, p);          // 1 = piaci bér
+const motivated = (S, p) => !!(p.motiv && S.month <= p.motiv);
+const recentWin = (S, p) => p.win != null && S.month - p.win <= 1;
+function raiseAmt(S, p, kind) {
+  if (kind === 'market') return Math.max(0, r50(marketPay(S, p) - p.salary));
+  return Math.max(50, r50(p.salary * (kind === 'r10' ? 0.10 : 0.05)));
+}
+function raiseWhy(S, p) {
+  if (!p || p.founder) return 'Magadnak nem adhatsz emelést.';
+  if (p.lastRaise != null && S.month - p.lastRaise < RAISE_CD) return `Legközelebb a ${p.lastRaise + RAISE_CD}. hónapban kaphat emelést.`;
+  return '';
+}
+// Az irigykedők: hasonló szintű (±1★) kollégák, akik régen kaptak emelést; az ellenségei biztosan
+function envious(S, p) {
+  return S.people.filter(m => m !== p && !m.founder && (isFoe(S, p, m) || (Math.abs(m.skill - p.skill) <= 1 && (m.lastRaise == null || S.month - m.lastRaise >= RAISE_CD) && payGap(S, m) < 1)));
+}
+// Előnézet: mit okozna a jutalom (ugyanazt használja a végrehajtás is)
+function rewardFx(S, pid, kind) {
+  const p = person(S, pid); if (!p || p.founder) return null;
+  const gap = payGap(S, p), win = recentWin(S, p);
+  if (kind === 'b05' || kind === 'b1') {
+    const cash = r50(p.salary * (kind === 'b1' ? 1 : 0.5)), big = kind === 'b1';
+    const rep = p.lastBonus != null && S.month - p.lastBonus < 12;   // egy éven belül már kapott: megszokja
+    const k = (win ? 2 : 1) * (rep ? 0.5 : 1);
+    return { kind, bonus: true, cash, loy: Math.round((big ? 12 : 8) * k), stress: -Math.round((big ? 18 : 12) * k), motiv: big || win ? MOTIV_M : 0, win, rep, envy: [], fade: true };
+  }
+  const add = raiseAmt(S, p, kind); if (!add) return { kind, none: true };
+  const after = (p.salary + add) / marketPay(S, p);
+  const catchUp = Math.max(0, Math.min(1, after) - Math.min(1, gap));   // ennyit zárkózott fel a piaci bérhez
+  const loy = Math.round(4 + catchUp * 120 + (win ? 4 : 0)), stress = -Math.round(5 + catchUp * 40);
+  const env = envious(S, p).filter(m => (p.salary + add) / marketPay(S, p) > payGap(S, m));
+  return { kind, raise: true, add, loy: Math.min(30, loy), stress: Math.max(-20, stress), motiv: catchUp >= 0.08 || win ? MOTIV_M : 0, win, gapBefore: gap, gapAfter: after, envy: env.map(m => m.id), envyLoy: -4 };
+}
+function reward(S, pid, kind) {
+  const p = person(S, pid); if (!p || p.founder) return fail('Magadnak nem adhatsz jutalmat.');
+  const R = rewardFx(S, pid, kind); if (!R || R.none) return fail(`${p.name} már a piaci bérnél többet keres.`);
+  if (R.raise) { const w = raiseWhy(S, p); if (w) return fail(w); }
+  if (R.bonus && S.cash < R.cash) return fail('Nincs rá elég pénz.');
+  const loy0 = Math.round(loyOf(p)), st0 = Math.round(p.stress);
+  if (R.raise) { p.salary += R.add; p.lastRaise = S.month; p.raise = false; p.bfade = 0; }
+  else { addCash(S, -R.cash, 'other'); p.lastBonus = S.month; p.bfade = (p.bfade || 0) + Math.round(R.loy * 0.75); }
+  const ch = addLoy(p, R.loy); p.stress = clamp(p.stress + R.stress, 0, 100);
+  if (R.motiv) p.motiv = Math.max(p.motiv || 0, S.month + R.motiv - 1);
+  const env = R.envy.map(id => person(S, id)).filter(Boolean);
+  env.forEach(m => addLoy(m, R.envyLoy));
+  const txt = R.raise ? `${p.name} béremelést kapott: +${fmt(R.add)}/hó (most ${fmt(p.salary)}, a piaci bér ${Math.round(R.gapAfter * 100)}%-a).`
+    : `${p.name} ${fmt(R.cash)} bónuszt kapott${R.win ? ' a friss siker után' : ''}.`;
+  const res = { ok: true, msg: txt, name: p.name, loy: [loy0, Math.round(loyOf(p))], stress: [st0, Math.round(p.stress)], loyal: ch > 0, motiv: !!R.motiv, win: R.win, rep: R.rep, envy: env.map(m => m.name), R };
+  say(S, txt + ` Hűség ${loy0}→${res.loy[1]}%, stressz ${st0}→${res.stress[1]}%${R.motiv ? ', 2 hónapig motivált (+10% teljesítmény)' : ''}${env.length ? `. Irigykednek: ${env.map(m => m.name).join(', ')}` : ''}.`);
+  return res;
 }
 function officeReq(S) {
   const O = OFFICES[S.office + 1];
@@ -2193,6 +2250,9 @@ function endMonth(S) {
     const ch = addLoy(p, away ? 1 : p.stress < 40 ? 3 : p.stress < 60 ? 1 : p.stress >= 70 ? -3 : 0);
     if (ch > 0) R.items.push(item('good', `💚 ${p.name} hűséges lett a céghez: feleannyi eséllyel mond fel.`));
     if (ch < 0) R.items.push(item('bad', `${p.name} már nem érzi magáénak a céget (hűség ${Math.round(p.loy)}%).`));
+    if (p.bfade > 0) { const d = Math.min(BONUS_FADE, p.bfade); p.bfade -= d; addLoy(p, -d); if (!p.bfade) R.items.push(item('info', `💶 ${p.name}: elmúlt a bónusz öröme. Tartósan béremelés tartja meg.`)); }
+    if (payGap(S, p) < UNDERPAID && (p.lastRaise == null || S.month - p.lastRaise >= RAISE_CD)) { addLoy(p, -1); if (S.month % 4 === 0) R.items.push(item('bad', `💶 ${p.name} a piaci bér ${Math.round(payGap(S, p) * 100)}%-áért dolgozik, ezért fogy a hűsége. Béremeléssel megállítható.`)); }
+    if (p.motiv && p.motiv === S.month) R.items.push(item('info', `⚡ ${p.name} lendülete alábbhagyott: újra normál teljesítmény.`));
     if (p.away && S.month === p.away) R.items.push(item('info', `${p.name} jövő hónaptól újra dolgozik.`));
     for (const T of TITLES) if (!(p.tt || (p.tt = [])).includes(T.k) && T.ok(S, p)) {
       p.tt.push(T.k); addLoy(p, 5);
@@ -2254,7 +2314,7 @@ function endMonth(S) {
       // szerkezett összefoglaló a havi jelentés „Átadva” blokkjához (a sorok az items-ben is maradnak)
       (R.shipped = R.shipped || []).push({ type: pr.type, client: pr.client, tier: pr.tier, flag: !!pr.flag, giga: !!pr.giga, q: qLabel(q), qv: q, early, late: pr.late || 0,
         rep, pay: pr.pay, got: S.cash - cash0, team: team.map(p => p.id), items: R.items.slice(i0) });
-      S.projects = S.projects.filter(x => x !== pr); freed.push(...team);
+      S.projects = S.projects.filter(x => x !== pr); freed.push(...team); team.forEach(p => { p.win = S.month; });
       say(S, `Leszállítva: ${pr.type} (${pr.client}), ${qLabel(q).toLowerCase()} minőség.`);
     } else if (S.month >= pr.deadline) {
       pr.late++; S.stats.late++;
@@ -2276,7 +2336,7 @@ function endMonth(S) {
   // 5) saját termék: indulás, növekedés, bevétel
   if (prod && prod.stage === 'mvp' && prod.progress >= prod.need) {
     const I = idea(prod.key), avg = prod.wp ? prod.skillWP / prod.wp : 2;
-    prod.stage = 'live'; prod.launched = S.month; prod.brand = brandFor(S, I.kind);
+    prod.stage = 'live'; prod.launched = S.month; S.people.forEach(p => { if (p.assign === 'product') p.win = S.month; }); prod.brand = brandFor(S, I.kind);
     prod.quality = clamp(20 + avg * 7 - S.debt / 4, 10, 60);
     const base = S.fitBase && S.fitBase[prod.key] != null ? S.fitBase[prod.key] : 0.55 + rnd(S) * 0.9;
     prod.fit = clamp(base + (prod.quality - 35) / 120 + (S.flags.beta ? 0.15 : 0), 0.3, 1.6);
@@ -2658,7 +2718,7 @@ function applyFx(S, fx, ctx) {
   if (fx.stressFounder) st(F, fx.stressFounder);
   if (P) {
     if (fx.stressP) st(P, fx.stressP);
-    if (fx.salaryP) P.salary += fx.salaryP;
+    if (fx.salaryP) { P.salary += fx.salaryP; P.lastRaise = S.month; P.bfade = 0; }
     if (fx.loyalP) setLoyal(P);
     if (fx.loyP) addLoy(P, fx.loyP);
     if (fx.awayP) { P.away = S.month + fx.awayP; }
@@ -3173,6 +3233,7 @@ root.TycoonEngine = {
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
   setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, FLAG, dressedUp, isFem, AV_HALF, FEMALE, LADIES_WORK, LADIES_STRESS, phaseOf, inDesign, extCost, setExt, setPkg, SPILL, pkgCount, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
+  rewardFx, reward, raiseWhy, payGap, marketPay, motivated, RAISE_CD,
   where, founder, person, project, idea, live, mrr, cap, stars, payroll, burn, salaryFor, hireFee, xpNeed, quitRisk, incidentRisk,
   qLabel, fxChips, fmt, fmtK, num, clamp
 };
@@ -3846,7 +3907,7 @@ function viewTeam(F) {
       <div class="pc-top">${avatarB(p, 36)}
         <div class="pc-id"><div class="pc-name"><b>${esc(p.founder ? 'Te' : p.name + ' ' + p.last)}</b>${traitIco(p.trait)}${p.loyal ? '<span title="Hűséges" aria-label="hűséges">💚</span>' : ''}${p.crew && E.crewMates(S, p).length ? `<span title="Összeszokott csapat (${esc(p.crewName || '')}): együtt +10% teljesítmény, −2 stressz" aria-label="összeszokott csapat">🤝</span>` : ''}${p.founder ? '' : E.titlesOf(S, p).map(x => `<span title="${esc(x.t + (x.d ? ': ' + x.d : ''))}" aria-label="${esc(x.t)}">${x.i}</span>`).join('')}${p.away && S.month <= p.away ? '<span title="Szülői szabadságon" aria-label="szülői szabadságon">👶</span>' : ''}<span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>
           <div class="pc-meta"><span class="act ${A.c}" title="${esc(A.t)}" aria-label="${esc(A.t + (light && working ? ', lazán' : '') + (p.locked ? ', rögzítve' : ''))}"><span class="ai">${A.i}</span>${light && working ? '<span class="ai">😌</span>' : ''}${p.locked ? '<span class="ai">🔒</span>' : ''}${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? `<span class="num">+${Math.round(f.out)}</span>` : ''}</span>${p.founder ? '' : `<span class="dim num" title="Fizetés">💶 ${fmt(p.salary)}</span>`}<button class="link tr" data-act="trait" data-id="${p.id}" aria-expanded="${open}">${esc(T.name)} ⓘ</button></div></div></div>
-      ${open && !p.founder ? whoCard(p, true) : ''}${open ? `<div class="pc-more"><p class="small dim">${esc(T.desc)}</p>${p.founder ? '' : `<button class="link" data-act="fire" data-id="${p.id}">Elbocsátás</button>`}</div>` : ''}
+      ${open && !p.founder ? whoCard(p, true) : ''}${open ? `<div class="pc-more"><p class="small dim">${esc(T.desc)}</p>${p.founder ? '' : rewardPanel(p)}${p.founder ? '' : `<button class="link" data-act="fire" data-id="${p.id}">Elbocsátás</button>`}</div>` : ''}
       <div class="pc-bars"><span title="Stressz" aria-label="Stressz">😓</span>${bar(st / 100, 'st ' + stCls)}<span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span>
         <span title="Fejlődés" aria-label="Fejlődés">📈</span>${p.skill < 5 ? `${bar(p.xp / E.xpNeed(p), 'xp')}<span class="num">${p.skill + 1}★</span>` : `${bar(1, 'xp')}<span class="num">✔</span>`}</div>
       ${E.mentorOf(S, p) ? `<div class="small g">🎓 ${esc(E.mentorOf(S, p).founder ? 'Te mentorálod' : E.mentorOf(S, p).name + ' mentorálja')}: ×1,5 fejlődés${p.skill < 5 ? '' : ' (már a csúcson)'}, −20% kódkáosz</div>` : ''}
@@ -3870,6 +3931,33 @@ function viewTeam(F) {
   return h;
 }
 
+
+// ---------- Jutalmazás panel ----------
+function rewardChips(R) {
+  const c = [];
+  if (R.raise) c.push(['w', `+${fmt(R.add)}/hó tartósan`]);
+  if (R.bonus) c.push(['w', `−${fmt(R.cash)} egyszer`]);
+  c.push(['g', `Hűség +${R.loy}`], ['g', `Stressz −${-R.stress}`]);
+  if (R.motiv) c.push(['g', '⚡ 2 hónap +10% teljesítmény']);
+  if (R.win) c.push(['g', 'Friss siker: erősebb hatás']);
+  if (R.rep) c.push(['w', 'Egy éven belül már kapott: feleannyit ér']);
+  if (R.fade) c.push(['dim', 'A hűség 3 hónap alatt nagyrészt lecseng']);
+  if (R.envy && R.envy.length) c.push(['b', `Irigység: ${R.envy.map(id => S.people.find(m => m.id === id).name).join(', ')} hűsége ${R.envyLoy}`]);
+  return `<div class="chips">${c.map(([k, t]) => `<span class="chip ${k}">${esc(t)}</span>`).join('')}</div>`;
+}
+function rewardPanel(p) {
+  const gap = E.payGap(S, p), mk = E.marketPay(S, p), why = E.raiseWhy(S, p), sel = ui.rw && ui.rw.id === p.id ? ui.rw.k : null;
+  const opts = [['r5', 'Emelés +5%'], ['r10', 'Emelés +10%'], ['market', 'Piaci bérre'], ['b05', 'Bónusz ½ havi'], ['b1', 'Bónusz 1 havi']];
+  let h = `<div class="rw"><b>💶 Jutalmazás</b> <span class="small ${gap < 0.85 ? 'b' : gap < 1 ? 'w' : 'g'}">bér ${fmt(p.salary)} · piaci ${fmt(mk)} (${Math.round(gap * 100)}%)</span>`;
+  if (E.motivated(S, p)) h += ` <span class="small g">⚡ motivált a ${p.motiv}. hónapig</span>`;
+  h += `<div class="row wrap">${opts.map(([k, l]) => { const R = E.rewardFx(S, p.id, k), off = R.none || (R.raise && why) || (R.bonus && S.cash < R.cash);
+    return `<button class="btn sm ${sel === k ? 'on' : ''}" data-act="rwsel" data-id="${p.id}" data-k="${k}" ${off ? 'disabled' : ''}>${l}</button>`; }).join('')}</div>`;
+  if (why) h += `<div class="small dim">${esc(why)}</div>`;
+  if (sel) { const R = E.rewardFx(S, p.id, sel); h += `${rewardChips(R)}<div class="row"><button class="btn sm" data-act="rwok" data-id="${p.id}" data-k="${sel}">Jóváhagyom</button><button class="btn sm" data-act="rwno">Mégse</button></div>`; }
+  if (ui.rwRes && ui.rwRes.id === p.id) { const r = ui.rwRes;
+    h += `<div class="rwres small"><b>Hatás:</b> hűség ${r.loy[0]}→${r.loy[1]}% · stressz ${r.stress[0]}→${r.stress[1]}%${r.loyal ? ' · 💚 hűséges lett' : ''}${r.motiv ? ' · ⚡ 2 hónapig +10% teljesítmény' : ''}${r.envy.length ? ` · <span class="b">irigykednek: ${esc(r.envy.join(', '))}</span>` : ''}</div>`; }
+  return h + `</div>`;
+}
 // ---------- Cég fül ----------
 function sparkSVG() {
   const H = S.hist.slice(-36);
@@ -4449,6 +4537,9 @@ document.addEventListener('click', ev => {
       if (act(r, r.ok ? `${r.person.name} csatlakozott a csapathoz. ${r.person.assign === 'bench' ? 'Most besegít, ahol kell.' : 'Feladat: ' + whereLabel(r.person.assign) + '.'}` : '', 'good')) buzz(10);
       break;
     }
+    case 'rwsel': ui.rw = { id, k: b.dataset.k }; ui.rwRes = null; sfx('tap'); break;
+    case 'rwno': ui.rw = null; break;
+    case 'rwok': { const r = E.reward(S, id, b.dataset.k); if (act(r, r.ok ? `${r.msg} Hűség ${r.loy[0]}→${r.loy[1]}%, stressz ${r.stress[0]}→${r.stress[1]}%${r.motiv ? ', ⚡ motivált' : ''}` : '', 'coin')) { ui.rw = null; ui.rwRes = Object.assign({ id }, r); save(); } break; }
     case 'fire': ui.confirm = 'fire:' + id; break;
     case 'nofire': case 'noquit': ui.confirm = null; break;
     case 'fireok': { const r = E.fire(S, id); act(r, r.msg || 'Elbocsátás megtörtént', 'bad'); } ui.confirm = null; break;
