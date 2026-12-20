@@ -4,7 +4,7 @@ Kis böngészős játékok telefonra, egyetlen HTML-fájlként, külső függős
 
 ## Garázsból cég (`manager.html`)
 
-Körökre osztott cégépítő játék. Kampány pályákkal: egy budapesti garázsból indulsz (3 év), majd egy nagyobb budapesti cégben versenytárssal (4 év), aztán befektetői pénzzel Berlinben (5 év) építed a lehető legértékesebb szoftvercéget. Havonta beosztod a csapatot ügyfélprojektekre, saját termékre, értékesítésre, karbantartásra vagy szabadságra. Közben figyeled a pénzt, a stresszt és a kódkáoszt. Telefonon egy oszlopban, tableten két vagy három oszlopban jelenik meg. A pontszámod a cégértékből a te részed.
+Körökre osztott cégépítő játék. Hétpályás kampány: a budapesti garázstól (3 év) a Felnövésen, Berlinen, a Szilícium-völgyön, Szingapúron és a Világcégen át a Butikstúdióig, mindegyik saját céllal és csillaghatárokkal (részletek: DESIGN.md, 4.10). Havonta beosztod a csapatot ügyfélprojektekre, saját termékre, értékesítésre, karbantartásra vagy szabadságra. Közben figyeled a pénzt, a stresszt és a kódkáoszt. Telefonon egy oszlopban, tableten két vagy három oszlopban jelenik meg. A pontszámod a cégértékből a te részed.
 
 - **Indítás:** nyisd meg a `manager.html` fájlt egy böngészőben (telefonon is). Nem kell hozzá szerver vagy internet.
 - **Mentés:** automatikus, a böngésző helyi tárolójába. A kezdőképernyőn „Folytatás”.
@@ -18,6 +18,7 @@ A játék motorja DOM nélkül is fut, így robotok több száz futást lejátsz
 node tools/balance-sim.mjs manager.html 300                 # minden stratégia
 node tools/balance-sim.mjs manager.html 300 agency product  # csak ezek
 GOALS=1 EV=1 node tools/balance-sim.mjs manager.html 100    # célok időzítése, események
+LV=grow node tools/balance-sim.mjs manager.html 200 vc        # egy pálya (kulcs: garage, grow, berlin, sv, asia, global, boutique), csillagarányokkal
 ```
 
 ## Egyéb fájlok

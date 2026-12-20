@@ -388,11 +388,11 @@ A játék pályákra bontott kampány, a Theme Hospitalhoz hasonlóan. Minden p�
 | Pálya | Hossz | Indulás | Ami más | 2★ / 3★ |
 |---|---|---|---|---|
 | 1. Budapest – Garázsból cég | 3 év | alapító, 8 000 € | az eredeti játék, változatlanul | 300 e / 1,8 M € |
-| 2. Budapest – Felnövés | 3 év | 4 fő, coworking, 35 000 €, élő számlázó termék | versenytárs a 4. hónaptól | 1,2 M / 2,4 M € |
+| 2. Budapest – Felnövés | 3 év | 4 fő, coworking, 35 000 €, élő számlázó termék | versenytárs a 4. hónaptól | 1,2 M / 2,9 M € |
 | 3. Berlin – Berlini startup | 2,5 év (30 hó) | 3 fő, kis iroda, 150 000 € befektetői pénz (80% a tiéd) | bérek ×1,6, díjak ×1,5, piac ×1,5, 3 havi végkielégítés, a hajtás stressze ×1,4; **1. mérföldkő:** 10 000 € MRR a 18. hónapig, különben a befektető kiszáll és a pálya elbukik; **2. mérföldkő:** 25 000 € MRR a 26. hónapig, siker esetén +120 000 €, kudarc esetén −15% részesedés; adatvédelmi ellenőrzés | 2 M / 6 M € (a 3★-hoz a végén nem lehet hitel, és a Kódkáosz 20 alatt kell legyen) |
 | 4. Szilícium-völgy – Hype-gép | 32 hónap | 2 fő, coworking, 120 000 € magvető pénz (80% a tiéd); nincs angyal-, seed- és A kör | a saját termékről és a trendekről szól: bérek ×2,2, bérleti díj ×2,5, díjak csak ×1,2 (ügyfélmunkával túlélni lehet, nyerni nem), piac ×2,5; a hype szorzó 1,6-ról 0,6-ra csökken 24 hónap alatt, és a termék cégérték-szorzója is ezzel szorzódik; **erős trendek** 10 havonta: a trendi típus +40% piac és +40% növekedés, a divatból épp kiment típus 6 hónapig −20% piac; dupla elcsábítás; MegaCorp Labs versenytárs; **mérföldkövek:** 8 000 € MRR a 8. hónapig (+300 000 €), 30 000 € MRR a 18. hónapig (+900 000 €), 60 000 € MRR a 28. hónapig; az első elmaradásnál hídkör (a részlet fele −20% részesedésért), kockázati hitel (18 hónap alatt 115%) vagy egyedül tovább, **a második elmaradás bukás**; **zuhanó bevétel:** a 10. hónaptól ha az MRR 3 hónapig a termék csúcsának 70%-a alatt van (új termék után 3 hónap türelmi idő), bukás; **hirdetésfáradás:** Nagy +15%, Óriási +25% havonta (legfeljebb 80%), kisebb kerettel havi 25%-ot pihen | 3,5 M / 8 M € |
 | 5. Szingapúr – Mentőakció | 3 év | átvett cég: 8 kiégett ember, 60 Kódkáosz, 30 hónapos gépek, futó hitel, 3 elégedetlen üzemeltetési ügyfél, gyenge Menzaapp | bérek ×0,9, díjak ×1,3, piac ×1,8, termékár ×0,8; válság a 20. hónaptól 5 hónapig | 2,5 M / 8 M € |
-| 6. Nemzetközi – Világcég | 3 év | 6 ember (a legjobbak továbbálltak), 100 000 €, 55% részesedés, öregedő HR-szoftver (900 felhasználó), erős Globex versenytárs | bérek ×1,8, díjak ×1,7, piac ×2; az öregedő termék gyorsabban veszít felhasználót és piacot; válság a 14. hónaptól 8 hónapig; tőzsde a 30. hónaptól, csak a válság után, 200 000 € MRR, 70 hírnév, 15 fős csapat | 2,5 M / 4,5 M € |
+| 6. Nemzetközi – Világcég | 3 év | 6 ember (a legjobbak továbbálltak), 100 000 €, 55% részesedés, öregedő HR-szoftver (900 felhasználó), erős Globex versenytárs | bérek ×1,8, díjak ×1,7, piac ×2; az öregedő termék gyorsabban veszít felhasználót és piacot; válság a 14. hónaptól 8 hónapig; tőzsde a 30. hónaptól, csak a válság után, 200 000 € MRR, 70 hírnév, 15 fős csapat | 2,5 M / 6,5 M € |
 | 7. Budapest – Butikstúdió | 3 év | 3 fő, kis iroda, 30 000 €, 35 hírnév | **legfeljebb 6 fő**; díjak ×1,2; **pályacél:** legalább egy zászlóshajó-projekt leszállítása a 36. hónap végéig, különben a pálya elbukik; zászlóshajó-tender a 6., 14. és 22. hónapban, hírnévtől függetlenül (amíg nincs meg a cél); felvásárlási ajánlat csak a zászlóshajó után | 1 M / 4 M € |
 
 2026 decemberében a szimulátor botjai okosabbak lettek (a zászlóshajó-célt priorizálják, és pénzszűkében nem tesznek mindenkit a termékre). Ezért újrahangoltam: a Garázs, a Felnövés, a Világcég és a Butik határait. Berlin és Szilícium-völgy ügynökségi stratégiával szándékosan teljesíthetetlen (MRR-, ill. befektetői mérföldkő-cél).
@@ -419,22 +419,36 @@ A 2. pályától a csillaghatárokat a szimulációk alapján úgy hangoltam, ho
 - **Terméknevek:** élesítéskor a termék saját, szándékosan béna-vicces nevet kap típusonként (pl. Táblázatkirály, Zsebmanó, Krumpli Királyság, Okoska.ai), amit a havi jelentés kiemelt „Megjelent!” doboza mutat először. Arculatváltáskor új nevet kap.
 - **Következő termék** (a 3. pályától): élő termék mellett egy második terméket is fejleszthetsz (ugyanannyi indulási költség, külön „Következő termék” feladat). Egyszerre csak egy élő termék van: a következő a régi eladásakor lép a helyére, kész állapotban a következő hónapban élesedik. Azonos típusnál a régi felhasználók 25%-a átjön, típusváltásnál nem. Le is állítható.
 - **Válság.** 0,6× ajánlat, 0,8× piac, 0,7× organikus növekedés, +1% lemorzsolódás. Ilyenkor nincs befektetői kör és nincs IPO. Egy hónappal előre jelez.
-- **IPO** (6. pálya): a 36. hónaptól, legalább 150 000 € MRR és 70 hírnév mellett. A cégérték 1,4-szerese a pontszám, és a pálya véget ér.
+- **IPO** (6. pálya): a 30. hónaptól, csak a válság után, legalább 200 000 € MRR, 70 hírnév és 15 fős csapat mellett. A cégérték 1,4-szerese a pontszám, és a pálya véget ér.
 - **Minőségkopás.** A 2. pályától a minőségkopás 80 000 € MRR-nél megáll (21,5/hó), különben egy nagy termék kezelhetetlen lenne.
 
 **Versenytárs.** Ereje 0–100. Az ajánlatok száma a `str/250` arányában csökken, a termék organikus növekedése a `str/300` arányában. Gyakrabban jön az „Elcsábítanák” esemény. Saját eseményei vannak: árháború és ügyfél-elcsábítás. Havonta erősödik. Gyengíti a kiváló leszállított munka, a 70 feletti termékminőség és a jó hírnév.
 
-**Balansz** (`balance-sim`, `LV=<pálya>`):
+**Balansz** (`balance-sim`, `LV=<pálya kulcsa>`, pl. `LV=grow`; a Felnövés sorai 2026 decemberi, 200 futásos mérés):
 
 | Pálya | Stratégia | Csőd | Medián részesedés |
 |---|---|---|---|
-| Felnövés | ügynökség | 0% | ~2 M |
-| Felnövés | termék | ~4% | ~1,6 M |
-| Felnövés | VC | ~19% | ~1,3 M |
+| Felnövés | ügynökség | 0% | ~1,4 M (3★: 1%) |
+| Felnövés | termék | 0% | ~1,6 M (3★: 1%) |
+| Felnövés | VC | 0% | ~2,3 M (3★: 23%) |
 | Berlin | termék | ~25% | ~2,8 M |
 | Berlin | VC | ~7% | ~3,2 M |
 
 A Berlin pálya szándékosan kemény.
+
+**Csillagarányok a legjobb bot-stratégiával** (2026. december, 150 futás pályánként, a játék saját csillagszámításával; a Berlin 3★-feltételei is számítanak):
+
+| Pálya | 3★ határ | Legjobb stratégia | 3★ arány |
+|---|---|---|---|
+| Garázs | 1,8 M | vc+r | ~45% (bevezető pálya, a 10–25%-os cél rá nem vonatkozik) |
+| Felnövés | 2,9 M | vc | ~23% |
+| Berlin | 6 M | vc+r | ~24% |
+| Szilícium-völgy | 8 M | vc / vc+r | ~9% |
+| Szingapúr | 8 M | serial | ~23% |
+| Világcég | 6,5 M | serial | ~21% (a tőzsdei kilépések miatt nagy a szórás; a többi stratégia ~1%) |
+| Butik | 4 M | product+b | ~26% |
+
+A korábbi mérések egy részénél az `LV` sorszám volt, így a szimulátor csendben a Garázst mérte. Most ismeretlen kulcsra hibát ad, és a csillagot a játék saját eredményéből veszi.
 
 ## 5. Balansz
 
@@ -547,8 +561,7 @@ A tabletes nézet részletei:
 ## 7. Továbbfejlesztési irányok
 
 - Nehézségi szintek: kezdőtőke, eseménygyakoriság, piaci illeszkedés szórása.
-- Második termék vagy termékportfólió a késői játékra.
-- Versenytárs cég mint ellenfél: ügyfeleket és embereket csábít el.
+- Valódi termékportfólió (több egyszerre élő termék) a késői játékra.
 - Szezonalitás és makrogazdasági ciklusok (befektetői tél, boom).
 - Megosztható eredménykártya a futás végén.
 
