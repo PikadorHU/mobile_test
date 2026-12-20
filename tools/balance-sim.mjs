@@ -139,7 +139,9 @@ function smartTurn(E, S, cfg, T) {
   const nonF = ppl.filter(p => !p.founder);
   const supNeed = S.retainers.reduce((a, r) => a + r.need, 0);
   const nMaint = S.people.length >= 3 ? (S.debt > 55 ? 2 : S.debt > cfg.maintAt ? 1 : 0) + Math.ceil(supNeed / 11) : 0;
-  const prodN = S.product ? Math.max(1, Math.round(S.people.length * cfg.prodShare)) : 0;
+  // pályacél: ha zászlóshajó kell és épp fut egy, arra kerül a csapat, a termékre legfeljebb 1 ember jut
+  const flagRun = E.LV && E.LV(S).flagGoal && (S.stats.flagship || 0) < E.LV(S).flagGoal.need && S.projects.some(pr => pr.flag);
+  const prodN = S.product ? (flagRun ? (E.live(S) ? 0 : 1) : Math.max(1, Math.round(S.people.length * cfg.prodShare))) : 0;
   const role = new Map();
   if (cfg.fund && E.canFund(S) && F.assign !== 'rest') role.set(F, 'fund');
   else if (F.trait === 'uzleti' && S.people.length >= 3) role.set(F, 'sales');
