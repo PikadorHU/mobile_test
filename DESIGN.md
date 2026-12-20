@@ -139,6 +139,8 @@ Következmények:
 | 3★ | Banki integráció, logisztikai rendszer | 85–120 | 5 hó | 390 € |
 | 4★ | Vállalatirányítási rendszer | 150–190 | 6 hó | 430 € |
 
+A táblázat csak példákat mutat. Összesen 100 féle munka van (`JOB_TIERS`), szintenként 14–22, a komolyaktól a nonszenszekig (kutyaugatás-fordító, időgép-időpontfoglaló). Mindegyiknek van egy egymondatos leírása, ez az ajánlaton dőlt betűvel látszik. A szint adja a határidőt és a pontdíjat, a pontszám-tartomány munkánként változik.
+
 Ajánlatok:
 - **Havi ajánlatszám** ≈ 0,8 + hírnév/40 + értékesítés/5 + marketing.
 - **Elérhető szint** = hírnévcsillagok, +1, ha az értékesítés legalább 4.
@@ -159,6 +161,27 @@ Címkék (az ajánlatok felén):
 | Referencia | dupla hírnév, −15% díj |
 | Igényes | +20% díj, a minőség dupla súllyal számít |
 | Rugalmas | +1 hó határidő, −5% díj |
+| Csak hölgyek (ritka, a címkék ~4%-a) | +15% díj. Férfi kolléga csak női ruhában dolgozhat rajta: −20% tempó, +4 stressz/hó. Mindenkinek van neme (`sex`), az alapítónak is. |
+
+**Nemek:** minden ember `sex` mezőt kap ('f'/'m'). Felvett embernél ez a keresztnévből jön (`FEMALE` lista), az alapítónál a kezdőképernyőn választott arcból: a 0–71. portré női, a 72–143. férfi. Arcválasztás nélkül a véletlen portréból adódik. A portré mindig a nemhez illik, a régi mentéseknél a nem betöltéskor pótlódik.
+
+**Fázisos projektek:**
+- A 100 pontos vagy nagyobb munkák fázisosak (a 3★-osak egy része és minden 4★-os): *Tervezés 🎨 (25%) → Fejlesztés (55%) → Tesztelés (20%)*.
+- A tervezési fázis grafikust kér. Ha nincs grafikus a projekten, csak 70%-os tempóban halad (a besegítők munkája is).
+- **Párhuzamos munkacsomagok:** a fejlesztési fázis annyi csomagra bomlik (*Backend, Felület, Integráció*, legfeljebb 3), ahány legalább 30 pontos rész kijön belőle. 2-nél kevesebb csomagnál nincs szétbontás: 109 pont alatt egyben marad, 165 ponttól 3 csomag. A munka egyenlően oszlik el.
+  - Mindenki egy csomagon dolgozik. A kártyán rögzíthető, különben az „auto” a legnagyobb lemaradásúra teszi.
+  - Az egyeztetési veszteség (Brooks, csapatvezető) csomagonként számít, tehát a szétterített csapat hatékonyabb.
+  - Akinek kész a csomagja, a hónap hátralévő részében 50%-kal segít a többinek. Ha minden csomag kész, a maradék teljes értékkel a tesztelésre megy.
+  - A fázis akkor zárul, ha minden csomag kész.
+  - Mérés: 1 fő ugyanannyi idő alatt végez, mint eddig. 2–3 fővel egy 100 pontos 3★-os munka kb. 10%-kal gyorsabb, az ügynökségi bot medián pontszáma változatlan (978k).
+- **Zászlóshajó-tender:** évente egyszer (a 6., 18., 30. … hónapban) érkezik, ha a hírnév legalább 2★, és nincs már ilyen ajánlat vagy futó projekt. Két hónapig él.
+  - Mérete 240–320 pont, a határidő 8 hónap, 480 €/pont. Fázisos és 3 csomagos.
+  - Jó leszállításért +12, kiválóért +18 extra hírnév jár a szokásoson felül.
+  - Ha az ügyfél a csúszás miatt felbontja: a díj 15%-a kötbér, és további −12 hírnév.
+  - Mérés (150 futás): az ügynökségi bot futásonként átlagosan 0,6-ot vállal el és 0,34-et szállít le, bukás nincs. A pontszámok változatlanok. A szimulátor kiírja a „zászlóshajó elvállalt/kész/bukott” számokat.
+- **Külsős grafikus:** a projektkártyán bérelhető a tervezési fázisra. Havidíja egy 3★-os grafikus bérének másfélszerese (Budapesten 3 150 €/hó). Teljes tempót ad, de design-bónuszt nem: az csak a saját grafikussal jár. A tervezés végén magától lejár, és közben bármikor lemondható.
+- Minden lezárt, nem utolsó fázis után 20% részszámla jár (30% előleg + 20% + 20% + 30% végszámla). Ettől jobb a pénzfolyam, és a grafikus felvétele a nagy munkáknál valódi döntés lesz.
+- Balansz (150 futás): a grafikust nem vevő ügynökségi bot medián pontszáma változatlan (971k), a bukott projektek átlaga 0,3-ról 0,7-re nőtt.
 
 **Üzemeltetési szerződés:**
 - Jó minőségű leszállítás után az ügyfél havidíjas üzemeltetést ajánlhat. A díj a projekt méretével nő, a szerződés 12 hónapos.
