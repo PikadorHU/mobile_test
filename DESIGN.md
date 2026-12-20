@@ -161,9 +161,9 @@ Címkék (az ajánlatok felén):
 | Rugalmas | +1 hó határidő, −5% díj |
 
 **Fázisos projektek:**
-- Minden 3★ és 4★ munka, valamint a 2★-os munkák 30%-a fázisos: *Tervezés 🎨 (25%) → Fejlesztés (55%) → Tesztelés (20%)*.
+- A 100 pontos vagy nagyobb munkák fázisosak (a 3★-osak egy része és minden 4★-os): *Tervezés 🎨 (25%) → Fejlesztés (55%) → Tesztelés (20%)*.
 - A tervezési fázis grafikust kér. Ha nincs grafikus a projekten, csak 70%-os tempóban halad (a besegítők munkája is).
-- **Párhuzamos munkacsomagok:** a fejlesztési fázis csomagokra bomlik: 2★-nál *Backend, Felület*, 3★ fölött még *Integráció*. A munka egyenlően oszlik el.
+- **Párhuzamos munkacsomagok:** a fejlesztési fázis annyi csomagra bomlik (*Backend, Felület, Integráció*, legfeljebb 3), ahány legalább 30 pontos rész kijön belőle. 2-nél kevesebb csomagnál nincs szétbontás: 109 pont alatt egyben marad, 165 ponttól 3 csomag. A munka egyenlően oszlik el.
   - Mindenki egy csomagon dolgozik. A kártyán rögzíthető, különben az „auto” a legnagyobb lemaradásúra teszi.
   - Az egyeztetési veszteség (Brooks, csapatvezető) csomagonként számít, tehát a szétterített csapat hatékonyabb.
   - Akinek kész a csomagja, a hónap hátralévő részében 50%-kal segít a többinek. Ha minden csomag kész, a maradék teljes értékkel a tesztelésre megy.

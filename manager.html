@@ -918,10 +918,13 @@ const PHASE_PAY = 0.2, NODESIGN = 0.7;   // részszámla fázisonként a díjbó
 function makePhases(work) { let c = 0; return PHASES.map(([n, f, d], i) => ({ n, end: i === PHASES.length - 1 ? work : (c += Math.round(work * f)), d })); }
 const phaseOf = pr => pr.phases ? pr.phases.findIndex(f => pr.done < f.end) : -1;
 // párhuzamos munkacsomagok a fejlesztési fázisban: mindenki a saját csomagján dolgozik, az egyeztetési veszteség csomagonként számít
-const PKG_NAMES = [['Backend', 'Felület'], ['Backend', 'Felület', 'Integráció']];
+const PKG_NAMES = ['Backend', 'Felület', 'Integráció'];
+const PHASED_MIN = 100, PKG_MIN = 30;   // fázis csak 100+ pontos munkán; csomag legalább 30 pontos, legalább 2 kell a szétbontáshoz
+const pkgCount = work => { const n = Math.min(PKG_NAMES.length, Math.floor(Math.round(work * PHASES[1][1]) / PKG_MIN)); return n >= 2 ? n : 0; };
 const SPILL = 0.5;   // akinek kész a csomagja, ennyi hatékonysággal segít a többinek
 function makePkgs(pr) {
-  const names = PKG_NAMES[pr.tier >= 3 ? 1 : 0], dev = pr.phases[1].end - pr.phases[0].end;
+  const n = pkgCount(pr.work); if (!n) return null;
+  const names = PKG_NAMES.slice(0, n), dev = pr.phases[1].end - pr.phases[0].end;
   let left = dev; return names.map((n, i) => { const w = i === names.length - 1 ? left : Math.round(dev / names.length); left -= w; return { n, w, done: 0 }; });
 }
 const inDev = pr => !!(pr.pk && phaseOf(pr) === 1);
@@ -1050,7 +1053,7 @@ function makeOffer(S, tier, tag, client) {
   const work = ri(S, J.work[0], J.work[1]);
   return { id: ++S.uid, client: client || freshClient(S, tier), type: J.type, tier, work,
     months: Math.max(1, J.months + (T.months || 0)), pay: r100(work * J.rate * (T.pay || 1) * mod(S, 'pay')), tag: tag || null, expires: S.month + 1,
-    phased: tier >= 3 || (tier === 2 && chance(S, 0.3)) };
+    phased: work >= PHASED_MIN };
 }
 function genOffers(S, sales) {
   const exp = (0.8 + S.rep / 40 + sales / 5 + MKT_LEADS[S.marketing]) * (S.rival ? 1 - S.rival.str / 250 : 1) * (inCrisis(S) ? 0.6 : 1);
@@ -1357,7 +1360,7 @@ function accept(S, id) {
   if (S.flags.reuse) { work = Math.round(work * 0.75); S.flags.reuse = false; say(S, 'A korábbi kódot újrahasznosítottuk: 25%-kal kevesebb munka.'); }
   const pr = { id: ++S.uid, client: o.client, type: o.type, tier: o.tier, work, done: 0, pay: o.pay, paid: up, tag: o.tag,
     deadline: S.month + o.months - 1, late: 0, wp: 0, skillWP: 0, crunchWP: 0, started: S.month };
-  if (o.phased) { pr.phases = makePhases(work); pr.pk = makePkgs(pr); }
+  if (o.phased) { pr.phases = makePhases(work); const pk = makePkgs(pr); if (pk) pr.pk = pk; }
   S.projects.push(pr);
   S.stats.accepted++;
   const moved = [];
@@ -2741,7 +2744,7 @@ root.TycoonEngine = {
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
-  setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, phaseOf, inDesign, extCost, setExt, setPkg, SPILL, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
+  setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, phaseOf, inDesign, extCost, setExt, setPkg, SPILL, pkgCount, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
   where, founder, person, project, idea, live, mrr, cap, stars, payroll, burn, salaryFor, hireFee, xpNeed, quitRisk, incidentRisk,
   qLabel, fxChips, fmt, fmtK, num, clamp
 };
@@ -3258,7 +3261,7 @@ function viewWork(F) {
     h += `<article class="card"><div class="row between"><b>${esc(o.type)}</b>${T ? `<span class="tag ${o.tag}">${esc(T.name)}</span>` : ''}</div>
       <div class="sub">${esc(o.client)} · ${o.tier ? o.tier + '★-os munka' : 'kisebb munka'}</div>
       <div class="facts"><span><b>${o.work}</b> pont</span><span><b>${o.months}</b> hónap</span><span>kb. <b>${Math.ceil(need)}</b> pont/hó kell</span><span class="money">${fmt(o.pay)}</span></div>
-      ${T ? `<p class="small dim">${esc(T.desc)}</p>` : ''}${o.phased ? `<p class="small dim">🏁 Fázisos: ${E.PHASES.map(p => p[0] + (p[2] ? ' 🎨' : '')).join(' → ')}, a fejlesztés ${o.tier >= 3 ? 3 : 2} párhuzamos csomagban. Lezárt fázisonként ${Math.round(E.PHASE_PAY * 100)}% részszámla. A tervezés grafikus nélkül ${Math.round(E.NODESIGN * 100)}%-os tempójú.</p>` : ''}<div class="chips">${fit}</div>
+      ${T ? `<p class="small dim">${esc(T.desc)}</p>` : ''}${o.phased ? `<p class="small dim">🏁 Fázisos: ${E.PHASES.map(p => p[0] + (p[2] ? ' 🎨' : '')).join(' → ')}${E.pkgCount(o.work) ? `, a fejlesztés ${E.pkgCount(o.work)} párhuzamos csomagban` : ''}. Lezárt fázisonként ${Math.round(E.PHASE_PAY * 100)}% részszámla. A tervezés grafikus nélkül ${Math.round(E.NODESIGN * 100)}%-os tempójú.</p>` : ''}<div class="chips">${fit}</div>
       <div class="row between" style="margin-top:8px"><span class="small dim">${o.expires <= S.month ? '<span class="w">Utolsó hónap, utána elmegy</span>' : `Lejár: ${o.expires}. hónap végén`}</span><button class="btn pri" data-act="accept" data-id="${o.id}">Elvállalom</button></div></article>`;
   }
   if (teaser) h += productHTML(F);
