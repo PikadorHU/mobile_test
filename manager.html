@@ -256,6 +256,9 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;border-radius:12px;bo
 .rp-flow details{margin-top:8px}.rp-flow summary{cursor:pointer;color:var(--dim);font-size:13px;min-height:32px;display:flex;align-items:center}
 .rp-led{list-style:none;padding:0;margin:4px 0}.rp-led li{display:grid;grid-template-columns:minmax(0,1fr) 70px auto;gap:10px;align-items:center;font-size:14px;padding:4px 0}
 .rp-led .lb{height:6px;border-radius:4px;background:#1a271f;overflow:hidden}.rp-led .lb i{display:block;height:100%;opacity:.8}.rp-led .num{text-align:right;font-family:var(--num)}
+.rp-award{text-align:center;margin:16px 0 4px;padding:16px 14px;border-radius:var(--r);border:1px solid #8a6d1c;background:radial-gradient(circle at 50% 0,#3a2f0c,var(--panel2) 70%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.rp-award .gl{margin:0 0 6px;color:#ffd166;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase}.rp-award>b{font-size:20px}
+.rp-aw-why{font-style:italic;margin:8px 0 2px;font-size:15px}.rp-award p{margin:0}
 .rp-ship{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:0 0 8px}.rp-ship.flag{border-color:#8a6d1c;background:linear-gradient(135deg,#2a230c,var(--panel2))}
 .rp-sh-top{display:flex;align-items:center;gap:10px}.rp-sh-top .grow{display:flex;flex-direction:column;min-width:0}.rp-sh-top b{font-size:16px}
 .rp-sh-pay{font-size:18px;font-weight:800;white-space:nowrap}
@@ -421,6 +424,7 @@ const TITLES = [
 function titlesOf(S, p) {
   const out = TITLES.filter(T => (p.tt || []).includes(T.k)).map(T => ({ i: T.i, t: T.t, d: T.d }));
   if (p.nick) out.unshift({ i: '🏷️', t: p.nick, d: 'becenév' });
+  if (p.awards && p.awards.length) out.unshift({ i: '🏆', t: 'Az év dolgozója', d: p.awards.map(y => y + '. év').join(', ') });
   return out;
 }
 const tenure = (S, p) => Math.max(0, S.month - p.joined);
@@ -2365,6 +2369,9 @@ function endMonth(S) {
     else if (low) R.items.push(item('bad', `Zuhan a bevétel: ${fmt(pr.mrr)}/hó, a csúcs (${fmt(pr.peak)}) ${Math.round(CR.ratio * 100)}%-a alatt. Ha még ${CR.months - S.crashN} hónapig így marad, a befektetők kiszállnak!`));
   }
 
+  // 12c) az év dolgozója
+  yearAward(S, R);
+
   // 13) célok
   R.goals = checkGoals(S, R);
 
@@ -2404,6 +2411,39 @@ function endMonth(S) {
   R.event = S.event;
   S.report = R;
   return R;
+}
+
+
+// ---------- az év dolgozója: 12 havonta a kollégák megszavaznak valakit ----------
+const AWARD_WHY = [
+  'mert egyszer sem mondta, hogy „nálam működik”', 'mert ő tudja, hol van a jó olló', 'mert a stand-upokon tényleg állt',
+  'mert egy egész sprintet mentett meg egyetlen pontosvesszővel', 'mert megetette az irodai fikuszt, amikor senki más', 'mert a legszebb commit-üzeneteket írja',
+  'mert péntek délután nem élesített', 'mert tudja, melyik kábel melyik', 'mert ő az egyetlen, aki elolvasta a dokumentációt',
+  'mert háromszor nevetett a főnök viccén', 'mert lefordította a hibaüzenetet emberi nyelvre', 'mert a kávéfőzőt is debuggolta',
+  'mert az ügyfél miatta nem sírt', 'mert egy kacsával beszélgetve megtalálta a hibát', 'mert ő hozta a legtöbb pogácsát',
+  'mert senki nem tudja pontosan, mit csinál, de nélküle minden összeomlana', 'mert a Kódkáoszt egyszer személyesen nézte farkasszemet', 'mert mindenkinek megjegyezte a születésnapját (kivéve a sajátját)',
+  'mert az irodai galamb őt választotta', 'mert egy meetinget e-mailre cserélt', 'mert a szerver csak neki engedelmeskedik', 'mert a tabot és a szóközt is tiszteli',
+  'mert egyszer egy egész napig nem volt Slacken, és senki nem vette észre, mert addig is minden ment', 'mert a nyomtatóval is megtalálta a közös hangot'];
+const AWARD_PRIZE = [
+  { t: 'egy aranyozott gumikacsát', fx: {} }, { t: '1 000 € pénzjutalmat', fx: { cash: -1000 } }, { t: 'egy extra szabadnapot', fx: { stress: -20 } },
+  { t: 'a legjobb széket az ablak mellett, egy évre', fx: {} }, { t: 'egy oklevelet, amit Comic Sansszel nyomtattunk', fx: {} }, { t: 'egy wellness-hétvégét', fx: { cash: -600, stress: -30 } },
+  { t: 'egy saját parkolóhelyet (biciklinek)', fx: {} }, { t: 'egy bekeretezett fotót a saját legelső bugjáról', fx: {} }, { t: 'egy új mechanikus billentyűzetet, ami túl hangos', fx: { cash: -250 } },
+  { t: 'a jogot, hogy elnevezze a következő szervert', fx: {} }, { t: 'egy tortát, amin rosszul írták a nevét', fx: { cash: -60 } }, { t: 'egy fél kiló papírgalacsint, gondosan válogatva', fx: {} },
+  { t: 'egy kitüntető üdvözlőkártyát a mikrohullámútól', fx: {} }, { t: 'egy ingyen ebédet a sarki gyrososnál', fx: { cash: -15 } }, { t: 'egy névre szóló bögrét, amit azóta is más használ', fx: {} },
+  { t: 'egy NFT-t egy kávéfoltról', fx: {} }, { t: 'egy konferenciajegyet Lisszabonba', fx: { cash: -1500, stress: -15 } }, { t: 'egy cserepes kaktuszt, aki a „Szenior” nevet kapta', fx: {} },
+  { t: 'egy titkos kézfogást, amit senki más nem ismer', fx: {} }, { t: 'egy érmet, amit egy kinder tojásban találtunk', fx: {} }];
+function yearAward(S, R) {
+  const pool = S.people.filter(p => !p.founder);
+  if (pool.length < 2 || S.month % 12) return;
+  const votes = new Map(pool.map(p => [p, 0]));
+  for (const v of S.people) { const c = pool.filter(p => p !== v), f = c.filter(p => (friendsOf(S, v) || []).includes(p)); const w = pick(S, f.length && chance(S, 0.5) ? f : c); votes.set(w, votes.get(w) + 1); }
+  const max = Math.max(...votes.values()), top = pool.filter(p => votes.get(p) === max), win = pick(S, top);
+  const why = pick(S, AWARD_WHY), prize = pick(S, AWARD_PRIZE), year = S.month / 12;
+  if (prize.fx.cash) addCash(S, prize.fx.cash, 'other');
+  win.stress = clamp(win.stress + (prize.fx.stress || 0) - 5, 0, 100); addLoy(win, 15);
+  (win.awards = win.awards || []).push(year);
+  R.award = { id: win.id, name: win.name + ' ' + win.last, year, why, prize: prize.t, cost: -(prize.fx.cash || 0), votes: max, voters: S.people.length, tie: top.length > 1 };
+  R.items.push(item('good', `Az év dolgozója (${year}. év): ${win.name}, ${max} szavazattal – ${why}. Jutalma: ${prize.t}.`));
 }
 
 // Jól, határidőre leszállított munka néha extrát hoz (2. pályától)
@@ -3832,7 +3872,8 @@ function showReport(R) {
     const d = pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
     return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true">${lo < 0 ? `<line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" class="z"/>` : ''}<path d="${d}"/><circle cx="${x(pts.length - 1)}" cy="${y(pts[pts.length - 1])}" r="3"/></svg>`; })();
   const rows = (arr, c) => arr.slice().sort((p, q) => Math.abs(q[1]) - Math.abs(p[1])).map(x => `<li><span>${x[0]}</span><span class="lb"><i class="${c}" style="width:${Math.max(3, Math.round(Math.abs(x[1]) / big * 100))}%"></i></span><span class="num ${c}">${sgn(x[1])}${NB}€</span></li>`).join('');
-  const ships = R.shipped || [], used = new Set(ships.flatMap(x => x.items));
+  const ships = R.shipped || [], used = new Set(ships.flatMap(x => x.items)), AW = R.award, awP = AW && S.people.find(p => p.id === AW.id);
+  if (AW) used.add(R.items.find(i => /^Az év dolgozója/.test(i.text)));
   const itemLi = it => `<li class="${it.kind}">${ico(itemIcon(it), 22, 'itic')}${esc(it.text.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}</li>`;
   const shipCard = x => { const lost = x.items.some(i => i.kind === 'bad' && /végszámla/.test(i.text)), qc = x.qv >= 0.7 ? 'g' : x.qv >= 0.45 ? '' : x.qv >= 0.25 ? 'w' : 'b';
     const team = x.team.map(id => S.people.find(p => p.id === id)).filter(Boolean), extra = x.items.filter(i => !/^Leszállítva:/.test(i.text) && !/^⭐ Zászlóshajó/.test(i.text));
@@ -3852,12 +3893,15 @@ function showReport(R) {
     <section class="rp-flow"><div class="rp-sec"><h3>Pénzmozgás</h3><span class="small dim">be ${fmtK(tin)} · ki ${fmtK(tout)}</span></div>
       <div class="rp-bal" aria-hidden="true"><i class="g" style="width:${Math.round(tin / (tin + tout || 1) * 100)}%"></i><i class="b" style="width:${Math.round(tout / (tin + tout || 1) * 100)}%"></i></div>
       <details ${inc.length + out.length <= 5 ? 'open' : ''}><summary>Tételek (${inc.length + out.length})</summary><ul class="rp-led">${rows(inc, 'g')}${rows(out, 'b')}</ul></details></section>
+    ${AW ? `<section class="rp-award"><p class="gl">🏆 Az év dolgozója · ${AW.year}. év</p>${awP ? avatar(awP, 72) : ''}<b>${esc(AW.name)}</b>
+      <span class="small dim">${AW.votes} szavazat a ${AW.voters}-ból${AW.tie ? ' · holtverseny, sorsolással' : ''}</span>
+      <p class="rp-aw-why">„…${esc(AW.why)}.”</p><p class="small">Jutalma: <b>${esc(AW.prize)}</b>${AW.cost ? ` <span class="dim">(${fmt(AW.cost)})</span>` : ''}</p></section>` : ''}
     ${ships.length ? `<section class="rp-grp"><div class="rp-sec"><h3>Átadva</h3><span class="chip g">${ships.length}</span></div>${ships.map(shipCard).join('')}</section>` : ''}
     ${groups.length ? groups.map(([t, its, c]) => `<section class="rp-grp"><div class="rp-sec"><h3>${t}</h3><span class="chip ${c}">${its.length}</span></div><ul class="items">${its.map(itemLi).join('')}</ul></section>`).join('') : ships.length ? '' : '<p class="small dim rp-quiet">Csendes hónap volt.</p>'}
     <div class="rp-foot"><button class="btn pri big" data-act="next" data-focus>${S.over ? 'Eredmény' : S.event ? 'Tovább: döntés vár' : `Tovább a(z) ${R.month + 1}. hónapra`}</button></div>`, 'report');
   countUp($('#rNet'), net, fmtSigned);
   $('#rNet').classList.add(net >= 0 ? 'g' : 'b');
-  if (R.launch || R.items.some(i => i.kind === 'goal')) { sfx('win'); buzz([20, 40, 20]); }
+  if (R.launch || R.award || R.items.some(i => i.kind === 'goal')) { sfx('win'); buzz([20, 40, 20]); }
   else if (R.items.some(i => i.kind === 'level')) sfx('level');
   else if (net < 0 || R.items.some(i => i.kind === 'bad')) sfx('bad');
   else sfx('good');

@@ -503,6 +503,7 @@ Mit mutatnak a számok:
   - kiemelt eredménydoboz: felpörgő eredményszám, nyitó → záró egyenleg, az utolsó 12 hónap egyenleggörbéje (zöld, ha nő, piros, ha csökken);
   - négy mutatócsempe az előző hónaphoz mért változással: egyenleg, MRR, cégérték, hírnév;
   - pénzmozgás: be/ki arányt mutató sáv, alatta lenyitható tételsor nagyság szerint, arányos minisávokkal;
+  - minden 12. hónapban „Az év dolgozója” kártya: a kollégák megszavaznak egy kollégát (a barátaikra nagyobb eséllyel), arckép, szavazatszám, valós vagy abszurd indoklás és jutalom. Hatás: +15 hűség, kevesebb stressz, a pénzes jutalmak (pl. pénzjutalom, wellness, konferencia) kiadásként jelennek meg; a győztes „🏆 Az év dolgozója” címet kap;
   - „Átadva” blokk: minden leszállított projekt saját kártyán (típus, ügyfél, befolyt összeg vagy „elúszott”, minőség, korán/késve/határidőre, hírnév, díj, a csapat arcképei, alatta a hozzá tartozó jutalmak és ajánlatok);
   - események csoportosítva: Kiemelt (célok, sikerek, szintlépések), Figyelem (bajok), Hírek;
   - alul ragadós „Tovább” gomb.
