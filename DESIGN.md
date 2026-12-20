@@ -160,6 +160,12 @@ Címkék (az ajánlatok felén):
 | Igényes | +20% díj, a minőség dupla súllyal számít |
 | Rugalmas | +1 hó határidő, −5% díj |
 
+**Fázisos projektek:**
+- Minden 3★ és 4★ munka, valamint a 2★-os munkák 30%-a fázisos: *Tervezés 🎨 (25%) → Fejlesztés (55%) → Tesztelés (20%)*.
+- A tervezési fázis grafikust kér. Ha nincs grafikus a projekten, csak 70%-os tempóban halad (a besegítők munkája is).
+- Minden lezárt, nem utolsó fázis után 20% részszámla jár (30% előleg + 20% + 20% + 30% végszámla). Ettől jobb a pénzfolyam, és a grafikus felvétele a nagy munkáknál valódi döntés lesz.
+- Balansz (150 futás): a grafikust nem vevő ügynökségi bot medián pontszáma változatlan (971k), a bukott projektek átlaga 0,3-ról 0,7-re nőtt.
+
 **Üzemeltetési szerződés:**
 - Jó minőségű leszállítás után az ügyfél havidíjas üzemeltetést ajánlhat. A díj a projekt méretével nő, a szerződés 12 hónapos.
 - Havi karbantartási munkapontot igényel. Ha nem jut rá ember, az ügyfél felmondhat.
