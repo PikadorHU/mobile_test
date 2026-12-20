@@ -534,7 +534,18 @@ A tabletes nézet részletei:
 A dolgozók nem csak statok:
 - **Háttér:** minden embernek van egy egysoros hobbija (jelöltkártyán, névjegyen, döntéseknél).
 - **Hűség-sáv (0–100%):** alacsony stressznél lassan nő, 70% fölötti stressznél csökken; a döntések (béremelés, szülői szabadság, saját ötlet) is mozgatják. 100%-nál 💚 hűséges (feleannyi felmondási esély), 60% alá esve elveszíti. A sáv már előtte is csökkenti a felmondás esélyét.
-- **Barátság és súrlódás:** akik kis csoportban (max. 3 fő) 6 hónapig együtt dolgoznak, összebarátkozhatnak (+5% teljesítmény, −1 stressz együtt). A „Súrlódás” esemény rossz viszonyt is szülhet (−10% tempó, +3 stressz együtt). Ha valaki elmegy, a barátai +5 stresszt kapnak.
+- **Irodai szappanopera (kapcsolati háló):** minden párnak van rokonszenve (−100…100) és rejtett kémiája. Aki együtt dolgozik, annál a kémia szerint sodródik a viszony (kis csoportban gyorsabban, stresszesen és büdös kolléga mellett rosszabb irányba). Állapotok:
+  - 🤝 **Barátok** (≥45): együtt +5% teljesítmény, −1 stressz.
+  - ⚡ **Nem bírják egymást** (≤−35): együtt −10%, +3 stressz.
+  - 😡 **Ki nem állhatják** (≤−65): az egyiküknek együtt vagy felére esik a teljesítménye, vagy +6 stressz havonta.
+  - ❤️ **Szerelmesek:** egyedülálló, kedvelő párok összejöhetnek. Együtt −3 stressz, de −15% tempó. Ha grafikus van a párban: +0,08 projektminőség, ×1,25 termékminőség-növekedés.
+  - 💔 **Szakítás:** havi 6%+ eséllyel (stresszel, idővel nő). Mindkettő +10 stressz, 3–5 hónapig úgy viselkednek, mint akik ki nem állhatják egymást, utána semlegesek, néha barátok, később újra összejöhetnek.
+- **Szokások, szagok:** havonta 14% eséllyel valaki halat hoz, büdös a lába, parfümben fürdik, hagymadiétázik… 1–3 hónapig a mellette dolgozók −10% tempó, +2 stressz.
+- **Pletykák:** a fordulatok (összejövés, szakítás) 1–3 hónappal előre készülnek, és többnyire pletykaként előre kiszivárognak. Mellettük légből kapott pletykák is terjednek; ha az élet utoléri őket, „beigazolódott” jelzést kapnak.
+- **Szóbeszéd:** kb. 600 semleges, abszurd pletyka (eladják a céget, beöltözött kutya, apáca volt, céges buli, a főnök, a befektetők, az ügyfelek (valódi ügyfélnévvel), a versenytárs (csak ha már megjelent), a gyakornokok, az iroda (garázsos és irodás változat külön), AI-félelmek, összeesküvés-elméletek…), havonta 50% eséllyel egy, hatás nélkül (a befektetősök csak akkor, ha már van befektető); 550 bejegyzésen belül nem ismétlődik.
+- **Beilleszkedés:** a kollégákkal mért átlagos rokonszenv. −25 alatt kiközösítik: +4 stressz havonta, egyre nagyobb felmondási esély (max. 25%), „Aláírásgyűjtés” esemény az elküldéséért.
+- **Új események:** Aláírásgyűjtés, Panasz érkezett (szag/szokás), Irodai románc, Féltékenység.
+- **Felület:** külön „Iroda” fül (háromoszlopos tableten a Csapat oszlop alján): körbe rendezett háló színes szálakkal, kijelöléssel, kapcsolatlista, beilleszkedés-rangsor, pletykafal. A dolgozói kártyán a kollégákkal való viszony lenyitható („👥 Viszonya a kollégákkal”), alapból csukva. A beosztásban az avatar jobb felső sarkában ❤️/💔/😡/⚡/🤢 jelzi, ha valaki épp a párjával, exével, ellenségével vagy egy büdös kollégával dolgozik. Ha valaki elmegy, a barátai +5, a párja +15 stresszt kap.
 - **Mérföldkövek:** 🎖️ Veterán (12 hó), 🏛️ Törzstag (24 hó), 📦 Szállító (8 projekt), 🧙 Guru (5★), és eseményekből becenév (Tűzoltó, Ötletgyár).
 - **Személyes események:** babát vár (3 hó szülői szabadság), esküvő, saját ötlet, hős a hétvégén, súrlódás.
 - **Döntéskártya:** minden emberes döntésnél látszik az érintett arca, bére (és ha alacsony, a piaci bér), stressze, hűsége, ideje a cégnél, barátai.

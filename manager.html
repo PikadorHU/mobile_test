@@ -80,6 +80,19 @@ select:disabled{opacity:.6}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .pchip{min-height:40px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .pchip{padding-left:4px}
+.avw{position:relative;display:inline-block;flex:none;line-height:0}
+.avb{position:absolute;top:-5px;right:-6px;font-style:normal;font-size:13px;line-height:1;filter:drop-shadow(0 0 1px #000)}
+.relnet{position:relative;width:100%;max-width:380px;aspect-ratio:1;margin:6px auto}
+.relnet svg{position:absolute;inset:0;width:100%;height:100%}
+.relnet .nd{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;gap:1px;background:none;border:0;color:inherit;padding:0;cursor:pointer}
+.relnet .nd.on .avr{box-shadow:0 0 0 2px var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;justify-content:center}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:3px}
+.gos{list-style:none;padding:0;margin:4px 0}
+.gos li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.gos .tag{font-size:12px;font-weight:700;margin-left:4px}
+.fitbar{display:inline-block;width:60px;height:6px;border-radius:3px;background:#2a3a30;vertical-align:middle;position:relative;overflow:hidden}
+.fitbar b{position:absolute;top:0;bottom:0}
 .pchip.on{background:var(--acc);color:var(--acc-ink);border-color:transparent}.pchip.on .dim,.pchip.on .stars{color:var(--acc-ink)}
 #sceneLabel{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 0;font-size:13px;pointer-events:none}
 #sceneLegend{position:absolute;left:8px;bottom:6px;display:flex;align-items:center;gap:4px;font-size:11px;color:#cfe3d5;background:rgba(6,12,8,.72);padding:2px 8px;border-radius:999px;pointer-events:none}
@@ -96,7 +109,7 @@ select:disabled{opacity:.6}
 .stat.pop.up b{animation:pop .45s ease;color:var(--acc)}
 .stat.pop.down b{animation:pop .45s ease;color:var(--bad)}
 .stat.pop b{transition:color 1.2s}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 10px 10px}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:4px 10px 10px}
 #tabs button{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;font-weight:700;position:relative}
 #tabs button[aria-selected=true]{background:var(--acc);color:var(--acc-ink);border-color:transparent}
 #tabs i{position:absolute;top:-6px;right:8px;font-style:normal;font-size:12px;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--warn);color:#1b1300;font-weight:800}
@@ -280,7 +293,7 @@ body.w3 #view{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.wide .col{overflow-y:auto;min-height:0;padding:0 6px 28px;overscroll-behavior:contain}
 body.wide .colh{display:block;position:sticky;top:0;z-index:2;margin:0 -6px;padding:8px 6px 6px;background:var(--bg);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);border-bottom:1px solid var(--line)}
 body.w3 #tabs{display:none}
-body.wide:not(.w3) #tabs{grid-template-columns:repeat(3,1fr);padding:4px 2px 2px}
+body.wide:not(.w3) #tabs{grid-template-columns:repeat(4,1fr);padding:4px 2px 2px}
 body.wide:not(.w3) #tabs [data-tab=work]{display:none}
 body.wide #bar{position:static;grid-column:1/-1;grid-row:3;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
 body.wide #bar>div{max-width:none;display:flex;align-items:center;justify-content:flex-end;gap:16px}
@@ -308,6 +321,7 @@ body.wide .founders .founder{height:100%}
     <nav id="tabs" role="tablist" aria-label="Nézetek">
       <button role="tab" data-act="tab" data-tab="work">Munka<i></i></button>
       <button role="tab" data-act="tab" data-tab="team">Csapat<i></i></button>
+      <button role="tab" data-act="tab" data-tab="social">Iroda<i></i></button>
       <button role="tab" data-act="tab" data-tab="company">Cég<i></i></button>
       <button role="tab" data-act="tab" data-tab="shop">Bolt<i></i></button>
     </nav>
@@ -394,22 +408,236 @@ function addLoy(p, n) {
   if (p.loy >= 100) p.loyal = true; else if (p.loy < 60) p.loyal = false;
   return p.loyal === was ? 0 : p.loyal ? 1 : -1;
 }
-// barátság / súrlódás két ember között
+// barátság / súrlódás / szerelem / utálat két ember között (irodai szappanopera)
 const pairKey = (a, b) => (a.id < b.id ? a.id + '-' + b.id : b.id + '-' + a.id);
 const FRIEND_AT = 6;
-const isFoe = (S, a, b) => !!(S.foes && S.foes.includes(pairKey(a, b)));
-const isFriend = (S, a, b) => !isFoe(S, a, b) && ((S.bonds || {})[pairKey(a, b)] || 0) >= FRIEND_AT;
+// S.rel[kulcs] = { a: rokonszenv −100..100, s: állapot, t: mióta, hit: kinek fáj jobban, fx: 'half' | 'stress', h: volt-e már köztük valami }
+// állapotok: friend 🤝, foe ⚡ (nem bírják), hate 😡 (ki nem állhatják), love ❤️, ex 💔 (friss szakítás)
+const REL = {
+  friend: { i: '🤝', n: 'Barátok', c: '#3ddc84' },
+  love:   { i: '❤️', n: 'Szerelmesek', c: '#ff5fa2' },
+  foe:    { i: '⚡', n: 'Nem bírják egymást', c: '#ff9f43' },
+  hate:   { i: '😡', n: 'Ki nem állhatják egymást', c: '#ff4d4d' },
+  ex:     { i: '💔', n: 'Friss szakítás', c: '#b07cff' }
+};
+function rels(S) {
+  if (!S.rel) {   // régi mentés: a barátság-számláló és az ellenséglista átalakítása
+    S.rel = {};
+    for (const [k, v] of Object.entries(S.bonds || {})) S.rel[k] = { a: v >= FRIEND_AT ? 50 : v * 6, s: v >= FRIEND_AT ? 'friend' : null, t: 0 };
+    for (const k of S.foes || []) S.rel[k] = { a: -40, s: 'foe', t: 0 };
+    delete S.bonds; delete S.foes;
+  }
+  return S.rel;
+}
+const relOf = (S, a, b) => rels(S)[pairKey(a, b)] || null;
+function relGet(S, a, b) { const R = rels(S), k = pairKey(a, b); const r = R[k] || (R[k] = { a: 0, s: null, t: 0 }); if (r.c == null) r.c = pick(S, [-3, -2, -1, -1, 0, 1, 1, 2, 3, 4]); return r; }   // c: kémia, ami eldönti, merre sodródnak
+const relS = (S, a, b) => { const r = relOf(S, a, b); return r ? r.s : null; };
+const isFoe = (S, a, b) => ['foe', 'hate', 'ex'].includes(relS(S, a, b));
+const isFriend = (S, a, b) => relS(S, a, b) === 'friend';
+const isLove = (S, a, b) => relS(S, a, b) === 'love';
 const friendsOf = (S, p) => S.people.filter(m => m !== p && isFriend(S, p, m));
 const foesOf = (S, p) => S.people.filter(m => m !== p && isFoe(S, p, m));
+const partnerOf = (S, p) => S.people.find(m => m !== p && isLove(S, p, m)) || null;
+const exesOf = (S, p) => S.people.filter(m => m !== p && relS(S, p, m) === 'ex');
+function setRel(S, a, b, s, extra) {
+  const r = relGet(S, a, b);
+  if (s === 'love' || s === 'ex') r.h = (r.h || 0) + (s === 'love' ? 1 : 0);
+  r.s = s; r.t = S.month;
+  if (s === 'friend') r.a = Math.max(r.a, 45);
+  if (s === 'love') r.a = Math.max(r.a, 60);
+  if (s === 'foe') r.a = Math.min(r.a, -35);
+  if (s === 'hate' || s === 'ex') { r.a = Math.min(r.a, s === 'ex' ? -60 : -70); r.hit = extra && extra.hit || (chance(S, 0.5) ? a.id : b.id); r.fx = extra && extra.fx || (chance(S, 0.5) ? 'half' : 'stress'); r.dur = ri(S, 3, 5); }
+  if (s == null) { r.a = clamp(r.a, -20, 20); delete r.hit; delete r.fx; }
+  return r;
+}
+// furcsa szokások, szagok: aki vele dolgozik, lassabb és idegesebb
+const QUIRKS = [
+  { k: 'fish', i: '🐟', n: 'Halat hozott ebédre', t: n => `${n} halat melegített a mikróban. Az egész emelet érzi.`, d: [1, 1] },
+  { k: 'feet', i: '🧦', n: 'Büdös a lába', t: n => `${n} lerúgta a cipőjét az asztal alatt. A szomszéd asztalnál könnyezik valaki.`, d: [2, 3] },
+  { k: 'perfume', i: '🌸', n: 'Fürdik a parfümben', t: n => `${n} új parfümöt kapott, és mindet egyszerre használja. Fejfájós hónap jön.`, d: [1, 2] },
+  { k: 'chew', i: '🍏', n: 'Hangosan eszik', t: n => `${n} almát ropogtat a callokon. Mindegyiken.`, d: [1, 2] },
+  { k: 'onion', i: '🧅', n: 'Hagymadiéta', t: n => `${n} hagymadiétába kezdett. Állítólag egészséges. Állítólag.`, d: [1, 2] },
+  { k: 'humm', i: '🎵', n: 'Egész nap dúdol', t: n => `${n} egész nap ugyanazt a reklámzenét dúdolja. Már mindenkinek a fülében van.`, d: [1, 2] },
+  { k: 'sick', i: '🤧', n: 'Betegen is bejött', t: n => `${n} betegen is bejött „csak egy kicsit”. Szipog, köhög, tüsszög.`, d: [1, 1] },
+  { k: 'gym', i: '🏋️', n: 'Edzés után zuhany nélkül', t: n => `${n} ebédszünetben edz, utána zuhany nélkül ül vissza. Fél tízkor.`, d: [1, 3] },
+  { k: 'mic', i: '📢', n: 'Kihangosítva telefonál', t: n => `${n} kihangosítva beszél az anyjával. A csapat mindent tud a nagynéni epéjéről.`, d: [1, 2] }
+];
+const quirkOf = p => p.quirk && p.quirk.k ? QUIRKS.find(q => q.k === p.quirk.k) : null;
+// beilleszkedés: átlagos rokonszenv a kollégákkal (az alapító nem számít)
+function fitOf(S, p) {
+  if (p.founder) return null;
+  const o = S.people.filter(m => m !== p && !m.founder);
+  if (!o.length) return null;
+  return Math.round(o.reduce((s, m) => s + (relOf(S, p, m) ? relOf(S, p, m).a : 0), 0) / o.length);
+}
+const fitLabelP = f => f == null ? '' : f >= 35 ? 'Kedvenc' : f >= 10 ? 'Jól beilleszkedett' : f > -15 ? 'Semleges' : f > -25 ? 'Nem kedvelik' : 'Kiközösítik';
+// kapcsolatok hatása egy emberre azokkal, akikkel együtt dolgozik
+function relFx(S, p, mates) {
+  const o = { mult: 1, stress: 0, love: false, tags: [] };
+  if (p.founder) return o;
+  for (const m of mates) {
+    if (m.founder) continue;
+    const r = relOf(S, p, m);
+    if (r && r.s === 'love') { o.mult *= 0.85; o.stress -= 3; o.love = true; o.tags.push(['love', m]); }
+    if (r && (r.s === 'hate' || r.s === 'ex')) {
+      if (r.hit === p.id && r.fx === 'half') { o.mult *= 0.5; o.tags.push([r.s, m, 'half']); }
+      else if (r.hit === p.id) { o.stress += 6; o.tags.push([r.s, m, 'stress']); }
+      else o.tags.push([r.s, m]);
+    }
+    const q = quirkOf(m);
+    if (q) { o.mult *= 0.9; o.stress += 2; o.tags.push(['quirk', m, q]); }
+  }
+  return o;
+}
+// pletykák: néha igazak (a háttérben már készül valami), néha csak légből kapottak, de az élet utolérheti őket
+const GOSSIP = {
+  love: (S, a, b) => pick(S, [`Valaki látta ${a.name}t és ${b.name}t kézen fogva a sarki kávézóban.`, `${a.name} és ${b.name} állítólag ugyanabban a percben mentek haza… már harmadszor a héten.`, `Azt suttogják, ${a.name} szívecskét rajzolt ${b.name} bögréjére.`, `${a.name} feltűnően sokat nevet ${b.name} vicceit. Azokon is, amik nem viccesek.`]),
+  breakup: (S, a, b) => pick(S, [`${a.name} és ${b.name} állítólag hangosan veszekedtek a parkolóban.`, `${a.name} ma reggel külön liftet várt meg, csak hogy ne ${b.name} mellett álljon.`, `Azt beszélik, ${b.name} visszaküldte ${a.name} születésnapi ajándékát.`]),
+  hate: (S, a, b) => pick(S, [`${a.name} állítólag azt mondta a konyhában, hogy ${b.name} kódját „egy mosógép is jobban megírná”.`, `${b.name} szerint ${a.name} lopja a joghurtját a hűtőből.`, `${a.name} és ${b.name} a meetingen már csak e-mailben kommunikálnak. Egymás mellett ülve.`]),
+  friend: (S, a, b) => pick(S, [`${a.name} és ${b.name} együtt kezdtek el futni hajnalban. Vagy legalábbis ezt mondják.`, `${a.name} és ${b.name} közös mémcsatornát indított a cég chatjén.`]),
+  quit: (S, a) => pick(S, [`${a.name}t látták öltönyben egy másik cég portáján.`, `${a.name} LinkedIn-profilján frissült a fotó. Gyanús.`, `${a.name} állítólag már a kártyáját sem hozza be, olyan biztos benne, hogy elmegy.`]),
+  reunite: (S, a, b) => pick(S, [`${a.name} és ${b.name} újra együtt ebédelnek. Lehet, hogy nem ért véget a történet?`, `Valaki látta, hogy ${a.name} megint ${b.name} kedvenc sütijét hozta be.`])
+};
+// semleges szóbeszéd: nincs hatása, csak színesíti az irodát ({A}, {B}: kollégák)
+const FLUFF = ["Úgy hallottam, eladják a céget egy svéd bútoráruháznak.", "Állítólag az idei fizetésemelésünket egy új logóra költik. Ami ugyanaz, csak kékebb.", "Valaki szerint az egyik kolléga valójában egy beöltözött kutya. Ezért szereti annyira a pénteki pizzát.", "{A} állítólag régen apáca volt.", "{A} titokban harmonikázik egy lakodalmas zenekarban.", "#o A takarító néni szerint a szerverszobában kísértet lakik, és ő törli a logokat.", "Azt mondják, a kávégép tud olaszul. Csak nem akar.", "{A} állítólag egyszer kezet fogott egy híres focistával, azóta azt a kezét nem mossa.", "#o A hírek szerint jövőre a tárgyalóban kecske lesz. Csapatépítés céljából.", "{A} állítólag hét nyelven beszél, de egyiken sem hajlandó telefonálni.", "Úgy tudni, a cégalapítót egyszer kitiltották egy IKEA-ból.", "Azt beszélik, a hűtőben lévő joghurt 2019 óta ott van, és már saját öntudata van.", "{A} állítólag a bérét bitcoinban kérte 2011-ben, és azóta csak szórakozásból dolgozik.", "#o Úgy hallottam, a liftben lévő zene valójában kódolt üzenet.", "Azt mondják, {A} egyszer egy hétig a parkolóban lakott, mert elvesztette a kulcsát, és nem akart szólni.", "Valaki látta, hogy {A} beszél a növényekhez. És a növények jobban nőnek nála.", "#o A hírek szerint az irodai wifi jelszava egy régi szerelem neve.", "{A} állítólag gyerekkorában szerepelt egy margarinreklámban.", "Állítólag a szomszéd cég ugyanazt a terméket fejleszti, csak lilában.", "Azt mondják, {A} mindig ugyanazt a pulóvert hordja. Valójában tizenhét ugyanolyan van neki.", "Úgy hallottam, a cég új mottója ez lesz: „Majd hétfőn.”", "{A} állítólag profi szinten versenyez sakkboxban.", "Azt beszélik, a főnök titokban TikTok-sztár, 300 ezer követővel.", "{A} állítólag egyszer eltévedt a saját fürdőszobájában.", "#o Úgy tudni, a tárgyalóban lévő kanapét egy cirkusztól vették.", "{A} és {B} állítólag egyszerre találták fel ugyanazt a sütireceptet, és azóta perben állnak.", "#o Azt mondják, az irodaház alatt egy elfeledett metróállomás van.", "{A} állítólag minden reggel egy órát meditál. A buszmegállóban.", "Valaki szerint a nyomtató csak akkor működik, ha megdicsérik.", "Úgy hallottam, jövő héttől a meetingek kötelezően rímben zajlanak.", "{A} állítólag régen bűvész volt, de egy galamb miatt abbahagyta.", "#o Azt beszélik, a portás valójában egy nyugalmazott titkosügynök.", "{A} állítólag tud hármat pislogni egyszerre. Senki nem tudja, ez mit jelent.", "A hírek szerint a cég kabalája egy kaktusz, akinek van saját LinkedIn-profilja.", "{A} állítólag egyszer nyert egy helyi tortaevő versenyt, és azóta nem eszik tortát.", "#o Úgy tudni, az irodai akvárium halai többet keresnek, mint a gyakornokok.", "{A} állítólag gyerekkorában egy hétig egy bálnával levelezett.", "#o Azt mondják, a cégnek van egy titkos negyedik emelete. Az épület háromemeletes.", "Úgy hallottam, a főnök macskája szavaz a stratégiai döntéseknél.", "{A} állítólag a sorozatok végét mindig előre elmeséli. Szándékosan.", "Azt beszélik, {B} nagyapja találta fel a gemkapcsot. Vagy legalábbis egy gemkapcsot.", "{A} állítólag minden e-mailt kézzel ír meg előbb, aztán begépeli.", "A hírek szerint a karácsonyi bulin élő láma lesz. Megint.", "{A} állítólag egyszer látott egy UFO-t, és az is egy rossz kódot futtatott.", "#o Úgy tudni, a tárgyaló órája szándékosan siet tíz percet.", "Azt mondják, {A} a hétvégéken középkori lovagnak öltözik, és senkinek sem szól.", "{A} állítólag tud kódolni a lábával. Nem kérdezzük, miért kellett megtanulnia.", "Úgy hallottam, a cég következő terméke egy okos-fogpiszkáló lesz.", "Azt beszélik, a régi szerver, akit Feri bácsinak hívnak, valójában még mindig az egészet viszi.", "{A} állítólag minden születésnapon ugyanazt a dalt énekli, de mindig más nyelven.", "A hírek szerint a konyhai kanalak egy része titokban {A} lakására vándorol.", "{A} állítólag híres volt a gimnáziumban, mert egy teljes évig visszafelé járt.", "#o Úgy tudni, az iroda szőnyegét egy perzsa herceg hagyta itt.", "Azt mondják, {A} egyszer véletlenül feliratkozott egy jóga-táborra, és azóta guru.", "{A} és {B} állítólag ugyanabban a kórházban születtek, ugyanazon a napon. Nem, nem testvérek. Talán.", "Úgy hallottam, a cégnév egy elírás eredménye, és valójában „Bitpatkány” lett volna.", "{A} állítólag félelmetesen jó karaoke-énekes, de csak éjjel kettő után.", "#o Azt beszélik, a liftet egy galamb nyomja a harmadik emeletről.", "{A} állítólag minden reggel futva jön be. Busszal. A busz mellett.", "A hírek szerint jövőre négynapos munkahét lesz. Csak a hétfő marad.", "{A} állítólag egyszer pert nyert egy mókus ellen.", "Úgy tudni, a projektmenedzsment-szoftverünket egy tizenkét éves írta.", "{A} állítólag tud egy titkos billentyűparancsot, ami mindent megold, de nem árulja el.", "Azt mondják, a cég alapítója egyszer elcserélte a részesedése felét egy biciklire.", "{A} állítólag szabadidejében álomfejtőként dolgozik.", "Úgy hallottam, a vécépapír-beszerzésre több megy el, mint a marketingre.", "Azt beszélik, {A} egyszer egy egész konferenciát végigaludt, és mégis ő kapta a díjat.", "{A} állítólag minden évben egy másik országban szilveszterezik. Ugyanabban a kocsmában.", "A hírek szerint a szemközti épületből valaki távcsővel figyeli a kódunkat.", "{A} állítólag egy gombnyomással képes elrontani bármelyik kávégépet.", "Úgy tudni, az új gyakornok valójában a befektető unokaöccse. Vagy unokahúga. Vagy mindkettő.", "{A} állítólag őrzi a cég legelső sorát kinyomtatva a pénztárcájában.", "Azt mondják, {A} képes egy órán át beszélni a tejfölről. Bizonyítottan.", "{A} állítólag rekordot tart a „bocs, néma voltam” mondatban.", "Úgy hallottam, a cégbuliban a DJ a könyvelő lesz. Megint.", "Azt beszélik, {A} teknőse idősebb, mint a cég.", "{A} állítólag minden jelszava egy sajtfajta.", "A hírek szerint a régi iroda kulcsa még mindig {A} nyakában lóg. Biztos, ami biztos.", "{A} állítólag egyszer véletlenül élőben közvetítette a saját ebédjét a teljes ügyfélnek.", "#o Úgy tudni, a tárgyalóasztalt azért nem cseréljük le, mert elátkozták.", "{A} állítólag csak akkor tud gondolkodni, ha zokniban van.", "Azt mondják, egy befektető azért szállt be, mert tetszett neki az irodai szék.", "{A} állítólag minden hétvégén kincskeresőzik a Balaton partján. Eddig három sört talált.", "Úgy hallottam, valaki kicserélte a „Kilépés” táblákat „Mégse” táblákra.", "Azt beszélik, {A} anyukája hetente felhívja a főnököt, hogy rendesen eszik-e.", "{A} állítólag profi galambtenyésztő. Az egyik galamb neve Jira.", "A hírek szerint a cégautó valójában egy roller.", "{A} állítólag tud egy dalt, ami minden bugot megtalál. Csak nem szabad elénekelni.", "#o Úgy tudni, a lépcsőházban valaki minden nap egy új verset hagy.", "{A} állítólag Excelben rajzolta meg a nyaralása teljes útvonalát. Animációval.", "Azt mondják, {A} és {B} egy régi videójátékban egymás ősellenségei voltak, mielőtt megismerkedtek.", "{A} állítólag nem tud fütyülni, de ezt tíz éve titkolja.", "Úgy hallottam, jövő hónaptól a kávé fizetős lesz. Kriptóban.", "Azt beszélik, a cég első ügyfele {A} nagymamája volt.", "{A} állítólag minden reggel horoszkópot olvas, és aszerint választ programozási nyelvet.", "A hírek szerint a kódbázis egy részét egy papagáj diktálta.", "#o {A} állítólag egyszer olyan jót aludt a tárgyalóban, hogy beépítették egy brosúrába.", "Úgy tudni, valaki már tizenkét éve dolgozik itt, de senki nem tudja, ki az.", "Azt mondják, {A} egyszer olyan gyorsan válaszolt egy e-mailre, hogy még el sem küldték.", "Úgy hallottam, a főnök szerint a „határidő” csak egy javaslat. A főnök ezt cáfolja.", "Úgy hallottam, a cég új irodája egy volt fogászati rendelőben lesz. A széket megtartják.", "{A} állítólag minden este felolvas a robotporszívójának.", "Azt beszélik, a befektetők csak azért jönnek havonta, mert itt jobb a kávé.", "{A} állítólag kétszer is megbukott jogosítványvizsgán. Egy kerékpárral.", "A hírek szerint a következő csapatépítő egy hét lesz egy kolostorban. Telefon nélkül. Wifivel.", "{A} állítólag a saját esküvőjén is kódolt a mosdóban.", "#o Úgy tudni, az iroda szobanövénye már háromszor túlélte a felmondási időt.", "Azt mondják, {A} anyanyelvi szinten beszél delfinül.", "{A} állítólag minden reggel ugyanazt a croissant-t veszi, és minden reggel reklamál.", "Úgy hallottam, a cég jövőre elindít egy saját parfümmárkát. Szerverszoba-illattal.", "{A} és {B} állítólag titokban közös podcastot vezetnek. Három hallgatójuk van, kettő ők.", "Azt beszélik, a főnök gyerekkorában űrhajós akart lenni, de túl magasnak találták a Holdat.", "{A} állítólag gyűjti a szállodai mini samponokat. Négy bőröndnyi van neki.", "#o A hírek szerint a tárgyaló táblájáról soha nem törölték le a 2018-as stratégiát. Még mindig érvényes.", "{A} állítólag egyszer olyan hangosan tüsszentett, hogy újraindult a router.", "Úgy tudni, a cégnek van egy titkos Slack-csatornája, ahol csak macskás képeket osztanak meg. Mindenki benne van.", "{A} állítólag rendszeresen jár egy klubba, ahol emberek együtt hallgatnak.", "Azt mondják, a kávégépet egyszer beperelte egy volt kolléga.", "{A} állítólag profi szinten tud nyolcféle csomót kötni, de a cipőfűzője mindig kioldódik.", "Úgy hallottam, a könyvelő minden számlát egy kis versikével zár.", "Azt beszélik, {A} egyszer egy hétig angol akcentussal beszélt, és senki nem merte megkérdezni, miért.", "{A} állítólag a munkahelyi kirándulásokon mindig eltűnik, és egy lekvárral tér vissza.", "#o A hírek szerint a mosdóban lévő szappanadagoló okosabb, mint a régi CRM-ünk.", "{A} állítólag a nagymamájától tanult meg programozni.", "Úgy tudni, a cég első szerverét egy kenyérsütőből építették.", "Azt mondják, {A} ismeri a város összes galambját név szerint.", "{A} állítólag titokban egy fantasyregényt ír, amiben mindenki szerepel az irodából. A főnök a sárkány.", "Úgy hallottam, a cégbulin idén élő hárfás lesz, mert a DJ felmondott.", "Azt beszélik, a szomszéd irodában dolgozik {A} ikertestvére. {A} szerint nincs ikertestvére.", "{A} állítólag minden hétfőn új hobbit kezd, és minden pénteken abbahagyja.", "#o A hírek szerint a lift tükre torzít, ezért mindenki magasabbnak hiszi magát.", "{A} állítólag tud egy titkos receptet, amitől a menzás főzelék finom lesz. Senki nem hiszi el.", "#o Úgy tudni, az irodai nyomtatónak van saját Instagram-oldala, és több követője van, mint a cégnek.", "Azt mondják, {A} régen gyerekműsort vezetett egy kábeltévén, egy plüssmormotával.", "{A} állítólag minden döntés előtt feldob egy érmét, de csak a harmadik dobás számít.", "#o Úgy hallottam, valaki a teakonyhában tartja a tartalék laptopját, a fagyasztóban.", "Azt beszélik, {A} és {B} közös kertet bérel, és a paradicsomok nevét a szerverekről kapták.", "{A} állítólag versenyszerűen hajtogat origamit. Egyszer egy gólyát hajtogatott a szerződésből.", "A hírek szerint a cég nevét egy ötéves gyerek választotta ki egy kalapból.", "{A} állítólag egyszer olyan gyorsan gépelt, hogy füstölni kezdett a billentyűzet.", "#o Úgy tudni, a tetőn valaki méheket tart. A méhek is fizetést kérnek.", "Azt mondják, {A} minden születésnapján egy évvel fiatalabbnak vallja magát. Most tizenkilenc.", "{A} állítólag a szabadságán is bejelentkezik a meetingekre, csak strandról.", "Úgy hallottam, a cégvezetés tervezi, hogy a pénteki sörözés kötelező lesz. Alkoholmentes sörrel.", "Azt beszélik, {A} egyszer látta a főnököt mosolyogni. Hétfőn.", "{A} állítólag egy versenyló résztulajdonosa. A ló jobban keres, mint ő.", "A hírek szerint a régi kódban van egy komment, ami megjósolta a jövő heti hibát.", "{A} állítólag minden telefonhívást azzal kezd, hogy „Hallasz? Most hallasz?”", "#o Úgy tudni, a tárgyalóban lévő földgömbről hiányzik egy ország, és senki nem tudja, melyik.", "Azt mondják, {A} egyszer véletlenül a főnöknek küldte el a bevásárlólistáját. A főnök megvette.", "{A} állítólag tud a fülével mozogni, de csak, ha nagyon unja a meetinget.", "#o Úgy hallottam, a takarítócég a szemetünkből próbálja kitalálni a következő termékünket.", "Azt beszélik, {A} és {B} egyszer órákig beszélgettek a liftben, mert elfelejtettek gombot nyomni.", "{A} állítólag egyszer egy hétig csak emojikkal kommunikált, és a teljesítménye nőtt.", "A hírek szerint a parkolóban álló régi Trabant a cég tulajdona, és a mérlegben is szerepel.", "{A} állítólag gyerekkorában megnyert egy országos szavalóversenyt egy mosóporreklámmal.", "Úgy tudni, a raktárban van egy doboz, amire az van írva: „Soha ne nyisd ki”. Valaki kinyitotta: zokni.", "Azt mondják, {A} hétvégente szellemvadász. Eddig két nyikorgó ajtót talált.", "{A} állítólag minden munkanapot egy kis tánccal kezd, ha senki nem nézi. Mindenki nézi.", "Úgy hallottam, a cégjogász korábban versenyszerűen evett csípős paprikát.", "Azt beszélik, {A} mindig két egeret használ, egyet bal, egyet jobb kézzel.", "{A} állítólag egyszer egy egész projektet a vonaton írt meg, és lekéste a megállót. Hatszor.", "A hírek szerint a következő negyedéves célunk az lesz, hogy kevesebb negyedéves célunk legyen.", "{A} állítólag a hűtőn lévő cetliket gyűjti, és kiállítást akar rendezni belőlük.", "Úgy tudni, az egyik szerver neve Béla, és Béla nem szereti a hétfőket.", "Azt mondják, {A} egyszer felmondott, de mivel senki nem vette észre, maradt.", "{A} állítólag minden reggel kétszer hallgatja meg ugyanazt a motivációs videót. Visszafelé.", "Úgy hallottam, a főnök titokban megtanult kötni, és mindenkinek sapka jár karácsonyra.", "#o Azt beszélik, {A} egyszer egy hétig a tárgyalóban élt, mert ott jobb volt a klíma.", "{A} állítólag szenvedélyes bélyeggyűjtő, de csak az elrontott bélyegek érdeklik.", "A hírek szerint a cég wifi-routere egy matrac alatt van. Senki nem tudja, kinek a matraca.", "{A} állítólag egyszer olyan jól tárgyalt, hogy az ügyfél fizetett nekünk kevesebb munkáért többet. Senki nem érti.", "#o Úgy tudni, a recepción lévő bonsai idősebb, mint az épület.", "Azt mondják, {A} a meetingeken azért bólogat, mert alatta zenét hallgat.", "{A} és {B} állítólag egyszer egy kvízesten megnyerték a fődíjat: egy évnyi savanyúságot.", "Úgy hallottam, a jövő évi fizetésemelés helyett mindenki kap egy cserepes növényt. Műanyagot.", "Azt beszélik, {A} rendszeresen jár sakkozni a parkba egy nyugdíjas bácsival, és még sosem nyert.", "{A} állítólag szabadidejében szoborrá festi magát a Váci utcán.", "A hírek szerint a régi irodában maradt egy kolléga, akiről elfelejtettünk szólni a költözéskor.", "{A} állítólag annyira szereti az Excelt, hogy a kutyáját Cellának nevezte el.", "Úgy tudni, a cég logója egy elhagyott pizzásdoboz rajzából született.", "Azt mondják, {A} egyszer egy rossz meetingre csatlakozott, és két órán át egy biztosító stratégiáját alakította.", "{A} állítólag mindig talál egy kis csokit a fiókjában, akkor is, ha nem tett oda.", "#o Úgy hallottam, a portás minden belépőt megjegyez, és titokban pontoz.", "Azt beszélik, {A} hetente kétszer jár társastáncórára, és a tangó után mindig jobb kódot ír.", "{A} állítólag a saját árnyékától is megijedt, amikor felkapcsolták a ledlámpát.", "#o A hírek szerint az iroda légkondija valójában egy jól elrejtett ventilátor és egy vödör jég.", "{A} állítólag egy szótárnyi szót talált ki, amit csak a csapat ért. Például: „bugolás”.", "Úgy tudni, a főnök e-mail-aláírása hosszabb, mint az e-mailjei.", "Azt mondják, {A} egy egész albumnyi dalt írt a régi szerverről. A legszebb a „Timeout”.", "{A} állítólag minden évben elutazik egy kis faluba, ahol ő a helyi sajtfesztivál zsűrielnöke.", "Úgy hallottam, a cégbuli fotói közül egyet sem lehet nyilvánosságra hozni. A kecske miatt.", "Azt beszélik, {A} kávéja annyira erős, hogy a bögre is rezeg.", "{A} állítólag egyszer kijavított egy hibát álmában, és reggelre tényleg megjavult.", "A hírek szerint a hétfői állósorok átlagos hossza már negyven perc. Ülve.", "{A} állítólag a szabadságait mindig olyan helyre teszi, ahol nincs térerő. Véletlenül.", "#o Úgy tudni, az iroda ajtókilincse egyszer áramot vezetett, és azóta mindenki kesztyűt hord februárban.", "Azt mondják, {A} és {B} egyszer elcserélték a laptopjukat, és egy hétig senki nem vette észre.", "{A} állítólag minden pénteken hoz egy süteményt, de soha nem mondja meg, mi van benne.", "Úgy hallottam, a cég a következő negyedévben átáll egy új munkamódszerre: mindenki csinálja azt, amit eddig, csak lelkesebben.", "Úgy hallottam, a céges bulin {A} három órán át táncolt egy állólámpával.", "Azt beszélik, a tavalyi karácsonyi buli után a főnök felvett egy gyakornokot, aki nem is jelentkezett.", "{A} állítólag a céges bulin elmondta a főnöknek, mit gondol a stratégiáról. Hétfőn előléptették.", "A hírek szerint az idei buli témája „Retró 2009” lesz. Mindenki a régi kódját hozza.", "{A} és {B} állítólag a céges bulin megnyerték a karaoke-párbajt egy Zámbó Jimmy-számmal.", "Úgy tudni, a céges buli büdzséjét idén egy nagyon drága jégszoborra költötték. A jégszobor elolvadt délután.", "{A} állítólag a bulin a bárpult mögé állt, és két órán át senki nem vette észre, hogy nem a pultos.", "#o Azt mondják, a tavalyi buliból maradt pogácsa még mindig a tárgyalóban van, és most már műemlék.", "#o {A} állítólag a céges bulin elmesélte az élettörténetét a takarítónéninek. A takarítónéni sírt.", "Úgy hallottam, idén a bulin lesz egy tombola, ahol a fődíj egy szabadnap. A második díj két szabadnap.", "Azt beszélik, {A} a bulin megfogadta, hogy holnaptól tiszta kódot ír. Ez volt a legnagyobb nevetés az estén.", "A hírek szerint a céges bulin a főnök beszéde negyvenhét percig tartott, ebből harminc a kávégépről szólt.", "{A} állítólag a buli után taxival ment haza, ami ugyanabban az utcában állt meg, ahol a buli volt.", "Úgy tudni, a tavalyi bulin valaki ellopta a cég logós feliratát, és most egy kocsma falán lóg.", "{A} és {B} állítólag a buli végéig vitatkoztak, hogy tabulátor vagy szóköz. A pultos döntött: szóköz.", "Azt mondják, a céges bulin a könyvelő lett a táncparkett királya. Senki nem tudja, honnan jött a csillogó mellény.", "{A} állítólag a bulin ötször mondta el ugyanazt a viccet, és ötször nevetett rajta egyedül.", "Úgy hallottam, az idei buli fotósa egy drón lesz. Tavaly is az volt, de belerepült a puncsba.", "Azt beszélik, {A} a bulin felajánlotta, hogy kifizeti az egész kört. Aztán kiderült, hogy a céges kártyával.", "#o A hírek szerint a buli után hétfőn az egész iroda napszemüvegben dolgozott. Belül.", "{A} állítólag a céges bulin bejelentette, hogy indul a polgármester-választáson. Senki nem tudja, melyik városban.", "Úgy tudni, a buli DJ-je egy Spotify-lista volt, amit {A} állított össze. Csak mulatós volt rajta.", "{A} állítólag a bulin elaludt a ruhatárban, és reggel ő adta ki a kabátokat.", "Azt mondják, idén a céges bulin a befektetők is ott lesznek. Mindenki próbál nem kódról beszélni.", "{A} és {B} állítólag a buli után hajnalig a cég jövőjéről beszélgettek. Egyikük sem emlékszik, mire jutottak.", "Úgy hallottam, a tavalyi buli óta tilos a cégnél a „Macarena”.", "Azt beszélik, {A} a bulin egy sütivel annyira lenyűgözte a főnököt, hogy azóta minden meetingre sütit kérnek tőle.", "A hírek szerint a céges buli helyszíne egy hajó lesz. Egy kis hajó. Egy csónak.", "{A} állítólag a bulin lekapcsolta a zenét, hogy bemutassa a legújabb Excel-táblázatát.", "Úgy tudni, az idei bulin mindenki kap egy névkártyát, amire a leggyakoribb hibaüzenete van írva.", "{A} állítólag a bulin olyan hosszan búcsúzkodott, hogy közben vége lett a bulinak.", "Azt mondják, a buli után valaki a főnök asztalán hagyott egy teljes rántott csirkét. Senki nem vállalja.", "Úgy hallottam, a nyári csapatépítő sárkányhajózás lesz. {A} már most edz egy kádban.", "{A} állítólag minden céges bulin ugyanazt a pulóvert viseli, amin egy rénszarvas van. Júliusban is.", "#o Azt beszélik, a buli után {A} és a portás egy közös zenekart alapított.", "Úgy hallottam, a főnök titokban egy AI-t tanít be a helyünkre. Az AI már most többet panaszkodik.", "{A} állítólag minden este megköszöni a chatbotnak a segítséget, hogy amikor jön a robotlázadás, rá emlékezzenek.", "Azt beszélik, a hétfői státuszmeetinget valójában már egy mesterséges intelligencia vezeti. Senki nem vette észre.", "A hírek szerint az új gyakornok egy AI-modell, ezért nem eszik soha, és mindig ugyanazt mondja ebédnél.", "{A} állítólag fél, hogy az AI elveszi a munkáját. Az AI nem akarja.", "Úgy tudni, a cég chatbotja kért egy szabadnapot. A HR még gondolkodik rajta.", "{A} állítólag úgy ír kódot, hogy előbb megkérdezi az AI-t, aztán az ellenkezőjét csinálja.", "Azt mondják, a főnök e-mailjeit hónapok óta egy AI írja. Most először vannak benne vesszők.", "{A} és {B} állítólag fogadást kötöttek, hogy melyiküket váltja le előbb egy robot. A tét: egy robotporszívó.", "Úgy hallottam, az AI már olyan jó, hogy hamarosan a meetingekre is helyettünk megy. Majd a meetingek is egymással beszélgetnek.", "Azt beszélik, {A} titokban udvariasabb az AI-jal, mint a kollégáival.", "A hírek szerint a cég következő terméke egy AI, ami eldönti, melyik AI-t használjuk.", "{A} állítólag megkérte az AI-t, hogy írjon neki egy szerelmes levelet. Az AI visszautasította, mert túl személyes.", "Úgy tudni, a kávégépbe is AI-t szereltek. Most ítélkezik.", "{A} állítólag egyszer vitába szállt a chatbottal, és vesztett. Kétszer.", "Azt mondják, a cég AI-ja megtanult sóhajtani, amikor a jövő heti határidőket látja.", "Úgy hallottam, a HR egy AI-val szűri a jelentkezőket. Az AI eddig csak macskákat engedett tovább.", "{A} állítólag minden reggel megkérdezi az AI-t, milyen napja lesz. Az AI mindig azt mondja: „Kódkáosz.”", "Azt beszélik, a régi szerver, Béla, féltékeny az új AI-ra.", "A hírek szerint a robotok nem fogják átvenni a munkánkat, mert láttak egy sprint-tervezést.", "{A} állítólag a laptopja kameráját ragtapasszal fedi le, nehogy az AI lássa, milyen keveset dolgozik.", "Úgy tudni, a befektetők csak akkor adnak pénzt, ha a pitchben legalább tizenkétszer elhangzik az „AI” szó.", "{A} állítólag kiszámolta, hogy az AI pontosan 2041 márciusában veszi át a munkáját. Szabadságot kért arra a hónapra.", "Azt mondják, az AI már olyan jó kódot ír, hogy csak egy ember kell mellé, aki megmondja, mit akar. Ilyen ember nincs.", "Úgy hallottam, a cég AI-ja elolvasta az összes belső levelezést, és azóta nem hajlandó dolgozni.", "{A} állítólag az AI-jal íratja a születésnapi üdvözlőkártyákat. Mindegyik „Kedves Felhasználó!” kezdetű.", "Azt beszélik, a következő AI-frissítés után a mesterséges intelligencia is home office-t kér.", "#o A hírek szerint a robotporszívó már kétszer kitolta {A} székét a folyosóra. Szándékosan.", "{A} és {B} állítólag versenyeznek, kinek a promptja hosszabb. Most tart négyezer szónál.", "Úgy tudni, a jövőben a kódot AI írja, a hibákat AI javítja, a meetinget pedig mi tartjuk. Ennyi maradt.", "{A} állítólag megkérte az AI-t, hogy mondjon egy viccet. Azóta nem beszél vele.", "Azt mondják, a cég AI-ja a hétvégén is dolgozik, és már ő is kiégett.", "Úgy hallottam, a főnök egyszer megkérdezte az AI-t, hogyan legyen a cég sikeres. Az AI azt válaszolta: „Vegyél fel jobb embereket.”", "Azt beszélik, {A} szerint a holdraszállást is egy rosszul beállított AI generálta.", "{A} állítólag biztos benne, hogy a galambok valójában drónok, és a szomszéd cég irányítja őket.", "Úgy hallottam, a nyomtató csak akkor romlik el, amikor sürgős a nyomtatás. Ez nem véletlen, hanem összeesküvés.", "#o A hírek szerint a lift szándékosan áll meg minden emeleten, hogy mérje, ki megy korán haza.", "{A} állítólag tudja, hogy a Föld valójában nem lapos, hanem egy nagyon nagy kódkáosz.", "Azt mondják, a kávégép kevesebb kávét ad hétfőnként, hogy ne legyünk túl boldogok.", "Úgy tudni, {A} szerint a „határidő” szót a gyíkemberek találták fel.", "{A} állítólag azért nem használja a céges wifit, mert szerinte gondolatolvasásra is alkalmas.", "#o Azt beszélik, a cég igazi vezetője egy titkos tanács, ami a konyhában ülésezik, amikor senki nincs bent.", "A hírek szerint a szomszéd cég minden nap ugyanabban a percben fújja ki az orrát, mint mi. Ez nem lehet véletlen.", "{A} állítólag biztos benne, hogy a kódkáosz egy élő organizmus, és éjjel nő.", "#o Úgy hallottam, a mosdóban lévő légfrissítő valójában lehallgatókészülék. Ezért mindenki suttogva mos kezet.", "{A} és {B} állítólag egy egész falat töltöttek meg piros cérnával, hogy bizonyítsák, ki eszi meg a joghurtokat.", "Azt mondják, a cég logójában el van rejtve egy titkos szám. Ha fejjel lefelé nézed, 404.", "{A} állítólag azért nem fogad el projektet pénteken 13-án, mert akkor mindig a Bermuda-háromszögbe kerül a kód.", "Úgy tudni, a naptárban lévő ismétlődő meeting egy rejtélyes szervezet műve. Senki nem hívta meg, mégis mindenki ott van.", "#o A hírek szerint a fénymásoló minden lapot lemásol magának is. Archívum a jövő civilizációinak.", "#o {A} állítólag úgy tudja, hogy a tárgyaló óráját a versenytárs állítja el.", "Azt beszélik, a kódban van egy rejtett üzenet a régi fejlesztőktől: „Segítség, csapdába estünk a legacy-ben!”", "{A} állítólag minden e-mail előtt ellenőrzi, nincs-e benne rejtett kód. Eddig kettőt talált. Mindkettő a sajátja volt.", "Úgy hallottam, valaki szerint a cég valójában egy titkos kísérlet, és mindannyian egy szimulációban dolgozunk. Ez megmagyarázná a hétfőket.", "#o Azt mondják, a szerverszobában van egy ajtó, ami mindig zárva van. A kulcsa elveszett a 2015-ös költözéskor.", "{A} állítólag azt hiszi, a hűtő azért zúg éjjel, mert üzeneteket küld a többi hűtőnek.", "A hírek szerint a zöld kávésbögre minden hónapban magától átkerül egy másik asztalra. Senki nem nyúl hozzá.", "#o {A} szerint az irodai növények titokban szavaznak, ki legyen a hónap dolgozója.", "Úgy tudni, a cégben senki nem látta még a „Projekt Sas” dokumentációját. Talán nincs is ilyen projekt. Pont ez a gyanús.", "Azt beszélik, {A} és {B} azért ülnek mindig ugyanabban a sarokban, mert ott nincs térfigyelő kamera. Nincs sehol térfigyelő kamera.", "{A} állítólag biztos benne, hogy a „Válasz mindenkinek” gombot a gonosz találta fel.", "Úgy hallottam, a cég régi weboldala még mindig fut egy ismeretlen szerveren, és havonta két megrendelést kap.", "#o A hírek szerint a vízautomata felett lévő festmény szeme követi azt, aki túl sokat pihen.", "{A} állítólag gyűjti a bizonyítékokat, hogy a zokni a mosógépben egy párhuzamos univerzumba költözik. Már 34 darab hiányzik.", "Azt mondják, a cég igazi alapítója egy kísértet, aki a régi garázsban maradt.", "{A} állítólag bebizonyította, hogy a kódkáosz pontosan teliholdkor nő a legjobban.", "Úgy tudni, a szomszéd épület tetején lévő antenna a mi wifinket szívja. {A} már írt egy levelet az önkormányzatnak.", "Úgy hallottam, a főnök minden reggel motivációs beszédet tart a tükörnek. A tükör már felmondott.", "Azt beszélik, a főnök azért jár mindig utolsóként haza, mert nem emlékszik a riasztó kódjára.", "A hírek szerint a főnök naptárában minden péntek délután „Stratégiai gondolkodás” van. Ilyenkor alszik.", "{A} állítólag látta a főnököt, ahogy egy növénnyel gyakorolja a fizetésemelési tárgyalást. A növény nyert.", "Úgy tudni, a főnök e-mailjei hajnali háromkor jönnek, mert időzítve küldi őket, hogy szorgalmasnak tűnjön.", "Azt mondják, a főnök még soha nem fejezett be egy mondatot a „Szóval, alapvetően…” után.", "A hírek szerint a főnök kocsijának rendszáma: KPI-001.", "{A} állítólag rajtakapta a főnököt, hogy a saját LinkedIn-posztját lájkolja egy második fiókról.", "Úgy hallottam, a főnök gyerekkorában a lemonádéstandját is részvénytársaságként működtette.", "Azt beszélik, a főnök irodájában lévő díjat egy kínai webshopból rendelte. Három darabot.", "A hírek szerint a főnök minden meetinget azzal zár, hogy „Szuper, akkor mindenki tudja a dolgát.” Senki nem tudja.", "{A} állítólag hallotta, hogy a főnök a telefonban „csapatnak” hív minket, a családjának pedig „a gyerekeknek”.", "Úgy tudni, a főnök íróasztalán van egy gomb, ami nem csinál semmit, de jól esik megnyomni.", "Azt mondják, a főnök titkos tehetsége, hogy bármilyen problémát egy táblázattal meg tud oldani. Megoldani nem, de táblázatba tenni igen.", "A hírek szerint a főnök a szabadsága alatt is minden nap bejelentkezik. „Csak egy gyors kérdés.” Négy óra.", "{A} állítólag megszámolta: a főnök a múlt héten 47-szer mondta azt, hogy „szinergia”.", "Úgy hallottam, a főnök az első munkahelyén a fénymásolóért volt felelős, és azóta is erre a legbüszkébb.", "Azt beszélik, a főnöknek van egy füzete, amibe az ötleteit írja. Az első oldalon csak ennyi áll: „Uber, de kutyáknak?”", "A hírek szerint a főnök minden fontos döntés előtt megkérdezi az édesanyját. Az édesanya a legerősebb részvényes.", "{A} állítólag látta a főnököt sírni a „Social Network” című film végén.", "Úgy tudni, a főnök a jövő évi célokat egy szerencsesütiből húzta.", "Azt mondják, a főnök titokban fél a vonalkódolvasóktól.", "#o A hírek szerint a főnök az egész irodát akarja átnevezni „Hub”-nak. A konyha lenne a „Food Hub”.", "{A} állítólag kihallgatta, hogy a főnök azt mondta egy ügyfélnek: „Nálunk mindenki főnök.” Ezért senki nem csinál semmit.", "Úgy hallottam, a főnök reggelente egy órát tölt azzal, hogy kiválassza a megfelelő kapucnis pulóvert.", "Azt beszélik, a főnök a csapatépítőn egyedül nyerte meg a kötélhúzást. A másik oldalon senki nem volt.", "A hírek szerint a főnök minden év végén megírja a saját önéletrajzát. Biztos, ami biztos.", "{A} állítólag rájött, hogy a főnök a „nyitott ajtó” politikája azt jelenti: a huzat miatt nyitva hagyja.", "Úgy tudni, a főnök egyszer egy egész prezentációt tartott, mielőtt észrevette, hogy a némításon van.", "#o Azt mondják, a főnök fényképe a recepción tizenöt évvel ezelőtti. Akkor még haja is volt rajta.", "A hírek szerint a főnök kedvenc mondása: „Mozogj gyorsan, és törj össze dolgokat.” A nyomtató ezt szó szerint vette.", "{A} és {B} állítólag fogadást kötöttek, hogy a főnök hányszor mondja ki a következő meetingen: „ez egy maraton, nem sprint”. Egyikük sem nyert: húszszor.", "Úgy hallottam, a főnök a saját születésnapjára is küldött naptármeghívót. Kötelező.", "Azt beszélik, a főnök éjjel arról álmodik, hogy elfogyott a pénz. Nappal is.", "A hírek szerint a főnök minden új kollégának elmondja a garázsos sztorit. A garázs minden alkalommal kisebb.", "{A} állítólag látta, hogy a főnök a kávéját tervezőpapírral keveri.", "Úgy tudni, a főnök azt tervezi, hogy a jövő héttől mindenki a saját „belső startupjának” CEO-ja lesz. Fizetés nélkül.", "Azt mondják, a főnök egyszer felhívta saját magát, hogy megnézze, milyen az ügyfélszolgálat.", "#o A hírek szerint a főnök minden új irodában ugyanazt a cserepes fikuszt rakja az ablakba. A fikusz a valódi alapító.", "{A} állítólag rajtakapta a főnököt, hogy a „Hogyan legyél jó vezető” című könyvet a pult alatt olvassa.", "Úgy hallottam, a főnök a négyszemközti beszélgetéseken mindig ugyanazt kérdezi: „És, hogy vagy… igazából?”", "Azt beszélik, a főnök egyszer egy egész heti szabadságot vett ki, és mind az öt napon bejött.", "A hírek szerint a főnök a cég vízióját egy szalvétára írta. A szalvétát kidobták.", "{A} szerint a főnök csak azért hord szemüveget, mert úgy okosabbnak tűnik. Az üveg sima.", "Úgy tudni, a főnök már háromszor bejelentette, hogy „ez lesz a mi évünk”. Ugyanabban az évben.", "Azt mondják, a befektetők a pitch alatt egy másik startupnak írtak üzenetet.", "Úgy hallottam, a fő befektetőnk egy jachton él, és ott csak akkor van térerő, ha jó az idő.", "A hírek szerint a befektetők a következő körben csak akkor adnak pénzt, ha a termék nevében van „AI” és „kvantum” is.", "{A} állítólag látta, hogy az egyik befektető a mi termékünket mutogatta egy másik cég termékeként.", "Azt beszélik, a befektetők kiküldtek egy tanácsadót, aki három hétig csak a kávégépet vizsgálta.", "Úgy tudni, a legnagyobb befektetőnk egyszer egy egész céget vett meg, mert tetszett neki a logója.", "A hírek szerint a befektetők kérésére mostantól minden számot „bullish”-ként kell bemutatni. Akkor is, ha csökken.", "{A} állítólag hallotta, hogy az egyik befektető a mi cégünket „aranyos kis projektnek” nevezte.", "Úgy hallottam, a befektetőnk kutyája is részvényes. A kutya rendszeresen eljön a közgyűlésekre.", "Azt mondják, a befektetők szerint a mi cégünk a „következő nagy dolog”. Ezt mondják minden cégről.", "A hírek szerint a befektetők jövő héten jönnek látogatóba, ezért mindenki úgy fog tenni, mintha dolgozna. Mint mindig.", "{A} állítólag rájött, hogy a befektetői prezentáció 30. diáján még a régi cégnév szerepel.", "Úgy tudni, az egyik befektető csak golfpályán hajlandó tárgyalni. A főnök már három ütőt eltört.", "Azt beszélik, a befektetők egyetlen kérdése a legutóbbi meetingen az volt, hogy honnan van a kávégép.", "A hírek szerint a befektetők szerint túl sokat költünk irodaszerre. Egy tollat négyen használunk.", "{A} állítólag látta, hogy a befektetői megállapodásban van egy pont arról, ki ülhet az ablak mellett.", "Úgy hallottam, az egyik befektető egy mesterséges intelligencia. Ezért nincs soha kamerája a meetingeken.", "Azt mondják, a befektetőnk egyszer annyira lelkes volt, hogy kétszer utalta át a pénzt. A második utalást visszakérte. Kamattal.", "A hírek szerint a befektetők szerint a „burn rate” az, amikor leég a pirítós. Ezt komolyan mondták.", "{A} állítólag kiszámolta: a befektetői pénz pontosan addig tart ki, amíg a főnök felfogja, hogyan működik a táblázat.", "#o Úgy tudni, a befektetők kérésére minden hétfőn „high five” van a recepción. Kötelező.", "Azt beszélik, az egyik befektető korábban zsonglőr volt. Most a kockázati tőkét zsonglőrködi.", "A hírek szerint a befektetők szerint a cégnek „storytelling” kell. A főnök azóta mesekönyvet ír.", "{A} állítólag hallotta, hogy a befektetők a következő körben egy háziállatot is kérnek. Az irodának. Biztos, ami biztos.", "Úgy hallottam, a befektetőnk szerint a sikeres startupnak három dolog kell: babzsák, kombucha és egy neonfelirat.", "Azt mondják, az egyik befektető a mi cégünket a feleségének nevezte el. Vagy fordítva.", "A hírek szerint a befektetők mostantól havonta kérnek egy „pulzus-felmérést”. Valaki tényleg megmérte a pulzusát.", "#o {A} állítólag látta, ahogy egy befektető a mosdóban a mi termékünket próbálja használni. Nem sikerült.", "Úgy tudni, a befektetők szerint a „pivot” az, amikor a főnök körbefordul a széken.", "Azt beszélik, a befektetők kérésére a cég mottója ez lett: „Skálázunk!” Senki nem tudja, mit.", "A hírek szerint a befektetőknek van egy titkos táblázatuk, amiben minden cég egy gyümölcs. Mi a banán vagyunk.", "{A} és {B} állítólag kihallgattak egy befektetői hívást. Egy órán át csak a golfról volt szó.", "Úgy hallottam, a befektetők szerint nem kell profitot termelni, csak „traction”-t. A főnök elment autót vontatni.", "Azt mondják, a következő befektetői meetingen mindenkinek nyakkendőt kell viselnie. A gyakornoknak kettőt.", "A hírek szerint egy befektető minden pitch végén megkérdezi: „És ez működik blokkláncon?” Semmi nem működik blokkláncon.", "{A} állítólag rájött, hogy a befektetői szerződést senki nem olvasta végig. Az utolsó oldalon egy palacsintarecept van.", "Úgy tudni, a befektetők egy robotot küldtek a látogatásra. A robot elakadt a küszöbben.", "Azt beszélik, a befektetők szerint túl boldogok vagyunk, és ez „nem startupos”.", "A hírek szerint az egyik befektető minden döntés előtt megkérdezi a horoszkópját. Most Szűz hold van: nincs pénz.", "{A} állítólag látta, ahogy a főnök a befektetői meeting előtt fél órán át gyakorolt egy magabiztos kézfogást a kilinccsel.", "Úgy hallottam, a befektetők szerint a mi cégünk „egy unikornis lehetne”. Csak a szarva hiányzik. És a ló.", "Azt mondják, a befektetők legutóbbi tanácsa az volt: „Legyetek olyanok, mint az Apple, csak olcsóbban.”", "A hírek szerint a befektetők szerint a jövő a „Web4”. Senki nem tudja, mi volt a Web3.", "{A} állítólag felfedezte, hogy a befektetők nevét egy névgenerátor adta. Mindegyik „Capital”-ra végződik.", "Úgy tudni, a befektetői meeting után a főnök két órán át ült a parkolóban, és egyetlen számot ismételgetett.", "Azt beszélik, a befektetők a karácsonyi ajándékként egy könyvet küldtek: „Hogyan csökkentsük a költségeket?”. Ötven példányban.", "A hírek szerint az egyik befektető egyszer a mi cégünket akarta felvásárolni, de összekeverte egy pékséggel.", "{A} állítólag hallotta, hogy a befektetők a mi kódkáoszunkat „érdekes kockázati tényezőnek” nevezték.", "Úgy hallottam, a befektetők szerint a cégértékünk kétszer annyi, amikor a főnök mosolyog. Azóta a főnök fáradhatatlanul mosolyog.", "Úgy hallottam, {U} vezetője a specifikációt egy szalvétára írta, és a szalvétát kimosta.", "{U} állítólag azt kérte, hogy a gomb legyen kékebb, de ne legyen kék.", "Azt beszélik, {U} minden megbeszélésre hoz egy új igényt. És egy új unokaöccsöt, aki „ért a számítógéphez”.", "A hírek szerint {U} még mindig Internet Explorert használ. Büszkén.", "{U} állítólag a határidőt „tegnapra” kérte. Már tegnap is ezt kérte.", "Úgy tudni, {U} igazgatója a logót a feleségével közösen tervezte, és erről nem lehet vitatkozni.", "Azt mondják, {U} szerint a „felhő” az, amikor esik az eső a szerverszobában.", "{U} állítólag minden e-mailt nyomtatva olvas el, aztán faxon válaszol.", "Úgy hallottam, {U} kérésére az egész alkalmazásnak Comic Sans betűtípusa lesz.", "A hírek szerint {U} projektmenedzsere hétfőn felmondott, kedden visszajött, szerdán elfelejtette, mit akartunk csinálni.", "{U} állítólag azt szeretné, ha az app „olyan lenne, mint a Facebook, csak jobb, és jövő héten”.", "Azt beszélik, {U} ügyintézője minden hívást azzal kezd, hogy „Csak egy apróság…”. Sosem apróság.", "Úgy tudni, {U} szerint a „mobilbarát” az, ha a weboldalt ki lehet nyomtatni A5-ös lapra.", "{U} állítólag a demó alatt elaludt, aztán azt mondta: „Pont erre gondoltam.”", "A hírek szerint {U} a végszámlát azzal küldte vissza, hogy „ez túl kerek összeg, nem hihető”.", "Azt mondják, {U} egyik vezetője minden képernyőt kinagyít 300%-ra, aztán panaszkodik, hogy nem fér ki.", "Úgy hallottam, {U} szerint a hibát a mi oldalunkon kell keresni, mert náluk „soha nem volt még hiba”. Az ő szerverük egy toaster.", "{U} állítólag kért egy „egyszerű kis funkciót”. A specifikáció 84 oldal.", "Azt beszélik, {U} irodájában van egy macska, akinek a jóváhagyása nélkül semmit nem lehet élesíteni.", "A hírek szerint {U} vezérigazgatója a jelszavát egy cetlin tartja a monitoron. A cetlire az van írva: „JELSZÓ”.", "{U} állítólag minden alkalommal más nevet használ a projektre. Már a hetediknél tartunk.", "Úgy tudni, {U} ügyfélfelelőse minden hónapban megkérdezi, mit is csinálunk mi pontosan.", "Azt mondják, {U} szerint a „dark mode” azt jelenti, hogy lekapcsolják a lámpát az irodában.", "{U} állítólag elégedett. Ezt még senki nem hallotta tőlük, ezért mindenki aggódik.", "Úgy hallottam, {U} tesztelője minden hibajelentést versben küld. Az utolsó egy szonett volt.", "A hírek szerint {U} a szerződés aláírása előtt megkérdezte, hogy a kód „bio-e”.", "{U} állítólag azt szeretné, hogy a weboldaluk zenéljen, amikor valaki megnyitja. Mint 2003-ban.", "Azt beszélik, {U} kontaktszemélye mindig a kocsiból hív, és mindig alagútba ér a lényegnél.", "Úgy tudni, {U} az előleget egy almás pitével próbálta kifizetni. Finom volt.", "{U} állítólag a demón megkérdezte, lehetne-e „egy kicsit több AI benne”. Egy naptárappról volt szó.", "A hírek szerint egy ügyfél azért mondta fel a szerződést, mert a mi irodánk túl vidámnak tűnt a videóhívásban.", "Úgy hallottam, egy ügyfél minden meeting után elküldi a meeting jegyzőkönyvét, amiben csak az szerepel, amit ő mondott.", "Azt mondják, egy ügyfél egyszer a mi árajánlatunkat küldte el nekünk ajánlatként, olcsóbban.", "A hírek szerint egy ügyfélnél a „sürgős” címke alapértelmezett. A „nagyon sürgős” is.", "Úgy tudni, egy régi ügyfelünk még ma is hívogat, hogy hogyan kell bekapcsolni a számítógépet.", "Azt beszélik, egy ügyfél a weboldalán ötven különböző betűtípust akar. Mindegyiket egyszerre.", "{U} állítólag a projektindító megbeszélésen azt mondta: „Bízunk bennetek, csináljátok, amit jónak láttok.” Azóta 400 módosítást kértek.", "Úgy hallottam, {U} a jóváhagyáshoz hét aláírást kér. A hetedik egy nyugdíjas igazgatóé, aki Spanyolországban él.", "A hírek szerint {U} szerint a „backend” egy kerékpáralkatrész.", "{U} állítólag minden héten küld egy képernyőképet egy másik weboldalról, azzal, hogy „valami ilyesmit, de más”.", "Azt mondják, {U} beszerzési osztálya egy tollat is három körben versenyeztet.", "Úgy tudni, {U} karácsonyi ajándékként egy naptárt küldött nekünk, amiben a határidőik vannak bekarikázva.", "{U} állítólag a meetingen végig a kameráját egy kutyára irányította. A kutya jól tárgyalt.", "A hírek szerint egy ügyfélnél a jóváhagyás akkor számít érvényesnek, ha az igazgató két emojit küld.", "Úgy hallottam, {U} a hibajelentésbe annyit írt: „Nem jó.” Semmi mást. Három hónapja.", "Azt beszélik, {U} titokban a mi weboldalunkat másolja. Még a hibákat is.", "{U} állítólag minden számlára ráírja: „Ennyit?!”. Akkor is, ha kevesebb a vártnál.", "Úgy tudni, egy ügyfél szerint a legfontosabb funkció egy gomb, ami „mindent megold”. Még nincs kész.", "A hírek szerint {U} vezetője a jövő héten szabadságra megy, és addigra mindent élesíteni kell. Mindent.", "{U} állítólag rájött, hogy a régi rendszerük egy titkos Excel-táblán futott, amit egy volt kolléga e-mailben küldözget.", "Úgy hallottam, {R} irodájában van egy csúszda. És senki nem használja, mert túl sok a meeting.", "Azt beszélik, {R} vezetője minden reggel a mi weboldalunkat nézi először. Mi az övékét. Ez szerelem.", "A hírek szerint {R} egy teljes emeletet bérel, de csak egy sarkát használja. A többiben csocsóasztalok állnak.", "{R} állítólag a mi egyik ügyfelünknek azt mondta, hogy mi „egy garázscég” vagyunk. Ez igaz, de nem szép.", "Úgy tudni, {R} termékének a fele a mi régi kódunk, amit egy volt kolléga vitt át. A hibákkal együtt.", "Azt mondják, {R} munkatársai kötelezően minden reggel énekelnek egy céges himnuszt.", "{R} állítólag a tavalyi bulijukra elefántot béreltek. Az elefánt nem jött el.", "A hírek szerint {R} titokban ugyanazt a kávégépet vette, mint mi. Most ők is ítélkeznek.", "Úgy hallottam, {R} egyik fejlesztője kétszer is jelentkezett hozzánk. Mindkétszer álnéven. Mindkétszer elutasítottuk.", "Azt beszélik, {R} marketingese minden plakátjuk mellé kiragaszt egy kisebbet rólunk, csak hogy jobban nézzenek ki.", "{R} állítólag olyan sok pénzt kapott, hogy már azt sem tudja, mire költse. Ezért vett egy szigetet. Egy kicsit.", "Úgy tudni, {R} vezérigazgatója egyszer a mi stratégiánkat idézte egy konferencián. A sajátjaként.", "A hírek szerint {R} irodájában a növények is mesterségesek. Az emberek is.", "Azt mondják, {R} tavaly 40 embert vett fel, és 41-en mondtak fel.", "{R} állítólag egy hekkert bérelt fel, hogy kiderítse a mi titkos receptünket. A hekker azóta nálunk dolgozik.", "Úgy hallottam, {R} új terméke egy az egyben a mi ötletünk, csak lilában.", "#o Azt beszélik, {R} egyik vezetője a mi recepciónkon próbált kávét szerezni. Kétszer.", "A hírek szerint {R} minden csütörtökön „innovációs napot” tart, amikor mindenki a mi Instagramunkat nézi.", "{R} állítólag azzal hirdeti magát, hogy „nem olyanok, mint a többiek”. Pontosan olyanok.", "Úgy tudni, {R} szervere a múlt héten összeomlott, és mindenki nálunk próbált regisztrálni. Mi is összeomlottunk.", "#o Azt mondják, {R} alapítója egyszer bebújt egy szekrénybe a mi irodánkban egy közös rendezvényen. Állítása szerint a mosdót kereste.", "{R} állítólag olyan drága tanácsadókat fizet, hogy a tanácsadók is tőlünk kérnek tanácsot.", "Úgy hallottam, {R} csapatában mindenkinek „ninja” a beosztása. A könyvelőnek is.", "A hírek szerint {R} egy teljes reklámkampányt rólunk csinált, csak elfelejtették kiírni a saját nevüket.", "Azt beszélik, {R} egyik fejlesztője szerelmes a mi egyik kollégánkba. A kolléga nem tud róla. Mi sem tudjuk, ki az.", "{R} állítólag megpróbálta elcsábítani a mi takarítónőnket. Nagyobb fizetést ajánlottak, mint a fejlesztőknek.", "Úgy tudni, {R} titkos fegyvere egy nagyon meggyőző PowerPoint-sablon.", "A hírek szerint {R} befektetői csak azért adtak pénzt nekik, mert összekeverték őket velünk.", "Azt mondják, {R} új irodája pont a mi ablakunkkal szemben lesz. Távcsövek bekészítve.", "{R} állítólag azt tervezi, hogy felvásárol minket. Mi pedig azt, hogy felvásárolunk őket. Egyik félnek sincs rá pénze.", "Úgy hallottam, {R} csapatépítőjén mindenkinek tetoválást kellett csináltatnia a céglogóból. Hárman már bánják.", "Azt beszélik, {R} egyik vezetője névtelenül rossz értékelést írt rólunk. Elfelejtett kijelentkezni a céges fiókjából.", "A hírek szerint {R} terméke olyan bonyolult, hogy a saját ügyfélszolgálatuk is a mienket hívja.", "{R} állítólag minden hónapban bejelenti, hogy „hamarosan jön a forradalmi újítás”. Három éve.", "#o Úgy tudni, {R} recepciósa titokban nálunk ebédel, mert itt jobb a menü.", "Azt mondják, {R} alkalmazottjai sztrájkolnak, mert elvették tőlük a babzsákokat.", "{R} állítólag olyan logót választott, ami fejjel lefelé pontosan a miénk.", "Úgy hallottam, {R} a mi egyik régi kollégánkat vette fel vezetőnek. A kolléga nálunk a kávéfőzésért volt felelős.", "A hírek szerint {R} szerint mi vagyunk a legnagyobb versenytársuk. Ez nagyon megtisztelő, és kicsit ijesztő.", "Azt beszélik, {R} egyik programozója a mi nyilvános kódunkból tanult meg programozni. Ez sok mindent megmagyaráz.", "{R} állítólag egy egész oldalas újsághirdetést vett, amiben csak annyi áll: „Mi jobbak vagyunk.” Nem írják, kinél.", "Úgy tudni, {R} vezetője egyszer felhívta a főnököt, hogy közösen menjenek-e sörözni. A főnök azóta gyanakszik.", "A hírek szerint {R} saját podcastot indított a sikereikről. Három rész után témahiány miatt leállt.", "Azt mondják, {R} a mi Glassdoor-értékeléseinket olvassa, és azokból tanulja a vezetést.", "{R} állítólag megpróbált bejegyeztetni egy védjegyet arra a szóra, hogy „kód”.", "Úgy hallottam, {R} legutóbbi éles hibája után egy egész napig csak macskás képek jelentek meg az oldalukon. A forgalmuk megduplázódott.", "Azt beszélik, {R} munkatársai minden pénteken a mi kedvenc kocsmánkba járnak. Szándékosan.", "A hírek szerint {R} nemrég hivatalosan is bejelentette, hogy „nem foglalkoznak velünk”. Ötödször.", "Úgy hallottam, az új gyakornok azt hitte, a „deploy” egy energiaital.", "A hírek szerint a gyakornok az első napján megkérdezte, hol lehet kikapcsolni az internetet, mert zavarja.", "Azt beszélik, a gyakornok titokban mindenkiről Excel-táblát vezet. Oszlopok: „kedves”, „ijesztő”, „kávét kér”.", "A gyakornok állítólag háromszor is elnevezte a fő ágat „final_final_v2_tenyleg”-nek.", "Úgy tudni, a gyakornok szerint a cég legfontosabb embere a kávégép. Lehet, hogy igaza van.", "Azt mondják, a gyakornok a szakdolgozatát rólunk írja. A címe: „Hogyan ne vezessünk céget”.", "A hírek szerint a gyakornok egyszer kinyomtatta az egész internetet. Legalábbis a nyomtató szerint.", "Úgy hallottam, a gyakornok egy hét alatt több commitot csinált, mint a csapat fele egy hónap alatt. Mindegyiket vissza kellett vonni.", "A gyakornok állítólag minden meetingen jegyzetel. Egy kis füzetbe. Rajzokkal. Rólunk.", "#o Azt beszélik, a gyakornok azt hiszi, a „senior” rang a korral jár. Ezért tiszteli a portást.", "A hírek szerint a gyakornok anyukája felhívta a főnököt, hogy ne dolgoztassuk túl a kicsit.", "Úgy tudni, a gyakornok első feladata az volt, hogy kávét főzzön. Azóta a kávé jobb, mint a termékünk.", "Azt mondják, a gyakornok egyszer véletlenül élesítette a teszt-verziót. A felhasználók szerint az volt eddig a legjobb.", "A gyakornok állítólag TikTokot csinál az irodából. Egy videója egymillió megtekintést kapott. A főnök sírt rajta.", "Úgy hallottam, a gyakornok szerint a régi kódunk „vintage”.", "#o A hírek szerint a gyakornok kétszer is eltévedt az irodában. Az iroda egy szoba.", "Azt beszélik, a gyakornoknak már három ajánlata van más cégtől. Mi még a nevét sem tudjuk.", "A gyakornok állítólag minden hibát a „Mercury retrográd”-ra fog. Eddig mindig igaza volt.", "Úgy tudni, a gyakornok a szabadidejében mesterséges intelligenciát tanít a hörcsögének.", "Azt mondják, a gyakornok egyszer megjavított egy hibát, amin a csapat két hete dolgozott. Azóta senki nem szól hozzá.", "A hírek szerint a gyakornok fizetése egy ebédjegy és a dicsőség. A dicsőség még nem érkezett meg.", "Úgy hallottam, a gyakornok megkérdezte, mi az a „kódkáosz”. Senki nem tudta elmagyarázni sírás nélkül.", "A gyakornok állítólag minden reggel köszön mindenkinek. Név szerint. Ez az egész csapatot kiborítja.", "Azt beszélik, a gyakornok a szabadságáról hozott mindenkinek egy kis ajándékot. Csak a főnöknek nem.", "A hírek szerint a gyakornok egy hét alatt rendbe tette a dokumentációt. Most senki nem találja benne a dolgokat.", "Úgy tudni, a gyakornok azt hitte, a „stand-up meeting” egy humorest. Hozott vicceket.", "Azt mondják, a gyakornok egyszer feltette a kérdést: „Miért csináljuk így?” Senki nem tudott válaszolni. Most mindenki ezen gondolkodik.", "#o A gyakornok állítólag az első fizetéséből vett egy mechanikus billentyűzetet. Az egész emelet hallja.", "Úgy hallottam, a gyakornok szerint mi vagyunk a „legmenőbb cég, ahol valaha volt”. Ez az első cég, ahol volt.", "A hírek szerint a gyakornok a gyakornoki program végén egy prezentációt tart: „Amit a felnőttektől tanultam”.", "Azt beszélik, a gyakornok és a régi szerver, Béla, nagyon jóban vannak. Béla csak neki indul el elsőre.", "A gyakornok állítólag mindent leír, amit {A} mond. Egy napon könyv lesz belőle.", "Úgy tudni, {A} lett a gyakornok mentora, és azóta a gyakornok is ugyanúgy sóhajt.", "Azt mondják, a gyakornok szerint {A} a „legokosabb ember a világon”. {A} ezt nem cáfolta.", "A hírek szerint a gyakornok egy hét után már jobban kódol, mint {A}. {A} szerint ez nem igaz. A tesztek szerint igen.", "Úgy hallottam, a gyakornok elkérte {A} jelszavát, „csak egy pillanatra”. Három hete nála van.", "A gyakornok állítólag mindig {A} asztalánál eszik, mert ott „jó a fény”.", "Azt beszélik, a gyakornok és {A} titokban közös mémoldalt üzemeltet a cégről. Több követője van, mint a cégnek.", "A hírek szerint a gyakornok egyszer a főnök székébe ült, és senki nem vette észre a különbséget.", "Úgy tudni, a gyakornok szerint a „legacy kód” egy régészeti lelőhely, és be kéne jelenteni a múzeumnak.", "Azt mondják, a gyakornok annyira lelkes, hogy hétvégén is bejön. Senki nem mondta meg neki, hogy nem kell.", "A gyakornok állítólag egy kérdőívet küldött körbe arról, hogy ki milyen kávét iszik. Az eredményeket diagramon mutatta be.", "Úgy hallottam, a gyakornok megkérdezte, mikor van a „céges mindfulness”. Most van. Ez az.", "A hírek szerint a gyakornok szakmai gyakorlatának értékelésénél a „csapatkultúra” rovatba annyit írt: „érdekes”.", "Azt beszélik, a gyakornok egy hét alatt megtanulta mindenki kávérendelését, de a saját feladatát még nem.", "A gyakornok állítólag olyan jól beszél angolul, hogy a meetingeken mindenki őt kéri meg, hogy fordítsa le, amit a főnök mondott.", "Úgy tudni, a gyakornok első kérdése az volt, hogy lesz-e ingyen pizza. Azóta minden csütörtökön van.", "Azt mondják, a gyakornok egyszer a teljes csapatnak küldött egy „Mi a véleményetek rólam?” kérdőívet. Mindenki ötöst adott, mert féltek.", "A hírek szerint a gyakornok szerint a mi irodánk „olyan, mint egy sorozat”. Melyik? „Az, amelyiket elkaszáltak.”", "Úgy hallottam, a gyakornok a gyakorlat végén maradni akar. A főnök örül. A kávégép még jobban.", "#g Úgy hallottam, a garázsban lakó egér már a második projektünket nézi végig. Szerintem ő a legjobb tesztelő.", "#g Azt beszélik, a garázs ajtaja csak akkor nyílik ki, ha egyszerre ketten rúgják meg.", "#g A hírek szerint a szomszéd néni azt hiszi, illegális sörfőzde van a garázsban. Nem tudjuk megcáfolni.", "#g Úgy tudni, a garázsban az egyetlen konnektor egy hosszabbítóból jön, ami egy másik hosszabbítóból jön, ami… senki nem tudja, honnan.", "#g Azt mondják, a garázsban lévő régi biciklit senki nem használja, de mindenki fél kidobni. Valószínűleg ő az alapító.", "#g A hírek szerint a szomszéd kutyája minden reggel benéz a garázsba. Szerintünk a minőségbiztosításért felel.", "#g Úgy hallottam, a garázs fűtése egy hajszárító és egy nagyon optimista hozzáállás.", "#g Azt beszélik, a garázsban lévő polcot egy IKEA-útmutató alapján raktuk össze. Maradt hét csavar. Még áll.", "#g A hírek szerint a garázsban télen olyan hideg van, hogy a szerver is pulóvert kért.", "#g Úgy tudni, a garázsban az ügyféltalálkozókat a kocsi motorháztetőjén tartjuk. Kifejezetten professzionális.", "#g Azt mondják, a garázsban egyetlen szék van, és aki reggel elsőnek ér be, azé. A többiek söröskaréjon ülnek.", "#g A hírek szerint a szomszédok szerint a garázsból éjjelente billentyűzetkopogás hallatszik. Azt hiszik, morzejelek.", "#g Úgy hallottam, a garázs wifi-je a szomszéd lakásából jön. A jelszó: „neLopdAwifimet123”.", "#o Úgy hallottam, az irodában van egy szoba, amit senki nem használ, mert ott egyszer elhangzott a „reorganizáció” szó.", "#o Azt beszélik, a tárgyaló foglalási rendszere egy papírlap az ajtón. A papírlapot valaki minden reggel ellopja.", "#o A hírek szerint az iroda légkondicionálója két állást ismer: „Szahara” és „Antarktisz”.", "#o Úgy tudni, a konyhában van egy hűtő, amit senki nem mer kinyitni. Az ajtaján egy kézzel írt figyelmeztetés áll: „NE”.", "#o Azt mondják, az irodai ablakokat utoljára 2017-ben mosták. Azóta mindenki azt hiszi, folyton borús az idő.", "#o A hírek szerint az irodai mosdóban van egy csap, ami csak akkor ad meleg vizet, ha valaki dúdol.", "#o Úgy hallottam, az iroda egyik széke nyikorog, és csak {A} tudja úgy ülni rajta, hogy ne nyikorogjon.", "#o Azt beszélik, a recepciós pult mögött van egy fiók, tele elveszett esernyőkkel. Az egyik egy 1994-es.", "#o A hírek szerint az irodai nyomtató papírtálcájában egy család mókus lakik. Nagyon kedvesek.", "#o Úgy tudni, a falon lógó motivációs plakáton az áll: „Soha ne add fel.” Valaki alá írta: „…a reményt, hogy hétvégén nem kell dolgozni.”", "#o Azt mondják, a tárgyalóban lévő projektort csak egy módszerrel lehet bekapcsolni: ha egy kollégát megkérsz, hogy nézzen rá szigorúan.", "#o A hírek szerint az irodai mikrohullámú sütő előtt reggelente olyan sor van, mint a Balaton-parton a lángosos előtt.", "#o Úgy hallottam, a lift időnként magától megáll az irodánk emeletén, és kinyitja az ajtót. Senki nem száll be. Senki nem száll ki.", "#o Azt beszélik, a konyhai mosogatóban van egy bögre, amit hat hónapja senki nem mosott el. Már élővilága van.", "#o A hírek szerint az irodai babzsákból egy egész alkalmazott került elő, akiről azt hittük, már rég felmondott.", "#o Úgy tudni, az iroda egyik sarkában tökéletes a térerő, és mindenki ott telefonál. Egymás hegyén-hátán.", "#o Azt mondják, az irodai csocsóasztalt azért vettük, hogy a csapatszellem nőjön. Azóta háromszor majdnem verekedés lett belőle.", "#o A hírek szerint az irodai hűtő matricákkal van tele. Senki nem emlékszik, ki rakta fel a „Szeretem a hétfőt” feliratot.", "#o Úgy hallottam, a tárgyaló üvegfalán valaki minden reggel ugyanazt rajzolja a párába: egy kis kacsát.", "#o Azt beszélik, az irodában van egy vezeték, amit ha kihúzol, minden lelassul. Senki nem tudja, mihez csatlakozik.", "#o A hírek szerint a recepción lévő akvárium vize zöldebb, mint a költségvetésünk.", "#o Úgy tudni, az iroda ajtókódját mindenki ismeri, csak a főnök nem. Ő minden reggel csönget.", "#o Azt mondják, a cégnév felirat egyik betűje leesett a bejáratról. Azóta úgy hívnak minket az utcában, hogy „a Kódmaom”.", "#o A hírek szerint az irodai kávégép mellett van egy titkos cukortartó, amit csak a beavatottak ismernek.", "#o Úgy hallottam, az irodai ficus már túlélt három költözést, két tűzriadót és egy gyakornokot.", "#o Azt beszélik, az iroda egyik lámpája villog, és {A} szerint morzejelekkel üzen.", "#o A hírek szerint az irodában mindenki tudja, melyik az a padlólap, ami nyikorog. Mégis mindenki rálép.", "#o Úgy tudni, a tetőteraszra csak egy kulccsal lehet kimenni, ami egy volt kollégánál van, aki Ausztráliába költözött.", "#o Azt mondják, a szomszéd irodában egy zenekar próbál. Csak egy számot tudnak. Már mi is tudjuk.", "#o A hírek szerint az irodai tűzriasztó csak akkor szól, ha valaki pirítóst készít. Pontosan akkor.", "#o Úgy hallottam, a raktárban áll egy teljes asztalfoci-bajnokság trófeája. A bajnokságot még nem tartották meg.", "#o Azt beszélik, a takarító robot minden éjjel ugyanabba a sarokba szorul be. Mi minden reggel kiszabadítjuk. Barátok lettünk.", "#o A hírek szerint az irodai fogason lóg egy kabát, amiről senki nem tudja, kié. Három éve.", "#o Úgy tudni, az iroda ablakából pont rálátni a versenytárs reklámtáblájára. Ezért be van húzva a függöny. Mindig.", "#o Azt mondják, a tárgyaló asztala olyan hosszú, hogy a túlsó végén más időzóna van.", "#o A hírek szerint az irodában valaki titokban egy cserepes paradicsomot nevel. Már termést is hozott. Senki nem vállalja."];
+function addFluff(S) {
+  const ppl = S.people.filter(p => !p.founder);
+  const cl = [...new Set([...S.projects, ...S.retainers].map(x => x.client))];
+  const i = pick(S, FLUFF.map((_, k) => k).filter(k => !(S.fluffSeen || []).includes(k) && (ppl.length >= 2 || !FLUFF[k].includes('{B}')) && (ppl.length >= 1 || !FLUFF[k].includes('{A}')) && (S.equity < 0.999 || !/befektet/i.test(FLUFF[k])) && (cl.length || !FLUFF[k].includes('{U}')) && (S.rival || !FLUFF[k].includes('{R}')) && (!FLUFF[k].startsWith('#g') || S.office === 0) && (!FLUFF[k].startsWith('#o') || S.office >= 1)));   // #g: csak garázsban, #o: csak igazi irodában   // befektetős szóbeszéd csak befektetővel
+  if (i == null) { S.fluffSeen = []; return; }
+  S.fluffSeen = (S.fluffSeen || []).concat(i).slice(-550);
+  const a = ppl.length ? pick(S, ppl) : null, b = ppl.length > 1 ? pick(S, ppl.filter(m => m !== a)) : null;
+  S.gossip = S.gossip || [];
+  S.gossip.unshift({ id: ++S.uid, m: S.month, kind: 'fluff', text: FLUFF[i].replace(/^#[go] /, '').replace(/\{A\}/g, a ? a.name : '').replace(/\{B\}/g, b ? b.name : '').replace(/\{([UR])\}/g, (m, t, off, str) => { const n = t === 'U' ? (cl.length ? pick(S, cl) : '') : (S.rival ? S.rival.name : ''), ar = /^[aáeéiíoóöőuúüű]/i.test(n) ? 'az' : 'a'; return (off === 0 || /[.!?]\s$/.test(str.slice(0, off)) ? ar[0].toUpperCase() + ar.slice(1) : ar) + ' ' + n; }), done: 'fluff' });
+  if (S.gossip.length > 20) S.gossip.length = 20;
+}
+function addGossip(S, kind, a, b, truth, due) {
+  S.gossip = S.gossip || [];
+  if (S.gossip.some(g => !g.done && g.kind === kind && g.a === a.id && (b ? g.b === b.id : true))) return null;
+  const g = { id: ++S.uid, m: S.month, kind, a: a.id, b: b ? b.id : null, text: GOSSIP[kind](S, a, b), due: S.month + (due || ri(S, 2, 4)), truth: !!truth, done: null };
+  S.gossip.unshift(g);
+  if (S.gossip.length > 20) S.gossip.length = 20;
+  return g;
+}
+function gossipTrue(S, g) {
+  const a = person(S, g.a), b = g.b ? person(S, g.b) : null;
+  if (g.kind === 'quit') return !a;
+  if (!a || !b) return null;   // valaki közben elment: a pletyka elhal
+  const s = relS(S, a, b);
+  return g.kind === 'love' || g.kind === 'reunite' ? s === 'love' : g.kind === 'breakup' ? s === 'ex' : g.kind === 'hate' ? s === 'hate' || s === 'foe' : g.kind === 'friend' ? s === 'friend' : false;
+}
+function resolveGossip(S, R) {
+  for (const g of S.gossip || []) {
+    if (g.done) continue;
+    const t = gossipTrue(S, g);
+    if (t) { g.done = 'true'; g.at = S.month; R.items.push(item('info', `🗞️ Beigazolódott a pletyka: „${g.text}”`)); }
+    else if (t === null || S.month >= g.due) { g.done = 'false'; g.at = S.month; }
+  }
+}
+// havi dráma: rokonszenv-sodródás, összejövés, szakítás, utálat, szokások, pletykák, kiközösítés
+function drama(S, P, R) {
+  const W = p => !['rest', 'bench', 'fund'].includes(where(S, p));
+  const ppl = S.people.filter(p => !p.founder);
+  S.pend = (S.pend || []).filter(x => person(S, x.a) && person(S, x.b));
+  // 1) szokások lejárnak, újak jönnek
+  for (const p of ppl) if (p.quirk && S.month >= p.quirk.until) { const q = quirkOf(p); p.quirk = null; if (q) R.items.push(item('info', `${q.i} Fellélegzett az iroda: ${p.name} esete („${q.n.toLowerCase()}”) lezárult.`)); }
+  if (ppl.length >= 2 && chance(S, 0.14)) {
+    const p = pickP(S, x => !x.founder && !x.quirk && W(x));
+    if (p) { const q = pick(S, QUIRKS); p.quirk = { k: q.k, until: S.month + ri(S, q.d[0], q.d[1]) }; R.items.push(item('bad', `${q.i} ${q.t(p.name)} Aki vele dolgozik: −10% tempó, +2 stressz.`)); say(S, `${p.name}: ${q.n.toLowerCase()}.`); }
+  }
+  // 2) rokonszenv sodródása párosával
+  let newFriend = false;
+  for (let i = 0; i < ppl.length; i++) for (let j = i + 1; j < ppl.length; j++) {
+    const x = ppl[i], y = ppl[j], r = relGet(S, x, y), wx = where(S, x);
+    const together = W(x) && wx === where(S, y);
+    const grp = together ? (P.g[wx] || []).length : 0;
+    let d = together ? (grp <= 3 ? 3 : grp <= 6 ? 2 : 1) + 2 * r.c : (chance(S, 0.3) ? r.c : 0);   // a konyhában is összefutnak
+    if (together && (x.stress >= 70 || y.stress >= 70)) d -= 2;             // idegesen mindenki kibírhatatlan
+    if (together && (quirkOf(x) || quirkOf(y))) d -= 3;                     // hal, büdös láb, parfüm
+    if (together) d += ri(S, -2, 2);
+    else if (!d) d += r.a > 5 ? -1 : r.a < -5 ? 1 : 0;                      // távol lassan lecsillapodik
+    if (r.s === 'love') d += together ? 1 : 0;
+    if (r.s === 'ex') d += 6 + (together ? -3 : 0);                          // a szakítás sebe lassan gyógyul
+    r.a = clamp(r.a + d, -100, 100);
+    const age = S.month - (r.t || 0);
+    // állapotváltások
+    if (r.s === 'love') {
+      const bad = 0.06 + (x.stress >= 60 || y.stress >= 60 ? 0.05 : 0) + (age > 8 ? 0.03 : 0) + (r.a < 30 ? 0.08 : 0);
+      if (!S.pend.some(p => p.kind === 'breakup' && p.k === pairKey(x, y)) && chance(S, bad)) {
+        const due = S.month + ri(S, 1, 2); S.pend.push({ kind: 'breakup', a: x.id, b: y.id, k: pairKey(x, y), due });
+        if (chance(S, 0.75)) addGossip(S, 'breakup', x, y, true, due + 1);
+      }
+    } else if (r.s === 'ex') {
+      if (age >= (r.dur || 4) && r.a > -25) {
+        const roll = rnd(S);
+        if (roll < 0.15 && r.a > -10) { setRel(S, x, y, 'friend'); R.items.push(item('good', `🤝 ${x.name} és ${y.name} túl vannak a szakításon: meglepő módon barátok lettek.`)); }
+        else { setRel(S, x, y, null); R.items.push(item('info', `😐 ${x.name} és ${y.name} már nem kerülik egymást. Udvarias semlegesség.`)); }
+      }
+    } else if (r.s === 'hate') {
+      if (r.a > -35) { setRel(S, x, y, 'foe'); R.items.push(item('info', `${x.name} és ${y.name} már csak „nem bírják” egymást. Haladás.`)); }
+    } else if (r.s === 'foe') {
+      if (r.a <= -65) { setRel(S, x, y, 'hate'); const h = person(S, r.hit); R.items.push(item('bad', `😡 ${x.name} és ${y.name} ki nem állhatják egymást. Ha együtt dolgoznak, ${h.name} ${r.fx === 'half' ? 'teljesítménye a felére esik' : 'stressze +6 havonta'}.`)); say(S, `${x.name} és ${y.name} gyűlölik egymást.`); }
+      else if (r.a > -15) { setRel(S, x, y, null); R.items.push(item('good', `🕊️ ${x.name} és ${y.name} kibékültek.`)); }
+    } else {
+      if (r.a <= -35) { setRel(S, x, y, 'foe'); R.items.push(item('bad', `⚡ ${x.name} és ${y.name} nem bírják egymást: együtt −10% tempó, +3 stressz.`)); }
+      else if (r.a <= -20 && together && chance(S, 0.2)) addGossip(S, 'hate', x, y, false);
+      const single = !partnerOf(S, x) && !partnerOf(S, y);
+      const spark = (r.h ? 0.14 : 0.07) * (together ? 1 : 0.3);
+      if (single && r.a >= (r.h ? 15 : 28) && !S.pend.some(p => p.kind === 'love' && (p.a === x.id || p.b === x.id || p.a === y.id || p.b === y.id)) && chance(S, spark)) {
+        const due = S.month + ri(S, 1, 3); S.pend.push({ kind: 'love', a: x.id, b: y.id, k: pairKey(x, y), due });
+        if (chance(S, 0.7)) addGossip(S, r.h ? 'reunite' : 'love', x, y, true, due + 1);
+      } else if (r.s !== 'friend' && r.a >= 45 && !newFriend && friendsOf(S, x).length < 3 && friendsOf(S, y).length < 3 && chance(S, 0.4)) {
+        newFriend = true; setRel(S, x, y, 'friend');
+        R.items.push(item('good', `🤝 ${x.name} és ${y.name} összebarátkoztak: ha együtt dolgoznak, +5% teljesítmény, −1 stressz.`)); say(S, `${x.name} és ${y.name} barátok lettek.`);
+      } else if (r.s === 'friend' && r.a < 15) { setRel(S, x, y, null); R.items.push(item('info', `${x.name} és ${y.name} eltávolodtak egymástól.`)); }
+    }
+  }
+  // 3) a háttérben készülő fordulatok beérnek
+  for (const e of [...S.pend]) {
+    if (S.month < e.due) continue;
+    S.pend = S.pend.filter(z => z !== e);
+    const x = person(S, e.a), y = person(S, e.b), r = relGet(S, x, y);
+    if (e.kind === 'love' && r.s !== 'love' && r.s !== 'hate' && r.a >= 5 && !partnerOf(S, x) && !partnerOf(S, y)) {
+      const again = (r.h || 0) > 0; setRel(S, x, y, 'love');
+      const des = [x, y].some(p => TRAITS[p.trait].design);
+      R.items.push(item('good', `💘 ${x.name} és ${y.name} ${again ? 'újra' : ''} összejöttek! Együtt kevesebb a stressz (−3), de lassabban dolgoznak (−15%)${des ? ', a grafikus viszont szárnyal: jobb minőség' : ''}.`)); say(S, `${x.name} és ${y.name} ${again ? 'újra ' : ''}egy pár.`);
+    }
+    if (e.kind === 'breakup' && r.s === 'love') {
+      setRel(S, x, y, 'ex'); const h = person(S, r.hit);
+      x.stress = clamp(x.stress + 10, 0, 100); y.stress = clamp(y.stress + 10, 0, 100);
+      R.items.push(item('bad', `💔 ${x.name} és ${y.name} szakítottak. +10 stressz mindkettőnek. Egy darabig ne dolgozzanak együtt: ${h.name} ${r.fx === 'half' ? 'teljesítménye a felére esik' : 'stressze +6 havonta'} mellette.`)); say(S, `${x.name} és ${y.name} szakítottak.`);
+    }
+  }
+  // 4) légből kapott pletykák (néha az élet utoléri őket)
+  if (ppl.length >= 2 && chance(S, 0.35)) {
+    const x = pick(S, ppl), y = pick(S, ppl.filter(m => m !== x)), s = relS(S, x, y);
+    const kind = s === 'love' ? 'breakup' : s === 'ex' ? 'reunite' : s === 'hate' || s === 'foe' ? pick(S, ['friend', 'love']) : pick(S, ['love', 'hate', 'friend', 'love']);
+    addGossip(S, kind, x, y, false);
+  }
+  if (chance(S, 0.5)) addFluff(S);
+  // 5) kiközösítés: ha valakit nagyon nem szeretnek, egyre rosszabb neki és a csapatnak
+  for (const p of ppl) {
+    const f = fitOf(S, p);
+    if (f != null && f <= -25 && ppl.length >= 3) {
+      p.outcast = (p.outcast || 0) + 1;
+      p.stress = clamp(p.stress + 4, 0, 100);
+      if (p.outcast === 2) R.items.push(item('bad', `🚷 ${p.name}t kiközösíti a csapat (beilleszkedés ${f}). Egyre nagyobb eséllyel mond fel, a többiek elküldését kérhetik.`));
+      if (p.outcast >= 2 && chance(S, 0.25)) addGossip(S, 'quit', p, null, false, S.month + 3);
+    } else p.outcast = 0;
+  }
+  // 6) pletykák kiértékelése
+  resolveGossip(S, R);
+}
 function farewell(S, p) {
   const t = tenure(S, p), T = titlesOf(S, p);
   const what = [p.ships ? `${p.ships} leszállított projekt` : '', ...T.map(x => x.i + ' ' + x.t)].filter(Boolean);
   return `${p.name} ${t ? t + ' hónap után' : 'alig egy hónap után'} távozik.${what.length ? ' Amit maga mögött hagy: ' + what.join(', ') + '.' : ''}`;
 }
 function leave(S, p) {   // bárhogy is megy el valaki: a barátai jobban megsínylik
-  const fr = friendsOf(S, p);
+  const fr = friendsOf(S, p), pt = partnerOf(S, p);
   S.people = S.people.filter(x => x !== p);
   for (const o of fr) o.stress = clamp(o.stress + 5, 0, 100);
+  if (pt) pt.stress = clamp(pt.stress + 15, 0, 100);
   return fr;
 }
 const HIRE_TRAITS = ['precis', 'gyors', 'zseni', 'csapat', 'mentor', 'sales', 'junior', 'stabil'];
@@ -854,6 +1082,7 @@ function setupLevel(S, L, o) {
 // =====================================================================
 function stressMult(st) { return st >= 80 ? 0.65 : st >= 60 ? 0.85 : 1; }
 function debtMult(S) { return clamp(1 - S.debt / 200, 0.5, 1); }
+const outcastRisk = p => p.outcast >= 2 ? Math.min(0.25, 0.06 * (p.outcast - 1)) * (p.loyal ? 0.5 : 1) : 0;   // kiközösítve egyre inkább menne
 function quitRisk(stress, loyal, loy) { return (stress >= 85 ? 0.3 : stress >= 70 ? 0.08 : 0) * (loyal ? 0.5 : 1 - (loy || 0) / 400); }
 function incidentRisk(debt) { return Math.min(0.85, (debt / 100) ** 2 * 0.8); }
 function nextRound(S) { return ROUNDS.find(r => !S.rounds[r.key]) || null; }
@@ -879,20 +1108,24 @@ function plan(S) {
   const matesOf = p => (g[where(S, p)] || []).filter(m => m !== p);
   const friendOn = p => working(p) && matesOf(p).some(m => isFriend(S, p, m));
   const foeOn = p => working(p) && matesOf(p).some(m => isFoe(S, p, m));
-  const CR = p => (crewOn(p) ? 1.1 : 1) * (friendOn(p) ? 1.05 : 1) * (foeOn(p) ? 0.9 : 1);
+  const RF = {};
+  for (const p of S.people) RF[p.id] = working(p) ? relFx(S, p, matesOf(p)) : { mult: 1, stress: 0, love: false, tags: [] };
+  P.rel = RF;
+  const CR = p => (crewOn(p) ? 1.1 : 1) * (friendOn(p) ? 1.05 : 1) * (foeOn(p) ? 0.9 : 1) * RF[p.id].mult;
+  const loveDes = grp => (grp || []).some(p => RF[p.id].love && (TRAITS[p.trait].design || RF[p.id].tags.some(t => t[0] === 'love' && TRAITS[t[1].trait].design)));
   const power = p => CR(p) * p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * dm * crunch * slow * (isLight(p) ? LIGHT : 1);
   const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt')) * (S.qa ? 0.8 : 1) * (mentorOf(S, p) ? 0.8 : 1);
   for (const pr of S.projects) {
     const team = g['p:' + pr.id] || [];
     const eff = 1 - (1 - Math.min(1, Math.max(0.6, 1 - 0.08 * (team.length - 1)))) * (leadIn(team) ? leadCut(team.length) : 1);
-    const o = { wp: 0, skill: 0, n: team.length, eff, design: designOn(S, team), lead: leadIn(team) && team.length > 1 };
+    const o = { wp: 0, skill: 0, n: team.length, eff, design: designOn(S, team), lead: leadIn(team) && team.length > 1, love: loveDes(team) };
     for (const p of team) { const w = power(p) * eff; P.per[p.id] = w; o.wp += w; o.skill += w * p.skill; P.debt += debtOf(p, w); }
     P.proj[pr.id] = o;
   }
   const pt = g.product || [];
   const peff = 1 - (1 - Math.max(0.6, 1 - 0.05 * (pt.length - 1))) * (leadIn(pt) ? leadCut(pt.length) : 1);
   P.prodLead = leadIn(pt) && pt.length > 1;
-  P.prodN = pt.length; P.prodEff = peff; P.prodDesign = designOn(S, pt);
+  P.prodN = pt.length; P.prodEff = peff; P.prodDesign = designOn(S, pt); P.prodLove = loveDes(pt);
   for (const p of pt) { const w = power(p) * peff; P.per[p.id] = w; P.prod += w; P.prodSkill += w * p.skill; P.debt += debtOf(p, w); }
   const nt = g.next || [], neff = Math.max(0.6, 1 - 0.05 * (nt.length - 1));
   P.next = 0; P.nextSkill = 0; P.nextN = nt.length;
@@ -943,6 +1176,7 @@ function plan(S) {
       if (crewOn(p)) d -= 2;
       if (friendOn(p)) d -= 1;
       if (foeOn(p)) d += 3;
+      d += RF[p.id].stress;
     }
     d -= OFFICES[S.office].calm + (S.flags.remote ? 1 : 0) + upgSum(S, 'calm');
     if (a !== 'rest' && a !== 'bench' && S.gear != null && leadOn(S)) d -= 2;
@@ -956,7 +1190,7 @@ function projQuality(S, pr, extra) {
   const wp = pr.wp + (extra ? extra.wp : 0), sk = pr.skillWP + (extra ? extra.skill : 0);
   const cr = pr.crunchWP + (extra && S.crunch ? extra.wp : 0);
   const avg = wp > 0 ? sk / wp : 2;
-  const des = pr.designed || (extra && extra.design) ? 0.1 : 0;
+  const des = (pr.designed || (extra && extra.design) ? 0.1 : 0) + (pr.loved || (extra && extra.love) ? 0.08 : 0);   // szerelmes grafikus: ihletett munka
   return clamp(0.35 + des + avg * 0.12 - S.debt / 160 - (wp > 0 ? cr / wp : 0) * 0.2 - pr.late * 0.05, 0, 1);
 }
 function qLabel(q) { return q >= 0.7 ? 'Kiváló' : q >= 0.45 ? 'Jó' : q >= 0.25 ? 'Közepes' : 'Gyenge'; }
@@ -989,7 +1223,7 @@ function forecast(S) {
   const per = {};
   for (const p of S.people) {
     const st = clamp(p.stress + P.dStress[p.id], 0, 100);
-    per[p.id] = { out: P.per[p.id] || 0, where: where(S, p), stress: st, quit: p.founder ? 0 : quitRisk(st, p.loyal, loyOf(p)), burn: p.founder && st >= 100 && !S.flags.burnout };
+    per[p.id] = { out: P.per[p.id] || 0, where: where(S, p), stress: st, quit: p.founder ? 0 : quitRisk(st, p.loyal, loyOf(p)) + outcastRisk(p), rel: P.rel[p.id], burn: p.founder && st >= 100 && !S.flags.burnout };
   }
   let prod = null;
   if (S.product) {
@@ -1509,7 +1743,7 @@ function endMonth(S) {
   if (S.crunch) S.stats.crunch++;
 
   // 1) munka a projekteken és a terméken
-  for (const pr of S.projects) { const o = P.proj[pr.id]; if (o.design) pr.designed = true; pr.done = Math.min(pr.work, pr.done + o.wp); pr.wp += o.wp; pr.skillWP += o.skill; if (S.crunch) pr.crunchWP += o.wp; }
+  for (const pr of S.projects) { const o = P.proj[pr.id]; if (o.design) pr.designed = true; if (o.love) pr.loved = true; pr.done = Math.min(pr.work, pr.done + o.wp); pr.wp += o.wp; pr.skillWP += o.skill; if (S.crunch) pr.crunchWP += o.wp; }
   const prod = S.product;
   if (prod && prod.stage === 'mvp') { prod.progress = Math.min(prod.need, prod.progress + P.prod); prod.wp += P.prod; prod.skillWP += P.prodSkill; }
   if (S.next && P.next) {
@@ -1521,7 +1755,7 @@ function endMonth(S) {
     prod.v2.progress = Math.min(prod.v2.need, prod.v2.progress + P.prod);
     prod.quality = clamp(prod.quality - qualityDecay(S), 0, 100);
   }
-  else if (prod) prod.quality = clamp(prod.quality + P.prod * 0.6 * (P.prodDesign ? 1.3 : 1) * (1 - prod.quality / 110) - qualityDecay(S), 0, 100);
+  else if (prod) prod.quality = clamp(prod.quality + P.prod * 0.6 * (P.prodDesign ? 1.3 : 1) * (P.prodLove ? 1.25 : 1) * (1 - prod.quality / 110) - qualityDecay(S), 0, 100);
 
   if (S.qa && prod && prod.stage === 'live') prod.quality = clamp(prod.quality + 1, 0, 100);
 
@@ -1550,23 +1784,7 @@ function endMonth(S) {
       R.items.push(item('good', `${T.i} Mérföldkő: ${p.name} mostantól ${T.t} (${T.d}).`)); say(S, `${p.name}: ${T.t}.`);
     }
   }
-  S.bonds = S.bonds || {};
-  // barátság csak kis csoportban szövődik (legfeljebb 3 fő egy feladaton), havonta legfeljebb egy, és mindenkinek legfeljebb két barátja van
-  const ripe = [];
-  for (const [a, grp0] of Object.entries(P.g)) {
-    const grp = grp0.filter(p => !p.founder);
-    if (['rest', 'bench', 'fund'].includes(a) || grp.length > 3) continue;
-    for (let i = 0; i < grp.length; i++) for (let j = i + 1; j < grp.length; j++) {
-      const x = grp[i], y = grp[j], k = pairKey(x, y);
-      if (isFoe(S, x, y) || isFriend(S, x, y)) continue;
-      S.bonds[k] = Math.min(FRIEND_AT - 1, (S.bonds[k] || 0) + 1);
-      if (S.bonds[k] === FRIEND_AT - 1 && friendsOf(S, x).length < 2 && friendsOf(S, y).length < 2) ripe.push([x, y, k]);
-    }
-  }
-  if (ripe.length && chance(S, 0.5)) {
-    const [x, y, k] = pick(S, ripe); S.bonds[k] = FRIEND_AT;
-    R.items.push(item('good', `🤝 ${x.name} és ${y.name} összebarátkoztak: ha együtt dolgoznak, +5% teljesítmény, −1 stressz.`)); say(S, `${x.name} és ${y.name} barátok lettek.`);
-  }
+  drama(S, P, R);
   if (chance(S, 0.45)) {
     const p = pickP(S, p => !p.founder && where(S, p) !== 'bench');
     if (p) R.items.push(item('info', flavorFor(S, p)));
@@ -1711,12 +1929,12 @@ function endMonth(S) {
   // 9) felmondás és kiégés
   for (const p of [...S.people]) {
     if (p.founder) continue;
-    const q = quitRisk(p.stress, p.loyal);
+    const oc = outcastRisk(p), q = quitRisk(p.stress, p.loyal) + oc;
     if (q > 0 && chance(S, q)) {
-      const bye = farewell(S, p);
+      const bye = farewell(S, p), lonely = oc > 0 && p.stress < 85;
       leave(S, p); S.stats.quit++;
-      for (const o of S.people) o.stress = clamp(o.stress + 5, 0, 100);
-      R.items.push(item('bad', `${p.name} kiégett és felmondott. ${bye}`));
+      for (const o of S.people) o.stress = clamp(o.stress + (lonely ? -2 : 5), 0, 100);
+      R.items.push(item('bad', lonely ? `🚪 ${p.name} nem bírta tovább, hogy senki sem áll vele szóba, és felmondott. A csapat megkönnyebbült (−2 stressz). ${bye}` : `${p.name} kiégett és felmondott. ${bye}`));
       say(S, `${p.name} felmondott. ${bye}`);
     }
   }
@@ -1912,15 +2130,21 @@ function applyFx(S, fx, ctx) {
     if (fx.xpP) P.xp += fx.xpP;
     if (fx.sickP) P.sick = true;
     if (fx.raiseDone) P.raise = false;
+    if (fx.likeP) for (const m of S.people) if (m !== P && !m.founder) { const r = relGet(S, P, m); r.a = clamp(r.a + fx.likeP, -100, 100); }
+    if (fx.quirkOff) P.quirk = null;
+    if (fx.fireP) { addCash(S, -fireCost(S, P), 'other'); say(S, farewell(S, P)); leave(S, P); S.stats.fired = (S.stats.fired || 0) + 1; }
     if (fx.quitP) { say(S, farewell(S, P)); leave(S, P); S.stats.quit++; }
   }
   const P2 = ctx.pid2 ? person(S, ctx.pid2) : null;
   if (P && P2 && fx.pair) {
-    const k = pairKey(P, P2); S.bonds = S.bonds || {}; S.foes = S.foes || [];
-    if (fx.pair === 'friend') { S.bonds[k] = FRIEND_AT; S.foes = S.foes.filter(x => x !== k); }
-    if (fx.pair === 'foe' && !S.foes.includes(k)) S.foes.push(k);
+    const r = relGet(S, P, P2);
+    if (fx.pair === 'friend') setRel(S, P, P2, 'friend');
+    if (fx.pair === 'foe' && !isFoe(S, P, P2)) setRel(S, P, P2, 'foe');
+    if (fx.pair === 'hate') setRel(S, P, P2, 'hate');
+    if (fx.pair === 'love') setRel(S, P, P2, 'love');
+    if (fx.pair === 'breakup') setRel(S, P, P2, 'ex');
     if (fx.pair === 'split' && !P2.locked) P2.assign = 'bench';
-    if (fx.pair === 'calm') S.bonds[k] = Math.max(S.bonds[k] || 0, 3);
+    if (fx.pair === 'calm') { if (r.s === 'foe' || r.s === 'hate') setRel(S, P, P2, null); r.a = Math.max(r.a, 10); }
   }
   if (PR) {
     if (fx.work) PR.work += fx.work;
@@ -1972,7 +2196,10 @@ function fxChips(S, fx, ctx) {
   if (fx.awayP) add(`${nm} ${fx.awayP} hónapig nincs bent`, false);
   if (fx.nickP) add(`Becenév: „${fx.nickP}”`, true);
   if (fx.pair) { const P2 = ctx.pid2 ? person(S, ctx.pid2) : null, n2 = P2 ? P2.name : '';
-    add(fx.pair === 'friend' ? `${nm} és ${n2} barátok lesznek` : fx.pair === 'foe' ? `${nm} és ${n2} nem bírják egymást (együtt −10% tempó, +3 stressz)` : fx.pair === 'split' ? `${n2} kikerül a közös feladatról` : 'Lecsillapodnak a kedélyek', fx.pair === 'friend' || fx.pair === 'calm' ? true : fx.pair === 'foe' ? false : null); }
+    add(fx.pair === 'friend' ? `${nm} és ${n2} barátok lesznek` : fx.pair === 'foe' ? `${nm} és ${n2} nem bírják egymást (együtt −10% tempó, +3 stressz)` : fx.pair === 'hate' ? `${nm} és ${n2} ki nem állhatják egymást` : fx.pair === 'love' ? `${nm} és ${n2} egy pár lesz` : fx.pair === 'breakup' ? `${nm} és ${n2} szakítanak` : fx.pair === 'split' ? `${n2} kikerül a közös feladatról` : 'Lecsillapodnak a kedélyek', fx.pair === 'friend' || fx.pair === 'calm' || fx.pair === 'love' ? true : ['foe', 'hate', 'breakup'].includes(fx.pair) ? false : null); }
+  if (fx.likeP) add(`A csapat ${fx.likeP > 0 ? 'jobban' : 'kevésbé'} kedveli ${nm}t`, fx.likeP > 0);
+  if (fx.quirkOff) add('Vége a szagnak / szokásnak', true);
+  if (fx.fireP && P) add(`${nm} távozik (végkielégítés ${fmt(fireCost(S, P))})`, null);
   if (fx.xpP) add(`${nm} tapasztalatot szerez`, true);
   if (fx.sickP) add(`${nm} egy hónapig kiesik`, false);
   if (fx.quitP) add(`${nm} távozik`, false);
@@ -2220,6 +2447,34 @@ const EVENTS = [
       { label: 'Csinálja, kíváncsi vagyok rá', risk: { p: 0.6, win: { ...(mvp ? { progress: 12 } : { quality: 8 }), loyP: 20, xpP: 20, nickP: 'Ötletgyár' }, lose: { loyP: 10, xpP: 15, slow: true },
         winText: 'Az ötlet bejött, a csapat azóta Ötletgyárnak hívja.', loseText: 'Nem lett belőle semmi, de sokat tanult belőle.' } },
       { label: 'Most nem fér bele', fx: { loyP: -10, stressP: 5 } }]; } },
+  { id: 'petition', w: 6, cd: 5, title: 'Aláírásgyűjtés',
+    when: S => { const p = pickP(S, p => !p.founder && p.outcast >= 2); return p && { pid: p.id }; },
+    text: (S, c) => { const p = person(S, c.pid), q = quirkOf(p); return `A csapat aláírásgyűjtést indított: küldd el ${p.name}t. ${q ? `„${q.n}”, és ez csak a jéghegy csúcsa.` : 'Senki sem ül mellé ebédnél, a chaten kikapcsolják az értesítéseit.'} ${p.name} közben úgy tesz, mintha nem venné észre.`; },
+    choices: (S, c) => [
+      { label: 'Elküldöm, a csapat a fontosabb', fx: { fireP: true, stressTeam: -5 } },
+      { label: 'Kiállok mellette', fx: { loyP: 20, stressTeam: 5, likeP: 8 } },
+      { label: 'Csapatépítő pizza, beszéljük meg', risk: { p: 0.45, win: { cash: -300, likeP: 30, stressP: -10 }, lose: { cash: -300, likeP: -5, stressP: 8 }, winText: 'A pizza csodát tett: kiderült, hogy mindenki ugyanazt a sorozatot nézi.', loseText: 'A pizzán is csak egyedül ült. Kínos este volt.' } }] },
+  { id: 'stink', w: 4, cd: 6, title: 'Panasz érkezett',
+    when: S => { const p = pickP(S, p => !p.founder && quirkOf(p) && where(S, p) !== 'rest'); return p && { pid: p.id }; },
+    text: (S, c) => { const p = person(S, c.pid), q = quirkOf(p); return `Névtelen cetli a hűtőn: „${q.n.toUpperCase()}. KÉRÜNK, CSINÁLJ VALAMIT!” Mindenki tudja, hogy ${p.name}ról van szó. Csak ${p.name} nem.`; },
+    choices: (S, c) => [
+      { label: 'Tapintatosan szólok neki', risk: { p: 0.65, win: { quirkOff: true, likeP: 10 }, lose: { stressP: 10, loyP: -12 }, winText: 'Megköszönte, hogy szóltál. Másnap már nem volt gond.', loseText: 'Megsértődött. A szokásán nem változtat, de rád se néz.' } },
+      { label: 'Légfrissítő és ablaknyitás', fx: { cash: -150, stressTeam: -2 } },
+      { label: 'Nem az én dolgom', fx: { likeP: -10, stressTeam: 3 } }] },
+  { id: 'romance', w: 3, cd: 8, title: 'Irodai románc',
+    when: S => { for (const p of S.people) { const m = !p.founder && partnerOf(S, p); if (m && where(S, p) === where(S, m) && !['rest', 'bench', 'fund'].includes(where(S, p))) return { pid: p.id, pid2: m.id }; } return null; },
+    text: (S, c) => `${person(S, c.pid).name} és ${person(S, c.pid2).name} a kávégép mellett csókolóztak. A csapat fele szerint cuki, a másik fele szerint a kávégép most már örökre kínos.`,
+    choices: () => [
+      { label: 'Gratulálok, legyenek boldogok', fx: { loyP: 10, stressTeam: 2 } },
+      { label: 'Külön feladatra teszem őket', fx: { pair: 'split', loyP: -5 } },
+      { label: 'Kiírok egy szabályzatot', risk: { p: 0.5, win: { stressTeam: -3 }, lose: { pair: 'breakup' }, winText: 'Tudomásul vették, a kávégép újra semleges terület.', loseText: 'A szabályzaton összevesztek, és szakítottak.' } }] },
+  { id: 'jealous', w: 2, cd: 10, title: 'Féltékenység',
+    when: S => { for (const p of S.people) { const m = !p.founder && partnerOf(S, p); if (!m) continue; const z = S.people.find(z => z !== p && z !== m && !z.founder && where(S, z) === where(S, m) && relOf(S, z, m) && relOf(S, z, m).a >= 25); if (z) return { pid: p.id, pid2: z.id, other: m.id }; } return null; },
+    text: (S, c) => `${person(S, c.pid).name} szerint ${person(S, c.pid2).name} túl sokat mosolyog ${person(S, c.other) ? person(S, c.other).name : 'a párjára'}. A megbeszéléseken fagyos a levegő.`,
+    choices: () => [
+      { label: 'Leülök velük beszélni', fx: { pair: 'calm', stressFounder: 5 } },
+      { label: 'Szétosztom őket', fx: { pair: 'split' } },
+      { label: 'Oldják meg ők', risk: { p: 0.4, win: { pair: 'friend' }, lose: { pair: 'hate' }, winText: 'Egy sör mellett tisztázták: nincs semmi. Azóta jóban vannak.', loseText: 'Azóta ki nem állhatják egymást.' } }] },
   { id: 'clash', w: 3, cd: 8, title: 'Súrlódás a csapatban',
     when: S => { for (const p of S.people) { if (p.founder) continue; const w = where(S, p); if (['rest', 'bench', 'fund'].includes(w)) continue;
       const m = S.people.find(m => m !== p && !m.founder && where(S, m) === w && !isFriend(S, p, m) && !isFoe(S, p, m)); if (m && chance(S, 0.5)) return { pid: p.id, pid2: m.id }; } return null; },
@@ -2366,7 +2621,7 @@ function finish(S) {
 root.TycoonEngine = {
   lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, BRANDS, pname, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, leadIn, mentorOf, pmOn, PM_FIT, PM_FIT_CAP, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
-  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
+  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, partnerOf, exesOf, relOf, relS, rels, REL, QUIRKS, quirkOf, fitOf, fitLabelP, outcastRisk, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
   START_COST, START_WHAT, startCost, minStartCost, canStartNext, startNext, dropNext, nextReady, nextOn, NEXT_FROM, CARRY, SALE_SHARE, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
   UPGRADES, upgradeList, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
@@ -2741,15 +2996,15 @@ function render() {
   renderTabs(F);
   const n = layoutCols();
   if (n === 1) {
-    const body = ui.tab === 'team' ? viewTeam(F) : ui.tab === 'company' ? viewCompany(F) : ui.tab === 'shop' ? viewShop(F) : viewWork(F);
+    const body = ui.tab === 'team' ? viewTeam(F) : ui.tab === 'social' ? viewSocial(F) : ui.tab === 'company' ? viewCompany(F) : ui.tab === 'shop' ? viewShop(F) : viewWork(F);
     $('#headGoal').innerHTML = '';
     $('#view').innerHTML = goalHTML() + hintHTML(F) + body;
   } else {
     // tablet: oszlopok egymás mellett, mindegyik saját görgetéssel
     const keep = {}; document.querySelectorAll('#view .col').forEach(c => { keep[c.dataset.col] = c.scrollTop; });
     $('#headGoal').innerHTML = goalHTML();
-    const cols = n === 3 ? ['work', 'team', 'company'] : ['work', ui.tab === 'company' || ui.tab === 'shop' ? ui.tab : 'team'];
-    const VIEW = { work: viewWork, team: viewTeam, company: F => (n === 3 ? viewShop(F) + '<p class="colh">Cég</p>' : '') + viewCompany(F), shop: viewShop }, NAME = { work: 'Munka', team: 'Csapat', company: n === 3 ? 'Bolt' : 'Cég', shop: 'Bolt' };
+    const cols = n === 3 ? ['work', 'team', 'company'] : ['work', ['company', 'shop', 'social'].includes(ui.tab) ? ui.tab : 'team'];
+    const VIEW = { social: viewSocial, work: viewWork, team: F => viewTeam(F) + (n === 3 ? '<p class="colh">Iroda · kapcsolatok</p>' + viewSocial(F) : ''), company: F => (n === 3 ? viewShop(F) + '<p class="colh">Cég</p>' : '') + viewCompany(F), shop: viewShop }, NAME = { social: 'Iroda · kapcsolatok', work: 'Munka', team: 'Csapat', company: n === 3 ? 'Bolt' : 'Cég', shop: 'Bolt' };
     $('#view').innerHTML = cols.map(k => `<div class="col" data-col="${k}"><p class="colh">${NAME[k]}</p>${k === 'work' ? hintHTML(F) : ''}${VIEW[k](F)}</div>`).join('');
     document.querySelectorAll('#view .col').forEach(c => { if (keep[c.dataset.col]) c.scrollTop = keep[c.dataset.col]; });
   }
@@ -2780,7 +3035,7 @@ function renderTabs(F) {
     const t = b.dataset.tab;
     const cur = layoutCols() === 2 && ui.tab === 'work' ? 'team' : ui.tab;
     b.setAttribute('aria-selected', String(t === cur));
-    b.querySelector('i').textContent = t === 'work' ? (late || '') : t === 'team' ? (warn || '') : t === 'company' ? (F.cashEnd < 0 ? '!' : '') : '';
+    b.querySelector('i').textContent = t === 'work' ? (late || '') : t === 'team' ? (warn || '') : t === 'company' ? (F.cashEnd < 0 ? '!' : '') : t === 'social' ? ((S.gossip || []).filter(g => !g.done).length || '') : '';
   }
 }
 function goalHTML() {
@@ -2820,7 +3075,7 @@ function contribHTML(target) {
 }
 function teamHTML(team) {
   if (!team.length) return '<span class="small dim">senki</span>';
-  return team.slice(0, 5).map(p => avatar(p, 28)).join('') + (team.length > 5 ? `<span class="more">+${team.length - 5}</span>` : '');
+  return team.slice(0, 5).map(p => avatarB(p, 28)).join('') + (team.length > 5 ? `<span class="more">+${team.length - 5}</span>` : '');
 }
 function projStatus(pr, f) {
   if (S.month > pr.deadline) return ['b', pr.late >= 2 ? 'Késésben! Ha ebben a hónapban sem lesz kész, felbontják.' : 'Késésben! Két hónapod van, utána felbontják.'];
@@ -3008,13 +3263,14 @@ function viewTeam(F) {
     const working = !['rest', 'bench', 'fund'].includes(f.where), light = p.tempo === 'light';
     const open = ui.trait === p.id;
     h += `<article class="card person pc ${f.quit || f.burn ? 'dang' : ''}">
-      <div class="pc-top">${avatar(p, 36)}
+      <div class="pc-top">${avatarB(p, 36)}
         <div class="pc-id"><div class="pc-name"><b>${esc(p.founder ? 'Te' : p.name + ' ' + p.last)}</b>${p.loyal ? '<span title="Hűséges" aria-label="hűséges">💚</span>' : ''}${p.crew && E.crewMates(S, p).length ? `<span title="Összeszokott csapat (${esc(p.crewName || '')}): együtt +10% teljesítmény, −2 stressz" aria-label="összeszokott csapat">🤝</span>` : ''}${p.founder ? '' : E.titlesOf(S, p).map(x => `<span title="${esc(x.t + ': ' + x.d)}" aria-label="${esc(x.t)}">${x.i}</span>`).join('')}${p.away && S.month <= p.away ? '<span title="Szülői szabadságon" aria-label="szülői szabadságon">👶</span>' : ''}<span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>
           <div class="pc-meta"><span class="act ${A.c}" title="${esc(A.t)}" aria-label="${esc(A.t + (light && working ? ', lazán' : '') + (p.locked ? ', rögzítve' : ''))}"><span class="ai">${A.i}</span>${light && working ? '<span class="ai">😌</span>' : ''}${p.locked ? '<span class="ai">🔒</span>' : ''}${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? `<span class="num">+${Math.round(f.out)}</span>` : ''}</span>${p.founder ? '' : `<span class="dim num" title="Fizetés">💶 ${fmt(p.salary)}</span>`}<button class="link tr" data-act="trait" data-id="${p.id}" aria-expanded="${open}">${esc(T.name)} ⓘ</button></div></div></div>
       ${open && !p.founder ? whoCard(p, true) : ''}${open ? `<div class="pc-more"><p class="small dim">${esc(T.desc)}</p>${p.founder ? '' : `<button class="link" data-act="fire" data-id="${p.id}">Elbocsátás</button>`}</div>` : ''}
       <div class="pc-bars"><span title="Stressz" aria-label="Stressz">😓</span>${bar(st / 100, 'st ' + stCls)}<span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span>
         <span title="Fejlődés" aria-label="Fejlődés">📈</span>${p.skill < 5 ? `${bar(p.xp / E.xpNeed(p), 'xp')}<span class="num">${p.skill + 1}★</span>` : `${bar(1, 'xp')}<span class="num">✔</span>`}</div>
       ${E.mentorOf(S, p) ? `<div class="small g">🎓 ${esc(E.mentorOf(S, p).founder ? 'Te mentorálod' : E.mentorOf(S, p).name + ' mentorálja')}: ×1,5 fejlődés${p.skill < 5 ? '' : ' (már a csúcson)'}, −20% kódkáosz</div>` : ''}
+      ${relDetails(p)}
       ${forced || warn ? `<div class="chips">${forced ? `<span class="chip w">${forced}</span>` : ''}${warn}</div>` : ''}
       <div class="row selrow"><select data-act="assign" data-id="${p.id}" ${p.locked ? 'disabled' : ''} aria-label="${esc(p.founder ? 'A te feladatod' : p.name + ' feladata')}">${assignOptions(p).map(([v, l]) => `<option value="${v}" ${v === p.assign ? 'selected' : ''}>${esc(l)} · ${esc(effectOf(p, v))}</option>`).join('')}</select>${working ? `<button class="btn sm ib ${light ? 'on' : ''}" data-act="tempo" data-id="${p.id}" data-l="${light ? 'normal' : 'light'}" title="${light ? 'Lazán: 60% teljesítmény, stressz +3. Koppints a normál tempóhoz.' : 'Normál: 100% teljesítmény, stressz +7. Koppints a lazább tempóhoz.'}" aria-label="${light ? 'Lazább tempó, váltás normálra' : 'Normál tempó, váltás lazábbra'}">${light ? '😌' : '💪'}</button>` : ''}<button class="btn sm ib ${p.locked ? 'locked' : ''}" data-act="lock" data-id="${p.id}" aria-pressed="${!!p.locked}" title="${p.locked ? 'Feloldás' : 'Rögzítés ehhez a feladathoz'}" aria-label="${p.locked ? 'Rögzítés feloldása' : 'Rögzítés ehhez a feladathoz'}">${p.locked ? '🔒' : '🔓'}</button></div>
       ${confirming ? `<div class="row between wrap confirm"><span class="small">${esc(E.farewell(S, p))}${E.friendsOf(S, p).length ? ` A barátai (${esc(E.friendsOf(S, p).map(m => m.name).join(', '))}) nehezen viselik: +5 stressz.` : ''}<br>Végkielégítés ${fmt(E.fireCost(S, p))}${E.mod(S, 'fire') > 1 ? ' (itt szigorú a munkajog)' : ''}, a többiek stressze +5.</span><span class="row"><button class="btn dang sm" data-act="fireok" data-id="${p.id}">Elbocsátom</button><button class="btn sm" data-act="nofire">Mégse</button></span></div>` : ''}
@@ -3180,7 +3436,7 @@ const itemIcon = it => (ITEM_IC.find(([re]) => re.test(it.text)) || [0, KIND_IC[
 const EVENT_IC = { gearfail: 'pcs', rivalPrice: 'sales', rivalClient: 'client', gdpr: 'security', poach: 'quit', scope: 'client', outage: 'fire', conf: 'training',
   angel: 'invest', rival: 'sales', tender: 'client', team: 'pizza', audit: 'cash', coffee: 'coffee', grant: 'cash', influencer: 'rep', raise: 'cash', burn: 'stress',
   hack: 'hacker', slowpay: 'month', intern: 'hire', oss: 'rep', exit: 'invest', remote: 'rest', fuse: 'fire', referral: 'client', hackathon: 'idea', sick: 'rest',
-  baby: 'gift', wedding: 'cake', ownidea: 'idea', clash: 'stress', hero: 'trophy', hype: 'rep', beta: 'product', angry: 'client', shark: 'cash', bridge: 'invest', term: 'invest' };
+  baby: 'gift', wedding: 'cake', petition: 'quit', stink: 'stress', romance: 'gift', jealous: 'stress', ownidea: 'idea', clash: 'stress', hero: 'trophy', hype: 'rep', beta: 'product', angry: 'client', shark: 'cash', bridge: 'invest', term: 'invest' };
 function showReport(R) {
   const L = R.ledger;
   const inc = [['Előlegek', L.upfront], ['Végszámlák', L.final], ['Üzemeltetés', L.support], ['Termékbevétel', L.product], ['Egyéb bevétel', L.otherIn]].filter(x => x[1]);
@@ -3203,12 +3459,13 @@ function showReport(R) {
 // döntéshez: kiről van szó, mennyit keres, hogy van, mennyire kötődik
 function whoCard(p, compact) {
   const T = E.TRAITS[p.trait], loy = E.loyOf(p), mk = E.salaryFor(p.skill, p.trait, S), t = E.tenure(S, p), tt = E.titlesOf(S, p);
-  const fr = E.friendsOf(S, p), fo = E.foesOf(S, p);
+  const fr = E.friendsOf(S, p), fo = E.foesOf(S, p).filter(m => E.relS(S, p, m) !== 'ex'), pt = E.partnerOf(S, p), ex = E.exesOf(S, p), fit = E.fitOf(S, p);
   const stc = p.stress >= 70 ? 'b' : p.stress >= 60 ? 'w' : '';
   return `<div class="who${compact ? ' compact' : ''}">${compact ? '' : avatar(p, 44)}<div class="grow">${compact ? '' : `<div><b>${esc(p.name + ' ' + p.last)}</b>${p.loyal ? ' <span title="Hűséges">💚</span>' : ''} <span class="stars" aria-label="${p.skill} csillag">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>`}
     ${compact && !tt.length ? '' : `<div class="small dim">${compact ? '' : esc(T.name)}${tt.length ? (compact ? '' : ' · ') + tt.map(x => esc(x.i + ' ' + x.t + ' (' + x.d + ')')).join(' · ') : ''}</div>`}
     <div class="facts small"><span>💶 <b>${fmt(p.salary)}</b>/hó${mk > p.salary ? ` <span class="w">(piaci: ${fmt(mk)})</span>` : ''}</span><span class="${stc}">😓 stressz <b>${Math.round(p.stress)}%</b></span><span>💚 hűség <b>${Math.round(loy)}%</b></span><span>📅 ${t ? t + ' hónapja' : 'most jött'}${p.ships ? ` · 📦 ${p.ships} projekt` : ''}</span></div>
     ${fr.length || fo.length ? `<div class="small dim">${fr.length ? '🤝 Barátai: ' + esc(fr.map(m => m.name).join(', ')) : ''}${fr.length && fo.length ? ' · ' : ''}${fo.length ? '⚡ Nem jön ki vele: ' + esc(fo.map(m => m.name).join(', ')) : ''}</div>` : ''}
+    ${pt || ex.length || fit != null ? `<div class="small dim">${pt ? '❤️ Párja: ' + esc(pt.name) + ' · ' : ''}${ex.length ? '💔 Volt: ' + esc(ex.map(m => m.name).join(', ')) + ' · ' : ''}${fit != null ? '👥 ' + esc(E.fitLabelP(fit)) : ''}</div>` : ''}
     <div class="small hob">${esc(E.hobby(p))}</div></div></div>`;
 }
 function riskHTML(r) { return `<span class="risk"><span><b class="g">${pct(r.p)} eséllyel:</b>${chipsHTML(r.win)}</span><span><b class="b">${pct(1 - r.p)} eséllyel:</b>${chipsHTML(r.lose)}</span></span>`; }
@@ -3260,9 +3517,86 @@ function showWho(pid) {
     <button class="btn big" data-act="close" style="margin-top:8px">Kész</button>`);
 }
 // beosztási tábla: minden feladat egy sáv, koppintással pakolható
+// ---------- kapcsolatok: jelvény az avataron, kapcsolati háló, pletykák ----------
+const REL_ORDER = ['love', 'ex', 'hate', 'foe', 'quirk'];
+function relTags(p) { const f = ui.F && ui.F.per[p.id]; return f && f.rel ? f.rel.tags : []; }
+function relBadge(p) {
+  const q = E.quirkOf(p), t = relTags(p);
+  for (const k of REL_ORDER) { const x = t.find(z => z[0] === k); if (x) return k === 'quirk' ? ['🤢', `${x[1].name}: ${x[2].n.toLowerCase()}`] : [E.REL[k].i, `${E.REL[k].n}: ${x[1].name}`]; }
+  if (q && !['rest', 'bench'].includes(E.where(S, p))) return [q.i, q.n];
+  return null;
+}
+function avatarB(p, size) {
+  const b = p.id != null && S.people.includes(p) ? relBadge(p) : null;
+  const av = avatar(Object.assign({}, p, ui.F && ui.F.per[p.id] ? { stress: ui.F.per[p.id].stress } : {}), size);
+  return b ? `<span class="avw" title="${esc(b[1])}">${av}<i class="avb" aria-label="${esc(b[1])}">${b[0]}</i></span>` : av;
+}
+function relLines(p) {
+  const out = [], q = E.quirkOf(p);
+  if (q) out.push(`<span class="w">${q.i} ${esc(q.n)}: aki vele dolgozik, −10% tempó, +2 stressz (még ${p.quirk.until - S.month + 1} hó)</span>`);
+  for (const [k, m, x] of relTags(p)) {
+    const n = esc(m.founder ? 'veled' : m.name);
+    if (k === 'love') out.push(`<span class="g">❤️ ${n} mellett: −3 stressz, de −15% tempó${E.TRAITS[p.trait].design || E.TRAITS[m.trait].design ? ', ihletett grafika: jobb minőség' : ''}</span>`);
+    if ((k === 'hate' || k === 'ex') && x === 'half') out.push(`<span class="b">${E.REL[k].i} ${n} mellett a teljesítménye a felére esik</span>`);
+    if ((k === 'hate' || k === 'ex') && x === 'stress') out.push(`<span class="b">${E.REL[k].i} ${n} mellett +6 stressz</span>`);
+    if (k === 'quirk') out.push(`<span class="w">🤢 ${n} miatt (${esc(x.n.toLowerCase())}) −10% tempó, +2 stressz</span>`);
+  }
+  const f = E.fitOf(S, p);
+  if (f != null && f <= -15) out.push(`<span class="${f <= -25 ? 'b' : 'w'}">🚷 ${esc(E.fitLabelP(f))} (beilleszkedés ${f})${p.outcast >= 2 ? ` · felmondhat: ${pct(E.outcastRisk(p))}` : ''}</span>`);
+  return out.length ? `<div class="small rels">${out.join('<br>')}</div>` : '';
+}
+function relDetails(p) {
+  if (p.founder) return '';
+  const others = S.people.filter(m => m !== p && !m.founder);
+  if (!others.length && !E.quirkOf(p)) return '';
+  const b = relBadge(p), f = E.fitOf(S, p), pt = E.partnerOf(S, p);
+  const sum = [pt ? '❤️ ' + esc(pt.name) : '', b && !pt ? b[0] : '', f != null ? esc(E.fitLabelP(f)) : ''].filter(Boolean).join(' · ');
+  const list = others.map(m => ({ m, r: E.relOf(S, p, m) })).sort((x, y) => (y.r ? y.r.a : 0) - (x.r ? x.r.a : 0));
+  return `<details class="trait"><summary>👥 Viszonya a kollégákkal${sum ? ' · ' + sum : ''}</summary>${relLines(p)}<ul class="gos">${list.map(({ m, r }) => `<li>${r && r.s ? E.REL[r.s].i : r && r.a >= 20 ? '🙂' : r && r.a <= -20 ? '🙄' : '😐'} ${esc(m.name)} <span class="dim">${fitBar(r ? r.a : 0)} ${r ? r.a : 0}${r && r.s ? ' · ' + esc(E.REL[r.s].n.toLowerCase()) : ''}</span></li>`).join('')}</ul></details>`;
+}
+function fitBar(f) {
+  const w = Math.min(50, Math.abs(f) / 2), col = f >= 10 ? '#3ddc84' : f > -15 ? '#f5b84b' : '#ff6b6b';
+  return `<span class="fitbar" aria-hidden="true"><b style="left:${f >= 0 ? 50 : 50 - w}%;width:${w}%;background:${col}"></b></span>`;
+}
+function viewSocial(F) {
+  const ppl = S.people.filter(p => !p.founder), n = ppl.length, sel = ui.rsel;
+  const pos = {}; ppl.forEach((p, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / Math.max(1, n), R = n <= 1 ? 0 : 38; pos[p.id] = [50 + R * Math.cos(a), 50 + R * Math.sin(a)]; });
+  const lines = [], list = { love: [], ex: [], hate: [], foe: [], friend: [] };
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const x = ppl[i], y = ppl[j], r = E.relOf(S, x, y); if (!r) continue;
+    if (r.s) list[r.s].push([x, y, r]);
+    if (!r.s && Math.abs(r.a) < 20) continue;
+    if (sel && x.id !== sel && y.id !== sel) continue;
+    const col = r.s ? E.REL[r.s].c : r.a > 0 ? '#3ddc8466' : '#ff6b6b66';
+    const [x1, y1] = pos[x.id], [x2, y2] = pos[y.id];
+    lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${r.s ? (r.s === 'love' || r.s === 'hate' ? 1.6 : 1.1) : 0.5}" ${r.s === 'ex' || (!r.s) ? 'stroke-dasharray="2 1.5"' : ''} stroke-linecap="round"/>`);
+    if (r.s === 'love' || r.s === 'ex' || r.s === 'hate') lines.push(`<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 + 1.5}" font-size="4.5" text-anchor="middle">${E.REL[r.s].i}</text>`);
+  }
+  const nodes = ppl.map(p => `<button class="nd ${sel === p.id ? 'on' : ''}" data-act="rsel" data-id="${p.id}" style="left:${pos[p.id][0]}%;top:${pos[p.id][1]}%" aria-pressed="${sel === p.id}">${avatarB(p, 38)}<span>${esc(p.name)}</span></button>`).join('');
+  const relRow = ([x, y, r]) => { const h = r.hit && E.person(S, r.hit); return `<li>${esc(E.REL[r.s].i)} <b>${esc(x.name)}</b> és <b>${esc(y.name)}</b> <span class="dim">· ${S.month - r.t ? (S.month - r.t) + ' hónapja' : 'most'}${h && (r.s === 'hate' || r.s === 'ex') ? ` · együtt ${esc(h.name)} ${r.fx === 'half' ? 'fele olyan gyors' : 'stressze +6'}` : r.s === 'love' ? ' · együtt −3 stressz, −15% tempó' : r.s === 'friend' ? ' · együtt +5%, −1 stressz' : r.s === 'foe' ? ' · együtt −10%, +3 stressz' : ''}</span></li>`; };
+  const rl = ['love', 'ex', 'hate', 'foe', 'friend'].filter(k => list[k].length).map(k => `<p class="kicker" style="margin:8px 0 0">${E.REL[k].i} ${E.REL[k].n}</p><ul class="gos">${list[k].map(relRow).join('')}</ul>`).join('');
+  const fits = ppl.map(p => ({ p, f: E.fitOf(S, p) })).filter(x => x.f != null).sort((a, b) => a.f - b.f);
+  const G = (S.gossip || []);
+  const gTag = g => g.done === 'fluff' ? '<span class="tag dim">☕ szóbeszéd</span>' : g.done === 'true' ? '<span class="tag g">✅ beigazolódott</span>' : g.done === 'false' ? '<span class="tag dim">❌ csak pletyka volt</span>' : '<span class="tag w">🤫 terjed</span>';
+  const pr = sel && E.person(S, sel);
+  const selInfo = pr ? (() => { const others = ppl.filter(m => m !== pr).map(m => ({ m, r: E.relOf(S, pr, m) })).sort((a, b) => (b.r ? b.r.a : 0) - (a.r ? a.r.a : 0));
+    return `<div class="card"><b>${esc(pr.name)}</b> <span class="small dim">${esc(E.fitLabelP(E.fitOf(S, pr)))}${E.quirkOf(pr) ? ' · ' + esc(E.quirkOf(pr).i + ' ' + E.quirkOf(pr).n) : ''}</span>
+      <ul class="gos">${others.map(({ m, r }) => `<li>${r && r.s ? E.REL[r.s].i : r && r.a >= 20 ? '🙂' : r && r.a <= -20 ? '🙄' : '😐'} ${esc(m.name)} <span class="dim">${fitBar(r ? r.a : 0)} ${r ? r.a : 0}</span></li>`).join('')}</ul></div>`; })() : '';
+  return `<h2>Ki kivel van? <span class="small dim">${S.month}. hónap</span></h2>
+    <p class="small dim">Aki együtt dolgozik, annak a rokonszenve változik: van, akik között működik a kémia, és van, akik között nem. Koppints valakire, hogy csak az ő szálait lásd.</p>
+    ${n < 2 ? '<p class="empty">Ehhez legalább két kolléga kell.</p>' : `<div class="relnet"><svg viewBox="0 0 100 100" aria-hidden="true">${lines.join('')}</svg>${nodes}</div>
+    <div class="legend">${Object.entries(E.REL).map(([k, v]) => `<span><i style="background:${v.c}"></i>${v.n}</span>`).join('')}</div>`}
+    ${selInfo}
+    ${rl || (n >= 2 ? '<p class="small dim">Egyelőre mindenki udvariasan semleges egymással.</p>' : '')}
+    ${fits.length ? `<p class="kicker" style="margin:10px 0 0">Beilleszkedés</p><ul class="gos">${fits.map(({ p, f }) => `<li>${fitBar(f)} <b>${esc(p.name)}</b> <span class="small ${f <= -25 ? 'b' : f <= -15 ? 'w' : f >= 10 ? 'g' : 'dim'}">${esc(E.fitLabelP(f))} (${f})</span>${p.outcast >= 2 ? ' <span class="small b">· menne</span>' : ''}</li>`).join('')}</ul>` : ''}
+    <p class="kicker" style="margin:10px 0 0">🗞️ Pletykák a konyhából</p>
+    ${G.length ? `<ul class="gos">${G.map(g => `<li><span class="dim">${g.m}. hó:</span> ${esc(g.text)}${gTag(g)}</li>`).join('')}</ul>` : '<p class="small dim">Még senki nem pletykál. Egyelőre.</p>'}
+    <p class="small dim">A pletykák egy része igaz, más része csak légből kapott, de néha az élet utoléri őket.</p>
+`;
+}
 function showBoard() {
   ui.nextKey = 'board';
-  const F = E.forecast(S), sel = ui.sel;
+  const F = E.forecast(S), sel = ui.sel; ui.F = F;
   const lanes = [];
   for (const pr of S.projects) {
     const f = F.proj[pr.id], rem = pr.work - pr.done, late = S.month > pr.deadline;
@@ -3287,7 +3621,7 @@ function showBoard() {
   lanes.push({ t: 'rest', name: 'Szabadság', sub: 'stressz −40', stat: '', cls: '' });
   const missing = lanes.reduce((a, l) => a + (l.miss || 0), 0), badN = lanes.filter(l => l.miss).length;
   const helpers = S.people.filter(p => F.per[p.id].where === 'bench').length;
-  const chip = p => { const f = F.per[p.id]; return `<button class="pchip ${sel === p.id ? 'on' : ''} ${p.locked ? 'lk' : ''}" data-act="bsel" data-id="${p.id}" aria-pressed="${sel === p.id}" ${p.locked ? 'disabled title="Rögzítve"' : ''}>${p.locked ? '<b class="lki" aria-label="rögzítve">R</b>' : ''}${avatar(Object.assign({}, p, { stress: f.stress }), 30)}${esc(p.founder ? 'Te' : p.name)} <span class="stars">${p.skill}★</span>${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? ` <span class="dim">+${Math.round(f.out)}</span>` : ''}${p.tempo === 'light' && !['rest', 'bench'].includes(f.where) ? ' <span class="dim">zZ</span>' : ''}</button>`; };
+  const chip = p => { const f = F.per[p.id]; return `<button class="pchip ${sel === p.id ? 'on' : ''} ${p.locked ? 'lk' : ''}" data-act="bsel" data-id="${p.id}" aria-pressed="${sel === p.id}" ${p.locked ? 'disabled title="Rögzítve"' : ''}>${p.locked ? '<b class="lki" aria-label="rögzítve">R</b>' : ''}${avatarB(p, 30)}${esc(p.founder ? 'Te' : p.name)} <span class="stars">${p.skill}★</span>${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? ` <span class="dim">+${Math.round(f.out)}</span>` : ''}${p.tempo === 'light' && !['rest', 'bench'].includes(f.where) ? ' <span class="dim">zZ</span>' : ''}</button>`; };
   const selP = sel && S.people.find(p => p.id === sel);
   openModal(`<p class="kicker">Beosztási tábla · ${S.month}. hónap</p><h2 id="mTitle">Ki hova menjen?</h2>
     <p class="small ${badN ? 'w' : 'g'}">${badN ? `${badN} projekt nem lesz kész időre · ${missing} pont/hó hiányzik` : 'Minden projekt határidőre kész lesz.'}${helpers ? ` · ${helpers} besegítő` : ''}</p>
@@ -3503,6 +3837,7 @@ document.addEventListener('click', ev => {
     case 'fireok': { const r = E.fire(S, id); act(r, r.msg || 'Elbocsátás megtörtént', 'bad'); } ui.confirm = null; break;
     case 'pickfor': showPick(b.dataset.t); return;
     case 'board': ui.sel = null; showBoard(); return;
+    case 'rsel': ui.rsel = ui.rsel === +b.dataset.id ? null : +b.dataset.id; sfx('tap'); break;
     case 'bsel': ui.sel = ui.sel === id ? null : id; sfx('tap'); showBoard(); return;
     case 'bput': if (ui.sel) { const r = E.assign(S, ui.sel, b.dataset.t); if (r.ok) { sfx('tap'); buzz(8); ui.sel = null; save(); render(); } else toast(r.msg, 'b'); } showBoard(); return;
     case 'who': sfx('tap'); showWho(id); return;
