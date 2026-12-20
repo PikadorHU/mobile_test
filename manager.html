@@ -96,7 +96,7 @@ select:disabled{opacity:.6}
 .stat.pop.up b{animation:pop .45s ease;color:var(--acc)}
 .stat.pop.down b{animation:pop .45s ease;color:var(--bad)}
 .stat.pop b{transition:color 1.2s}
-#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px 10px 10px}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 10px 10px}
 #tabs button{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;font-weight:700;position:relative}
 #tabs button[aria-selected=true]{background:var(--acc);color:var(--acc-ink);border-color:transparent}
 #tabs i{position:absolute;top:-6px;right:8px;font-style:normal;font-size:12px;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--warn);color:#1b1300;font-weight:800}
@@ -260,6 +260,9 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .scr{animation:flick 3.2s infinite}
 .scr:nth-of-type(3n){animation-delay:1.1s}.scr:nth-of-type(4n){animation-delay:2.2s}
 @keyframes flick{0%,100%{opacity:.95}50%{opacity:.7}}
+#scene .blink{animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#scene .blink{animation:none}}
 @keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.03)}100%{transform:none}}
 .pop{animation:pop .4s ease}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -277,7 +280,7 @@ body.w3 #view{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.wide .col{overflow-y:auto;min-height:0;padding:0 6px 28px;overscroll-behavior:contain}
 body.wide .colh{display:block;position:sticky;top:0;z-index:2;margin:0 -6px;padding:8px 6px 6px;background:var(--bg);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);border-bottom:1px solid var(--line)}
 body.w3 #tabs{display:none}
-body.wide:not(.w3) #tabs{grid-template-columns:repeat(2,1fr);padding:4px 2px 2px}
+body.wide:not(.w3) #tabs{grid-template-columns:repeat(3,1fr);padding:4px 2px 2px}
 body.wide:not(.w3) #tabs [data-tab=work]{display:none}
 body.wide #bar{position:static;grid-column:1/-1;grid-row:3;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
 body.wide #bar>div{max-width:none;display:flex;align-items:center;justify-content:flex-end;gap:16px}
@@ -306,6 +309,7 @@ body.wide .founders .founder{height:100%}
       <button role="tab" data-act="tab" data-tab="work">Munka<i></i></button>
       <button role="tab" data-act="tab" data-tab="team">Csapat<i></i></button>
       <button role="tab" data-act="tab" data-tab="company">Cég<i></i></button>
+      <button role="tab" data-act="tab" data-tab="shop">Bolt<i></i></button>
     </nav>
     <div id="headGoal"></div>
   </div>
@@ -1735,7 +1739,7 @@ function endMonth(S) {
   else if (S.rival) S.rival.str = clamp(S.rival.str + 2.5 - (live(S) && prod.quality >= 70 ? 1.5 : 0) - S.rep / 100, 0, 100);
 
   // 11b2) gépek öregszenek, trendek fordulnak
-  if (S.gear != null) { S.gear++; if (S.gear === 24 || S.gear === 36) R.items.push(item('bad', `Elöregedtek a gépek (${S.gear} hónaposak): −${S.gear >= 36 ? 15 : 7}% teljesítmény. Cég fül → Iroda → gépcsere.`)); }
+  if (S.gear != null) { S.gear++; if (S.gear === 24 || S.gear === 36) R.items.push(item('bad', `Elöregedtek a gépek (${S.gear} hónaposak): −${S.gear >= 36 ? 15 : 7}% teljesítmény. Bolt fül → Iroda → gépcsere.`)); }
   if (S.trendAt && S.month >= S.trendAt) {
     const was = S.trend; S.prevTrend = was; S.trendSince = S.month; S.trend = S.nextTrend; S.nextTrend = pick(S, kindKeys(S).filter(k => k !== S.trend)); S.trendAt = S.month + LV(S).trendEvery;
     const mine = live(S) ? idea(prod.key).kind : null;
@@ -1853,18 +1857,18 @@ const GOALS = [
   { id: 'deal', text: 'Fogadj el egy megbízást', hint: 'Munka fül → Ajánlatok', check: S => S.stats.accepted >= 1 },
   { id: 'ship', text: 'Szállítsd le az első projektet', hint: 'A sáv mutatja, mikorra leszel kész', check: S => S.stats.delivered >= 1, reward: { cash: 1000 }, unlock: 'Saját termék' },
   { id: 'hire', text: 'Vegyél fel egy kollégát', hint: 'Csapat fül → Jelöltek', check: S => S.stats.hired >= 1 },
-  { id: 'cowork', text: 'Költözz coworking irodába', hint: 'Cég fül → Iroda', check: S => S.office >= 1, reward: { rep: 2 } },
+  { id: 'cowork', text: 'Költözz coworking irodába', hint: 'Bolt fül → Iroda', check: S => S.office >= 1, reward: { rep: 2 } },
   { id: 'product', text: 'Kezdj bele egy saját termékbe', hint: 'Munka fül → Saját termék', check: S => !!S.product },
   { id: 'launch', text: 'Élesítsd a terméket', hint: 'Tegyél rá embereket', check: S => live(S), reward: { rep: 3 } },
   { id: 'team5', text: 'Bővítsd a csapatot 5 főre', hint: 'Ehhez nagyobb iroda kell', check: S => S.people.length >= 5, reward: { rep: 2 } },
   { id: 'mrr3k', text: 'Érj el 3 000 € havi visszatérő bevételt', hint: 'Termékfejlesztés és marketing', check: S => mrr(S) >= 3000, reward: { cash: 3000 } },
-  { id: 'small', text: 'Költözz kis irodába', hint: 'Cég fül → Iroda', check: S => S.office >= 2, reward: { rep: 2 } },
-  { id: 'office', text: 'Költözz nagy irodába', hint: 'Cég fül → Iroda', check: S => S.office >= 3, reward: { rep: 3 } },
+  { id: 'small', text: 'Költözz kis irodába', hint: 'Bolt fül → Iroda', check: S => S.office >= 2, reward: { rep: 2 } },
+  { id: 'office', text: 'Költözz nagy irodába', hint: 'Bolt fül → Iroda', check: S => S.office >= 3, reward: { rep: 3 } },
   { id: 'rep60', text: 'Érj el 3★ hírnevet', hint: 'Jó minőség, határidőre', check: S => S.rep >= 60, reward: { cash: 5000 } },
   { id: 'bigdeal', text: 'Szállíts le egy 3★-os megbízást', hint: 'Banki vagy logisztikai rendszer', check: S => S.stats.bigDeal >= 1, reward: { rep: 3 } },
   { id: 'val1m', text: 'Érj el 1 millió € cégértéket', hint: 'Az MRR sokszorosát éri', check: S => valuation(S).total >= 1e6, reward: { rep: 4 } },
   { id: 'mrr20k', text: 'Érj el 20 000 € MRR-t', hint: 'Skálázd a terméket', check: S => mrr(S) >= 20000, reward: { cash: 10000 } },
-  { id: 'hq', text: 'Költözz székházba', hint: 'Cég fül → Iroda', check: S => S.office >= 4, reward: { rep: 4 } },
+  { id: 'hq', text: 'Költözz székházba', hint: 'Bolt fül → Iroda', check: S => S.office >= 4, reward: { rep: 4 } },
   { id: 'val10m', text: 'Érj el 10 millió € cégértéket', hint: 'Unikornis-pálya', check: S => valuation(S).total >= 1e7 }
 ];
 function checkGoals(S, R) {
@@ -2546,6 +2550,7 @@ function desk(x, y, sc, p, w, F) {
   let s = `<ellipse cx="${x}" cy="${y + 15 * sc}" rx="${16 * sc}" ry="${2.2 * sc}" fill="#000" opacity=".25"/>`;
   const helper = p && w === 'bench';
   const hx = helper ? x - 9 * sc : x;   // a besegítő odahúzódik a szomszédhoz
+  if (p && E.hasUpg(S, 'chairs')) s += `<rect x="${hx - 7 * sc}" y="${y - 21 * sc}" width="${14 * sc}" height="${17 * sc}" rx="${4 * sc}" fill="#1f3b5c"/><rect x="${hx - 4 * sc}" y="${y - 25 * sc}" width="${8 * sc}" height="${5 * sc}" rx="${2 * sc}" fill="#2b4f78"/>`;
   if (p) s += `<g data-act="who" data-id="${p.id}" style="cursor:pointer"><rect x="${hx - 12 * sc}" y="${y - 26 * sc}" width="${24 * sc}" height="${30 * sc}" fill="transparent"/>` + portrait(p, hx, y - 11 * sc, 9.5 * sc)
     + (w === 'fund' ? `<path d="M${hx} ${y - 10.5 * sc} l${-1.4 * sc} ${2 * sc} l${1.4 * sc} ${6 * sc} l${1.4 * sc} ${-6 * sc} z" fill="#c0392b"/>` : '')
     + (w === 'sales' ? `<rect x="${hx + 4.6 * sc}" y="${y - 20 * sc}" width="${2.4 * sc}" height="${5.5 * sc}" rx="${0.8 * sc}" fill="#1b2430" stroke="#6cb6ff" stroke-width="${0.5 * sc}"/>` : '') + '</g>';
@@ -2559,6 +2564,7 @@ function desk(x, y, sc, p, w, F) {
   else if (p && w === 'maint') {
     s += `<path d="M${x + 2 * sc} ${y} l${2 * sc} ${-6.5 * sc} h${10 * sc} l${-2 * sc} ${6.5 * sc} z" fill="#c9d3cc"/><path d="M${x + 4.6 * sc} ${y - 1 * sc} l${1.5 * sc} ${-4.6 * sc} h${7 * sc} l${-1.5 * sc} ${4.6 * sc} z" class="scr" fill="${scol}"/><rect x="${x} " y="${y - 0.6 * sc}" width="${15 * sc}" height="${1.2 * sc}" rx="${0.5 * sc}" fill="#9aa59e"/>`;
   } else {
+    if (p && E.hasUpg(S, 'pcs')) s += `<rect x="${x - 9 * sc}" y="${y - 8.5 * sc}" width="${11 * sc}" height="${7.6 * sc}" rx="${1.2 * sc}" fill="#0b120e"/><rect x="${x - 8.2 * sc}" y="${y - 7.7 * sc}" width="${9.4 * sc}" height="${5.8 * sc}" fill="#6cb6ff" opacity=".8"/><rect x="${x - 4 * sc}" y="${y - 0.9 * sc}" width="${1.2 * sc}" height="${1 * sc}" fill="#0b120e"/>`;
     s += `<rect x="${x + 3 * sc}" y="${y - 9.5 * sc}" width="${12 * sc}" height="${8.6 * sc}" rx="${1.2 * sc}" fill="#0b120e"/><rect class="${p && k !== 'bench' ? 'scr' : ''}" x="${x + 4 * sc}" y="${y - 8.5 * sc}" width="${10 * sc}" height="${6.6 * sc}" fill="${p ? scol : SCREEN.bench}"/><rect x="${x + 8.4 * sc}" y="${y - 0.9 * sc}" width="${1.2 * sc}" height="${1 * sc}" fill="#0b120e"/>`;
   }
   if (p && F) {
@@ -2568,6 +2574,33 @@ function desk(x, y, sc, p, w, F) {
     else if (S.crunch && ['product', 'maint'].includes(w) || (S.crunch && w.startsWith('p:'))) s += `<path d="M${hx + 8 * sc} ${iy - 4 * sc} l${-3 * sc} ${4.5 * sc} h${2.5 * sc} l${-1.5 * sc} ${4 * sc} l${4 * sc} ${-5 * sc} h${-2.5 * sc} z" fill="#f5b84b"/>`;
   }
   if (p && p.tempo === 'light' && w !== 'bench') s += `<text x="${x - 9 * sc}" y="${y - 22 * sc}" font-size="${6 * sc}" fill="#9fc9c0" font-family="sans-serif" font-weight="700">zZ</text>`;
+  return s;
+}
+// a megvett irodafejlesztések látszanak a jeleneten
+function upgProps() {
+  const has = k => E.hasUpg(S, k);
+  let s = '';
+  const shelf = ['net', 'coffee', 'kitchen', 'snacks', 'training'].some(has);
+  if (shelf) s += `<rect x="290" y="88" width="64" height="3" rx="1" fill="#5b4430"/><rect x="294" y="91" width="2" height="5" fill="#4b3826"/><rect x="348" y="91" width="2" height="5" fill="#4b3826"/>`;
+  if (has('net')) s += `<g><title>Gyorsabb internet</title><rect x="293" y="81" width="13" height="7" rx="1.5" fill="#1d2b33"/><line x1="296" y1="81" x2="294" y2="74" stroke="#9aa59e" stroke-width="1.2"/><line x1="303" y1="81" x2="305" y2="74" stroke="#9aa59e" stroke-width="1.2"/><circle class="blink" cx="297" cy="85" r="1" fill="#3ddc84"/><circle cx="300" cy="85" r="1" fill="#3ddc84"/><circle class="blink" cx="303" cy="85" r="1" fill="#6cb6ff"/></g>`;
+  if (has('coffee')) s += `<g><title>Kávégép</title><rect x="309" y="73" width="11" height="15" rx="1.5" fill="#c9d3cc"/><rect x="310.5" y="76" width="8" height="3" fill="#2a3a33"/><rect x="312" y="82" width="5" height="5" rx="1" fill="#6b4226"/><path d="M313 72 q1 -3 0 -5 M316 72 q1 -3 0 -5" stroke="#e6f2e9" stroke-width=".7" fill="none" opacity=".6"/></g>`;
+  if (has('kitchen')) s += `<g><title>Konyha</title><rect x="323" y="78" width="16" height="10" rx="1.5" fill="#dfe6e1"/><rect x="325" y="80" width="10" height="6" rx="1" fill="#1d2b33"/><circle cx="337" cy="82" r=".9" fill="#ff9f43"/></g>`;
+  if (has('snacks')) s += `<g><title>Gyümölcs és péksütemény</title><path d="M341 84 h11 a5.5 4 0 0 1 -11 0z" fill="#c9a36b"/><circle cx="344" cy="83" r="2.2" fill="#e74c3c"/><circle cx="348" cy="82.5" r="2.2" fill="#f5b84b"/><circle cx="346" cy="80.6" r="2" fill="#3a9a62"/></g>`;
+  if (has('training')) s += `<g><title>Képzési keret</title><rect x="338" y="58" width="18" height="14" rx="1" fill="#c9a36b"/><rect x="339.5" y="59.5" width="15" height="11" fill="#f3efe3"/><path d="M342 65 l5 -2.5 l5 2.5 l-5 2.5z" fill="#1c2420"/><rect x="351" y="65" width=".8" height="3.5" fill="#1c2420"/></g>`;
+  if (has('security')) s += `<g><title>Biztonsági rendszer</title><rect x="346" y="40" width="3" height="6" fill="#9aa59e"/><path d="M340 46 h14 l-2 6 h-10z" fill="#dfe6e1"/><circle cx="345" cy="49" r="1.6" fill="#1d2b33"/><circle class="blink" cx="351" cy="48.5" r=".9" fill="#ff6b6b"/></g>`;
+  if (has('server')) { s += `<g><title>Saját build- és tesztszerver</title><rect x="1" y="62" width="12" height="50" rx="1.5" fill="#101a1f" stroke="#2c3d45" stroke-width=".8"/>`; for (let y = 66; y < 108; y += 7) s += `<rect x="3" y="${y}" width="8" height="5" rx=".8" fill="#1d2b33"/><circle class="blink" cx="9.5" cy="${y + 2.5}" r=".8" fill="${y % 14 ? '#3ddc84' : '#6cb6ff'}"/>`; s += `</g>`; }
+  // marketing: a keret szintjével nő a plakátok száma
+  const ML = S.marketing || 0;
+  if (ML) {
+    const P = [['#e74c3c', 'ÚJ'], ['#3d6fa0', '−20%'], ['#f5b84b', '★★★'], ['#8e44ad', 'APP']];
+    s += `<g><title>Marketing: ${esc(E.MKT_NAMES[ML])}</title>`;
+    for (let i = 0; i < ML; i++) { const x = 206 + i * 21, y = 50 + (i % 2) * 3, [c, t] = P[i];
+      s += `<rect x="${x}" y="${y}" width="18" height="24" rx="1" fill="${c}" transform="rotate(${i % 2 ? 3 : -3} ${x + 9} ${y + 12})"/><rect x="${x + 2}" y="${y + 3}" width="14" height="9" rx="1" fill="#f3efe3" opacity=".9" transform="rotate(${i % 2 ? 3 : -3} ${x + 9} ${y + 12})"/><text x="${x + 9}" y="${y + 20}" font-size="5" font-weight="800" fill="#fff" text-anchor="middle" font-family="sans-serif" transform="rotate(${i % 2 ? 3 : -3} ${x + 9} ${y + 12})">${t}</text><circle cx="${x + 9}" cy="${y + 1}" r="1" fill="#ccc"/>`;
+      s += `<path d="M${x + 6} ${y + 6} l4 -2 v7 l-4 -2 h-2 v-3z" fill="${c}" transform="rotate(${i % 2 ? 3 : -3} ${x + 9} ${y + 12})"/>`; }
+    if (ML >= 4) s += `<circle cx="248" cy="62" r="40" fill="url(#glow)" opacity=".5"/>`;
+    s += `</g>`;
+  }
+  if (has('lounge')) s += `<g><title>Pihenőszoba</title><ellipse cx="320" cy="136" rx="38" ry="6" fill="#6b3b5a" opacity=".55"/><rect x="279" y="96" width="1.6" height="34" fill="#9aa59e"/><path d="M274 96 h12 l-3 -7 h-6z" fill="#f5d98b"/><circle cx="280" cy="98" r="10" fill="url(#glow)"/><rect x="351" y="120" width="8" height="10" rx="1.5" fill="#6b5137"/><circle cx="355" cy="114" r="6" fill="#2e7d4f"/></g>`;
   return s;
 }
 function sceneSVG() {
@@ -2584,7 +2617,7 @@ function sceneSVG() {
 <radialGradient id="glow"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5d78"/><stop offset="1" stop-color="#9fc9c0"/></linearGradient>
 <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14243a"/><stop offset="1" stop-color="#3d5a6e"/></linearGradient></defs>`;
-  s += wall(S.office) + floor(S.office);
+  s += wall(S.office) + floor(S.office) + upgProps();
   const area = 262, x0 = 14;
   // a figurák mérete a helytől függ: garázsban nagyok, székházban kisebbek
   const front = Math.min(1.5, (area / per) / 36);
@@ -2700,15 +2733,15 @@ function render() {
   renderTabs(F);
   const n = layoutCols();
   if (n === 1) {
-    const body = ui.tab === 'team' ? viewTeam(F) : ui.tab === 'company' ? viewCompany(F) : viewWork(F);
+    const body = ui.tab === 'team' ? viewTeam(F) : ui.tab === 'company' ? viewCompany(F) : ui.tab === 'shop' ? viewShop(F) : viewWork(F);
     $('#headGoal').innerHTML = '';
     $('#view').innerHTML = goalHTML() + hintHTML(F) + body;
   } else {
     // tablet: oszlopok egymás mellett, mindegyik saját görgetéssel
     const keep = {}; document.querySelectorAll('#view .col').forEach(c => { keep[c.dataset.col] = c.scrollTop; });
     $('#headGoal').innerHTML = goalHTML();
-    const cols = n === 3 ? ['work', 'team', 'company'] : ['work', ui.tab === 'company' ? 'company' : 'team'];
-    const VIEW = { work: viewWork, team: viewTeam, company: viewCompany }, NAME = { work: 'Munka', team: 'Csapat', company: 'Cég' };
+    const cols = n === 3 ? ['work', 'team', 'company'] : ['work', ui.tab === 'company' || ui.tab === 'shop' ? ui.tab : 'team'];
+    const VIEW = { work: viewWork, team: viewTeam, company: F => (n === 3 ? viewShop(F) + '<p class="colh">Cég</p>' : '') + viewCompany(F), shop: viewShop }, NAME = { work: 'Munka', team: 'Csapat', company: n === 3 ? 'Bolt' : 'Cég', shop: 'Bolt' };
     $('#view').innerHTML = cols.map(k => `<div class="col" data-col="${k}"><p class="colh">${NAME[k]}</p>${k === 'work' ? hintHTML(F) : ''}${VIEW[k](F)}</div>`).join('');
     document.querySelectorAll('#view .col').forEach(c => { if (keep[c.dataset.col]) c.scrollTop = keep[c.dataset.col]; });
   }
@@ -2739,7 +2772,7 @@ function renderTabs(F) {
     const t = b.dataset.tab;
     const cur = layoutCols() === 2 && ui.tab === 'work' ? 'team' : ui.tab;
     b.setAttribute('aria-selected', String(t === cur));
-    b.querySelector('i').textContent = t === 'work' ? (late || '') : t === 'team' ? (warn || '') : (F.cashEnd < 0 ? '!' : '');
+    b.querySelector('i').textContent = t === 'work' ? (late || '') : t === 'team' ? (warn || '') : t === 'company' ? (F.cashEnd < 0 ? '!' : '') : '';
   }
 }
 function goalHTML() {
@@ -2870,7 +2903,7 @@ function productHTML(F) {
     ${E.prodDesignOn(S) ? `<div class="small g">🎨 Grafikus a terméken: 15%-kal kevesebb lemorzsolódás, 25%-kal több szájreklám, gyorsabban javuló minőség.</div>` : ''}
     ${bar(pr.quality / 100, 'pr')}
     ${contribHTML('product')}<div class="row between" style="margin-top:4px"><div class="row"><span class="team">${teamHTML(team)}</span><span class="small dim">${f.rate ? `+${Math.round(f.rate)} pont/hó` : ''}</span></div><button class="btn sm" data-act="pickfor" data-t="product">Ember +</button></div>
-    <p class="small dim">Marketing: ${esc(E.MKT_NAMES[S.marketing])} (Cég fül). Cégértékben: ${E.arrMult(S).toFixed(1).replace('.', ',')}× az éves bevétel.</p>
+    <p class="small dim">Marketing: ${esc(E.MKT_NAMES[S.marketing])} (Bolt fül). Cégértékben: ${E.arrMult(S).toFixed(1).replace('.', ',')}× az éves bevétel.</p>
     ${infraHTML()}${lifeHTML()}${rebrandHTML()}${marketHTML()}${expandHTML()}${pivotHTML()}</article>`;
   return h + nextHTML(F);
 }
@@ -2982,7 +3015,7 @@ function viewTeam(F) {
   if (tf !== 'all' && tf !== 'hire') return h;
   h += `<section class="hiring" aria-label="Felvétel"><h2>Felvétel: új jelöltek <span class="small dim">havonta frissül</span></h2><p class="small dim">Ők még nem tartoznak a csapathoz.</p>`;
   const full = S.people.length >= E.cap(S);
-  if (full) h += `<p class="small w">Megtelt az iroda. Nagyobb irodát a Cég fülön találsz.</p>`;
+  if (full) h += `<p class="small w">Megtelt az iroda. Nagyobb irodát a Bolt fülön találsz.</p>`;
   for (const c of S.candidates) {
     const T = E.TRAITS[c.trait], fee = E.hireFee(c);
     h += `<article class="card cand"><div class="row">${avatar(c, 44)}<div class="grow"><div class="row between"><b>${esc(c.name + ' ' + c.last)}</b><span class="stars">${'★'.repeat(c.skill)}${'☆'.repeat(5 - c.skill)}</span></div><div class="sub">${esc(T.name)} · ${fmt(c.salary)}/hó · kb. ${Math.round(c.skill * 4 * T.work)} pont/hó</div></div></div>
@@ -3033,26 +3066,9 @@ function showAcq(tid) {
     <button class="btn pri big" data-act="acqok" ${n > room || S.cash < t.price ? 'disabled' : ''} style="margin-top:8px">Megveszem (${n} fő jön át)</button>${n > room ? `<p class="small w">Csak ${room} ember fér el.</p>` : S.cash < t.price ? `<p class="small w">Kell ${fmt(t.price)}</p>` : ''}
     <button class="btn big" data-act="close" style="margin-top:8px">Mégse</button>`);
 }
-function viewCompany(F) {
-  const V = E.valuation(S), O = E.OFFICES[S.office], N = E.OFFICES[S.office + 1];
-  const parts = [['Készpénz', Math.max(0, V.cash), '#6cb6ff'], ['Termék', V.product, '#4fd1c5'], ['Ügyfélkör', V.agency, '#3ddc84'], ['Csapat', V.team, '#f5b84b']];
-  const tot = parts.reduce((a, p) => a + p[1], 0) || 1;
-  let h = `<h2>Cégérték</h2><article class="card"><div class="bigsum"><span class="small dim">A részed (${pct(S.equity)})</span><b class="num g">${fmt(V.share)}</b></div>
-    <div class="stack">${parts.map(p => `<i style="width:${(p[1] / tot * 100).toFixed(1)}%;background:${p[2]}"></i>`).join('')}</div>
-    <div class="kv">${parts.map(p => `<span>${p[0]}</span><span>${fmt(p[1])}</span>`).join('')}${V.cash < 0 ? `<span>Mínusz</span><span class="b">${fmt(V.cash)}</span>` : ''}${V.loan ? `<span>Hitel</span><span class="b">${fmt(-V.loan)}</span>` : ''}<span class="tot">Összesen</span><span class="tot">${fmt(V.total)}</span></div>
-    <p class="small dim">A termék az éves bevétel többszörösét éri (a minőségtől és a lemorzsolódástól függően), az ügyfélkör a fél évnyi projektbevétel másfélszeresét, plusz az üzemeltetési szerződéseket és a hírnevet.</p>${sparkSVG()}</article>`;
-  if (E.regOn(S)) { const RG = E.LV(S).reg, G = E.regGain(S), c = E.canRegAudit(S), v = Math.round(S.reg), left = S.regNext - S.month;
-    h += `<h2>Adatvédelmi hatóság</h2><article class="card"><div class="row between"><b>Megfelelés</b><span class="small ${v >= RG.pass ? 'g' : v >= RG.warn ? 'w' : 'b'}">${v}/100</span></div>${bar(v / 100, v < RG.warn ? 'st hi' : '')}
-      <p class="small">${E.regBanned(S) ? `<b class="b">Tiltás: még ${S.regBan - S.month + 1} hónapig alig jön új felhasználó.</b> ` : ''}Következő ellenőrzés: <b>${S.regNext}. hónap</b> (${left <= 0 ? 'ennek a hónapnak a végén' : left === 1 ? 'jövő hónap végén' : `${left} hónap múlva`}). ${S.regNext === RG.first ? 'Az első ellenőrzés még csak figyelmeztetés. Utána: ' : ''}${RG.pass}+ tiszta lap, ${RG.warn}–${RG.pass - 1} bírság, ${RG.warn} alatt nagy bírság és ${RG.ban} hónap tiltás.</p>
-      <p class="small dim">Havonta: ${G.parts.map(x => `${esc(x[0])} ${x[1] > 0 ? '+' : '−'}${Math.abs(x[1])}`).join(' · ')} = <b class="${G.total >= 0 ? 'g' : 'b'}">${G.total >= 0 ? '+' : '−'}${Math.abs(G.total)}</b></p>
-      <div class="row between wrap"><span class="small dim">Jogi átvilágítás: +20 megfelelés, havonta egyszer.</span><button class="btn sm ${c.ok && v < RG.pass ? 'pri' : ''}" data-act="regaudit" ${c.ok ? '' : 'disabled'}>Átvilágítás · ${fmt(E.regAuditCost(S))}</button></div>${c.ok ? '' : `<p class="small dim">${esc(c.why)}</p>`}</article>`; }
-  // tőzsde
-  if (E.LV(S).ipo) { const c = E.canIPO(S);
-    h += `<h2>Tőzsdei bevezetés</h2><article class="card"><p class="small dim" style="margin-top:0">A pálya csúcsa: a cég a cégérték 1,4-szereséért kerül a tőzsdére, és a pálya ezzel véget ér. Feltétel: 36. hónaptól, legalább ${fmt(150000)} MRR, 70 hírnév, és ne legyen válság.</p>
-      <div class="row between wrap"><span class="small">A részed most: <b class="g">${fmt(Math.round(E.ipoValue(S) * S.equity))}</b></span>${ui.confirm === 'ipo' ? `<span class="row"><button class="btn pri sm" data-act="ipook">Igen, tőzsdére megyünk</button><button class="btn sm" data-act="noipo">Mégse</button></span>` : `<button class="btn ${c.ok ? 'pri' : ''} sm" data-act="ipo" ${c.ok ? '' : 'disabled'}>Tőzsdére megyünk</button>`}</div>${c.ok ? '' : `<p class="small dim">${esc(c.why)}</p>`}</article>`; }
-  // versenytárs
-  if (S.rival) { const r = S.rival.str; h += `<h2>Versenytárs</h2><article class="card"><div class="row between"><b>${esc(S.rival.name)}</b><span class="small ${r >= 50 ? 'b' : r >= 30 ? 'w' : 'g'}">${r >= 50 ? 'Erős' : r >= 30 ? 'Közepes' : 'Gyenge'} · ${Math.round(r)}/100</span></div>${bar(r / 100, r >= 50 ? 'st hi' : '')}
-    <p class="small dim">Minél erősebb, annál kevesebb ajánlat jön, lassabban nő a terméked, és gyakrabban csábítja el az embereidet. Gyengíti: kiváló minőségű leszállított munka, 70 feletti termékminőség, jó hírnév.</p></article>`; }
+function viewShop(F) {
+  const O = E.OFFICES[S.office], N = E.OFFICES[S.office + 1];
+  let h = '';
   // iroda
   const rq = E.officeReq(S);
   h += `<h2>Iroda</h2><article class="card"><div class="row between"><b class="row">${ico(OFFICE_IC[S.office], 40)}${esc(O.name)}</b><span class="small dim">${E.cap(S)} fő · ${fmt(E.rentOf(S))}/hó</span></div>`;
@@ -3077,6 +3093,28 @@ function viewCompany(F) {
     <div class="seg" role="group" aria-label="Marketing szint">${E.MKT_NAMES.map((n, l) => `<button data-act="mkt" data-l="${l}" aria-pressed="${l === S.marketing}">${n}<br><span class="dim">${l ? fmtK(E.MARKETING[l]) : '0'}</span></button>`).join('')}</div>
     ${S.adFat ? `<p class="small ${S.adFat >= 0.3 ? 'w' : 'dim'}">Hirdetésfáradás: −${Math.round(S.adFat * 100)}% fizetett felhasználó. Kisebb kerettel (vagy szünettel) visszaáll.</p>` : E.LV(S).adFatigue ? '<p class="small dim">Vigyázz: a Nagy és az Óriási kampány itt hónapról hónapra fárad.</p>' : ''}
     <p class="small dim">${E.live(S) ? 'Új felhasználókat hoz a termékre (minél nagyobb a keret, annál drágább egy-egy új felhasználó), és lassan építi a hírnevet.' : 'Hírnevet és több ügyfélajánlatot hoz. Élő terméknél felhasználókat is.'}</p></article>`;
+  return h;
+}
+function viewCompany(F) {
+  const V = E.valuation(S), O = E.OFFICES[S.office], N = E.OFFICES[S.office + 1];
+  const parts = [['Készpénz', Math.max(0, V.cash), '#6cb6ff'], ['Termék', V.product, '#4fd1c5'], ['Ügyfélkör', V.agency, '#3ddc84'], ['Csapat', V.team, '#f5b84b']];
+  const tot = parts.reduce((a, p) => a + p[1], 0) || 1;
+  let h = `<h2>Cégérték</h2><article class="card"><div class="bigsum"><span class="small dim">A részed (${pct(S.equity)})</span><b class="num g">${fmt(V.share)}</b></div>
+    <div class="stack">${parts.map(p => `<i style="width:${(p[1] / tot * 100).toFixed(1)}%;background:${p[2]}"></i>`).join('')}</div>
+    <div class="kv">${parts.map(p => `<span>${p[0]}</span><span>${fmt(p[1])}</span>`).join('')}${V.cash < 0 ? `<span>Mínusz</span><span class="b">${fmt(V.cash)}</span>` : ''}${V.loan ? `<span>Hitel</span><span class="b">${fmt(-V.loan)}</span>` : ''}<span class="tot">Összesen</span><span class="tot">${fmt(V.total)}</span></div>
+    <p class="small dim">A termék az éves bevétel többszörösét éri (a minőségtől és a lemorzsolódástól függően), az ügyfélkör a fél évnyi projektbevétel másfélszeresét, plusz az üzemeltetési szerződéseket és a hírnevet.</p>${sparkSVG()}</article>`;
+  if (E.regOn(S)) { const RG = E.LV(S).reg, G = E.regGain(S), c = E.canRegAudit(S), v = Math.round(S.reg), left = S.regNext - S.month;
+    h += `<h2>Adatvédelmi hatóság</h2><article class="card"><div class="row between"><b>Megfelelés</b><span class="small ${v >= RG.pass ? 'g' : v >= RG.warn ? 'w' : 'b'}">${v}/100</span></div>${bar(v / 100, v < RG.warn ? 'st hi' : '')}
+      <p class="small">${E.regBanned(S) ? `<b class="b">Tiltás: még ${S.regBan - S.month + 1} hónapig alig jön új felhasználó.</b> ` : ''}Következő ellenőrzés: <b>${S.regNext}. hónap</b> (${left <= 0 ? 'ennek a hónapnak a végén' : left === 1 ? 'jövő hónap végén' : `${left} hónap múlva`}). ${S.regNext === RG.first ? 'Az első ellenőrzés még csak figyelmeztetés. Utána: ' : ''}${RG.pass}+ tiszta lap, ${RG.warn}–${RG.pass - 1} bírság, ${RG.warn} alatt nagy bírság és ${RG.ban} hónap tiltás.</p>
+      <p class="small dim">Havonta: ${G.parts.map(x => `${esc(x[0])} ${x[1] > 0 ? '+' : '−'}${Math.abs(x[1])}`).join(' · ')} = <b class="${G.total >= 0 ? 'g' : 'b'}">${G.total >= 0 ? '+' : '−'}${Math.abs(G.total)}</b></p>
+      <div class="row between wrap"><span class="small dim">Jogi átvilágítás: +20 megfelelés, havonta egyszer.</span><button class="btn sm ${c.ok && v < RG.pass ? 'pri' : ''}" data-act="regaudit" ${c.ok ? '' : 'disabled'}>Átvilágítás · ${fmt(E.regAuditCost(S))}</button></div>${c.ok ? '' : `<p class="small dim">${esc(c.why)}</p>`}</article>`; }
+  // tőzsde
+  if (E.LV(S).ipo) { const c = E.canIPO(S);
+    h += `<h2>Tőzsdei bevezetés</h2><article class="card"><p class="small dim" style="margin-top:0">A pálya csúcsa: a cég a cégérték 1,4-szereséért kerül a tőzsdére, és a pálya ezzel véget ér. Feltétel: 36. hónaptól, legalább ${fmt(150000)} MRR, 70 hírnév, és ne legyen válság.</p>
+      <div class="row between wrap"><span class="small">A részed most: <b class="g">${fmt(Math.round(E.ipoValue(S) * S.equity))}</b></span>${ui.confirm === 'ipo' ? `<span class="row"><button class="btn pri sm" data-act="ipook">Igen, tőzsdére megyünk</button><button class="btn sm" data-act="noipo">Mégse</button></span>` : `<button class="btn ${c.ok ? 'pri' : ''} sm" data-act="ipo" ${c.ok ? '' : 'disabled'}>Tőzsdére megyünk</button>`}</div>${c.ok ? '' : `<p class="small dim">${esc(c.why)}</p>`}</article>`; }
+  // versenytárs
+  if (S.rival) { const r = S.rival.str; h += `<h2>Versenytárs</h2><article class="card"><div class="row between"><b>${esc(S.rival.name)}</b><span class="small ${r >= 50 ? 'b' : r >= 30 ? 'w' : 'g'}">${r >= 50 ? 'Erős' : r >= 30 ? 'Közepes' : 'Gyenge'} · ${Math.round(r)}/100</span></div>${bar(r / 100, r >= 50 ? 'st hi' : '')}
+    <p class="small dim">Minél erősebb, annál kevesebb ajánlat jön, lassabban nő a terméked, és gyakrabban csábítja el az embereidet. Gyengíti: kiváló minőségű leszállított munka, 70 feletti termékminőség, jó hírnév.</p></article>`; }
   // pénzügyek
   const R = E.nextRound(S), fc = E.canFund(S);
   h += `<h2>Pénzügyek</h2><article class="card"><b>Bankhitel</b>${S.loan ? `<p class="small">Futó hitel: ${esc(S.loan.name)}, még ${S.loan.left} × ${fmt(S.loan.pay)}.</p>` : ''}`;
@@ -3329,7 +3367,8 @@ function intro() {
   openModal(`<p class="kicker">1. hónap</p><h2 id="mTitle">Üdv a garázsban!</h2>
     <ul class="rules"><li><b>Munka fül:</b> vállalj el egy ajánlatot. Az előleget azonnal megkapod.</li>
     <li><b>Csapat fül:</b> itt látod, ki min dolgozik, és itt veszel fel embereket.</li>
-    <li><b>Cég fül:</b> iroda, marketing, hitelek, befektetők, cégérték.</li>
+    <li><b>Cég fül:</b> hitelek, befektetők, cégérték.</li>
+    <li><b>Bolt fül:</b> iroda, irodafejlesztések, szolgáltatások, marketing.</li>
     <li>Ha mindent beállítottál, zárd le a hónapot a lenti gombbal.</li></ul>
     <button class="btn pri big" data-act="close" data-focus>Kezdjük</button>`);
 }
