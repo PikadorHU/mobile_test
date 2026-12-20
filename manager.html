@@ -2257,6 +2257,23 @@ function endMonth(S) {
   // 10) hírnév kopik, ha sokáig nincs leszállított munka és reklám
   if (S.month - S.lastShip >= 4 && S.marketing === 0) S.rep = clamp(S.rep - 1, 0, 100);
 
+  // 10b) rossz munkahely híre: tartósan magas stressz, kiközösítés és kiégéses felmondás rontja a hírnevet
+  {
+    const staff = S.people.filter(p => !p.founder);
+    const avgSt = staff.length ? staff.reduce((a, p) => a + p.stress, 0) / staff.length : 0;
+    const outc = staff.filter(p => p.outcast >= 2).length;
+    const burnQuit = R.items.filter(i => /kiégett és felmondott/.test(i.text)).length;
+    let hit = (avgSt >= 80 ? 2 : avgSt >= 65 ? 1 : 0) + Math.min(1.5, outc * 0.75) + burnQuit * 1.5;
+    if (hit > 0) {
+      S.rep = clamp(S.rep - hit, 0, 100);
+      S.flags.badPlace = (S.flags.badPlace || 0) + 1;
+      if (S.flags.badPlace === 1 || S.flags.badPlace % 4 === 0) {
+        const why = [avgSt >= 65 ? `túlhajtott csapat (átlag ${Math.round(avgSt)} stressz)` : '', outc ? `kiközösített kolléga${outc > 1 ? 'k' : ''}` : '', burnQuit ? 'kiégéses felmondás' : ''].filter(Boolean).join(', ');
+        R.items.push(item('bad', `🗣️ Rossz munkahely hírébe kerültetek: ${why}. −${hit.toFixed(1).replace('.', ',')} hírnév. Ügyfelek és jelöltek is hallanak róla.`));
+      }
+    } else S.flags.badPlace = 0;
+  }
+
   // 11) befektetői tárgyalás
   if (fundTry) {
     if (chance(S, fundP)) { forced = { id: 'term', ctx: termsFor(S) }; R.items.push(item('good', 'Egy befektető ajánlatot tett!')); }
