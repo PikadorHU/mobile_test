@@ -109,6 +109,7 @@ p{margin:6px 0}
 .card.hot{border-color:var(--warn)}
 .card.dang{border-color:var(--bad)}
 .card.prod{border-color:#1f4f4a;background:linear-gradient(180deg,#0f1d1b,#111a14)}
+.card.giga{border-color:#6b5420;background:linear-gradient(180deg,#221c0c,#111a14)}
 .row{display:flex;gap:10px;align-items:center}
 .between{justify-content:space-between}
 .wrap{flex-wrap:wrap}
@@ -464,7 +465,27 @@ const CLIENTS = [
   ['Bástya Bank', 'Napfény Biztosító', 'Forint Takarék', 'Hídfő Logisztika'],
   ['Kárpát Telekom', 'Villámáram Zrt.', 'Délibáb Légitársaság']
 ];
-const TIER_REP = [3, 4, 6, 8, 11];
+const TIER_REP = [3, 4, 6, 8, 11, 22];
+// Gigaprojektek: ritkák, óriásiak, és csak felszereltséggel vállalhatók
+const GIGA = [
+  { type: 'Országos egészségügyi rendszer', client: 'Nemzeti Egészségügyi Hálózat', work: [320, 400], months: 9, rate: 560, req: { dc: true, people: 8 } },
+  { type: 'Banki core-rendszer cseréje', client: 'Kontinentális Bankcsoport', work: [300, 380], months: 8, rate: 580, req: { security: true, server: true, people: 7 } },
+  { type: 'Jegyrendszer egy világeseményre', client: 'Olimpiai Szervezőbizottság', work: [260, 340], months: 7, rate: 540, req: { servers: 3, security: true, people: 6 } }
+];
+const GIGA_REQ = {
+  dc: ['Saját adatközpont', S => !!(S.infra && S.infra.dc)],
+  security: ['Biztonsági rendszer', S => hasUpg(S, 'security')],
+  server: ['Build- és tesztszerver', S => hasUpg(S, 'server')],
+  servers: [n => `${n} saját szerver (vagy adatközpont)`, (S, n) => !!(S.infra && (S.infra.dc || (S.infra.servers || 0) >= n))],
+  people: [n => `Legalább ${n} fős csapat`, (S, n) => S.people.length >= n]
+};
+// a piac hangulata havonta: a kapcsolati háló (S.lead) tolja a jó irányba
+const MOODS = {
+  dry:    { name: 'Uborkaszezon', desc: 'Ebben a hónapban senki nem keresett meg.' },
+  cheap:  { name: 'Aprómunkák', desc: 'Csak kis, olcsó megkeresések jöttek.' },
+  normal: { name: 'Átlagos hónap', desc: '' },
+  hot:    { name: 'Pörög a piac', desc: 'Több és nagyobb megkeresés jött.' }
+};
 const TAGS = {
   urgent: { name: 'Sürgős', desc: '1 hónappal rövidebb határidő, +50% díj.', months: -1, pay: 1.5, w: 10 },
   risky:  { name: 'Kockázatos', desc: '+40% díj, de 30% eséllyel nem fizetik ki a végszámlát.', pay: 1.4, risk: 0.3, w: 8 },
@@ -766,13 +787,37 @@ function makeOffer(S, tier, tag, client) {
   return { id: ++S.uid, client: client || freshClient(S, tier), type: J.type, tier, work,
     months: Math.max(1, J.months + (T.months || 0)), pay: r100(work * J.rate * (T.pay || 1) * mod(S, 'pay')), tag: tag || null, expires: S.month + 1 };
 }
+// Kapcsolati háló (0–100): értékesítés, marketing és hírnév építi, havonta 20%-ot kopik.
+const leadOf = S => S.lead == null ? 10 : S.lead;
+function leadNext(S, sales) { return clamp(leadOf(S) * 0.8 + sales * 3 + MKT_LEADS[S.marketing] * 8 + S.rep / 10, 0, 100); }
+function moodOdds(S, lead) {
+  lead = lead == null ? leadOf(S) : lead;
+  const dry = Math.max(0.03, 0.15 - lead / 700), cheap = Math.max(0.05, 0.22 - lead / 450), hot = Math.min(0.35, 0.04 + lead / 300);
+  return { dry, cheap, hot, normal: 1 - dry - cheap - hot };
+}
+function gigaChance(S, lead) { lead = lead == null ? leadOf(S) : lead; return S.month < 8 || lead < 45 || stars(S) < 2 ? 0 : Math.min(0.12, (lead - 40) / 400 + stars(S) * 0.01); }
+function gigaReqs(S, o) { return Object.entries(o.req || {}).map(([k, v]) => { const R = GIGA_REQ[k]; return { k, text: typeof R[0] === 'function' ? R[0](v) : R[0], ok: R[1](S, v) }; }); }
+function makeGiga(S) {
+  const busy = new Set([...S.offers, ...S.projects].map(o => o.client));
+  const free = GIGA.filter(g => !busy.has(g.client)); if (!free.length) return null;
+  const G = pick(S, free), work = ri(S, G.work[0], G.work[1]);
+  return { id: ++S.uid, client: G.client, type: G.type, tier: 5, giga: true, work, months: G.months, req: G.req,
+    pay: r100(work * G.rate * mod(S, 'pay')), tag: null, expires: S.month + 2 };
+}
 function genOffers(S, sales) {
-  const exp = (0.8 + S.rep / 40 + sales / 5 + MKT_LEADS[S.marketing]) * (S.rival ? 1 - S.rival.str / 250 : 1) * (inCrisis(S) ? 0.6 : 1);
+  const lead = S.lead = leadNext(S, sales);
+  const O = moodOdds(S, lead), r = rnd(S);
+  const mood = S.mood = r < O.dry ? 'dry' : r < O.dry + O.cheap ? 'cheap' : r < O.dry + O.cheap + O.hot ? 'hot' : 'normal';
+  if (mood !== 'dry' && chance(S, gigaChance(S, lead))) { const g = makeGiga(S); if (g) { S.offers.unshift(g); S.gigaNews = g.id; } }
+  if (mood === 'dry') return;
+  const exp = (0.8 + S.rep / 40 + sales / 5 + MKT_LEADS[S.marketing] + (mood === 'hot' ? 1 : 0)) * (S.rival ? 1 - S.rival.str / 250 : 1) * (inCrisis(S) ? 0.6 : 1);
   let n = Math.floor(exp) + (chance(S, exp % 1) ? 1 : 0);
-  const mt = maxTier(S, sales);
+  const mt = mood === 'cheap' ? 0 : clamp(maxTier(S, sales) + (lead >= 60 ? 1 : 0) + (mood === 'hot' ? 1 : 0), 0, 4);
   while (n-- > 0 && S.offers.length < 6) {
-    const ws = []; for (let t = 0; t <= mt; t++) ws.push(1 + t * 0.6);
-    S.offers.push(makeOffer(S, wpick(S, ws), rollTag(S)));
+    const ws = []; for (let t = 0; t <= mt; t++) ws.push(1 + t * (0.4 + lead / 50));
+    const o = makeOffer(S, wpick(S, ws), mood === 'cheap' ? null : rollTag(S));
+    if (mood === 'cheap') o.pay = r100(o.pay * 0.85);
+    S.offers.push(o);
   }
 }
 
@@ -992,7 +1037,7 @@ function forecast(S) {
   const debtNext = clamp(S.debt + P.debt - P.maint, 0, 100);
   const recurring = prodInc - costs;
   return { P, proj, per, prod, next, inc, prodInc, costs, net: inc + prodInc - costs, cashEnd: S.cash + inc + prodInc - costs,
-    debtNext, dDebt: P.debt - P.maint, helpTo: P.helpTo, risk: incidentRisk(debtNext) * (upgSec(S) ? 0.75 : 1) * (S.infra && S.infra.dc ? 0.8 : 1) * (S.qa ? 0.7 : 1), sales: P.sales, maxTier: maxTier(S, P.sales),
+    debtNext, dDebt: P.debt - P.maint, helpTo: P.helpTo, risk: incidentRisk(debtNext) * (upgSec(S) ? 0.75 : 1) * (S.infra && S.infra.dc ? 0.8 : 1) * (S.qa ? 0.7 : 1), sales: P.sales, maxTier: clamp(maxTier(S, P.sales) + (leadNext(S, P.sales) >= 60 ? 1 : 0), 0, 4), leadN: leadNext(S, P.sales),
     runway: recurring < 0 ? Math.floor(Math.max(0, S.cash) / -recurring) : Infinity,
     fund: where(S, founder(S)) === 'fund' ? fundChance(S) : 0,
     support: { need: P.supportNeed, cap: P.maintWP, served: P.served, fees: supportFees(S) } };
@@ -1024,11 +1069,12 @@ function accept(S, id) {
     say(S, `Üzemeltetési szerződés: ${o.client}, ${fmt(o.fee)}/hó.`);
     return { ok: true, support: true };
   }
-  const up = r100(o.pay * 0.3);
+  if (o.giga) { const miss = gigaReqs(S, o).filter(x => !x.ok); if (miss.length) { S.offers.unshift(o); return fail('Még hiányzik: ' + miss.map(x => x.text).join(', ') + '.'); } }
+  const up = r100(o.pay * (o.giga ? 0.2 : 0.3));
   addCash(S, up, 'upfront');
   let work = o.work;
   if (S.flags.reuse) { work = Math.round(work * 0.75); S.flags.reuse = false; say(S, 'A korábbi kódot újrahasznosítottuk: 25%-kal kevesebb munka.'); }
-  const pr = { id: ++S.uid, client: o.client, type: o.type, tier: o.tier, work, done: 0, pay: o.pay, paid: up, tag: o.tag,
+  const pr = { id: ++S.uid, client: o.client, type: o.type, tier: o.tier, work, done: 0, pay: o.pay, paid: up, tag: o.tag, giga: !!o.giga,
     deadline: S.month + o.months - 1, late: 0, wp: 0, skillWP: 0, crunchWP: 0, started: S.month };
   S.projects.push(pr);
   S.stats.accepted++;
@@ -1572,7 +1618,7 @@ function endMonth(S) {
       if (pr.tag === 'risky' && chance(S, T.risk)) R.items.push(item('bad', `${pr.client} csődbe ment – a ${fmt(rest)} végszámla elúszott.`));
       else addCash(S, rest, 'final');
       S.rep = clamp(S.rep + rep, 0, 100);
-      S.stats.delivered++; S.lastShip = S.month; if (pr.tier >= 3) S.stats.bigDeal = (S.stats.bigDeal || 0) + 1;
+      S.stats.delivered++; S.lastShip = S.month; if (pr.tier >= 3) S.stats.bigDeal = (S.stats.bigDeal || 0) + 1; if (pr.giga) S.stats.giga = (S.stats.giga || 0) + 1;
       for (const p of team) p.ships = (p.ships || 0) + 1;
       const names = team.map(p => p.founder ? 'te' : p.name);
       R.items.push(item('good', `Leszállítva: ${pr.type} (${pr.client}) · ${qLabel(q)} munka · ${rep >= 0 ? '+' : ''}${rep.toFixed(1).replace('.', ',')} hírnév${names.length ? ' · ' + names.join(', ') + ' munkája' : ''}`));
@@ -1592,9 +1638,10 @@ function endMonth(S) {
     } else if (S.month >= pr.deadline) {
       pr.late++; S.stats.late++;
       if (pr.late >= 3) {
-        S.rep = clamp(S.rep - 8, 0, 100); S.stats.cancelled++;
+        const hit = pr.giga ? 20 : 8;
+        S.rep = clamp(S.rep - hit, 0, 100); S.stats.cancelled++;
         S.projects = S.projects.filter(x => x !== pr); freed.push(...team);
-        R.items.push(item('bad', `${pr.client} felbontotta a szerződést a csúszás miatt. −8 hírnév, a hátralévő díj elveszett.`));
+        R.items.push(item('bad', `${pr.client} felbontotta a szerződést a csúszás miatt. −${hit} hírnév, a hátralévő díj elveszett.`));
         say(S, `Elvesztettük: ${pr.type} (${pr.client}).`);
       } else {
         const pen = r100((pr.pay - pr.paid) * 0.15);
@@ -1807,7 +1854,10 @@ function endMonth(S) {
   }
   S.later = S.later.filter(l => l.at > S.month);
   S.offers = S.offers.filter(o => o.expires >= S.month);
+  S.gigaNews = null;
   genOffers(S, P.sales);
+  { const M = MOODS[S.mood]; if (M && M.desc) R.items.push(item(S.mood === 'hot' ? 'good' : S.mood === 'normal' ? 'info' : 'bad', `${M.name}: ${M.desc.charAt(0).toLowerCase() + M.desc.slice(1)} Kapcsolati háló: ${Math.round(S.lead)}/100.`)); }
+  if (S.gigaNews) { const g = S.offers.find(o => o.id === S.gigaNews); if (g) R.items.push(item('good', `Gigaprojekt! ${g.client} minket is meghívott: ${g.type}, ${fmt(g.pay)}. Két hónapod van felkészülni és elvállalni.`)); }
   refreshCands(S);
   for (const p of freed) if (S.people.includes(p)) autoAssign(S, p);
   for (const p of S.people) if (where(S, p) === 'bench' && p.assign.startsWith('p:')) autoAssign(S, p);
@@ -2345,7 +2395,7 @@ root.TycoonEngine = {
   KINDS, BRANDS, pname, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
   FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
   START_COST, START_WHAT, startCost, minStartCost, canStartNext, startNext, dropNext, nextReady, nextOn, NEXT_FROM, CARRY, SALE_SHARE, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
-  UPGRADES, upgradeList, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
+  UPGRADES, upgradeList, leadOf, leadNext, moodOdds, gigaChance, gigaReqs, MOODS, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
@@ -2799,9 +2849,26 @@ function viewWork(F) {
   const idle = S.people.filter(p => F.per[p.id].where === 'bench');
   const free = idle.reduce((a, p) => a + potential(p), 0);
   const expOffers = 0.8 + S.rep / 40 + F.sales / 5 + [0, 0.2, 0.4, 0.7, 1][S.marketing];
-  h += `<h2>Ajánlatok</h2><p class="small dim">Szabad kapacitás: <b class="${free ? 'g' : ''}">${idle.length ? `${idle.length} ember, kb. ${Math.round(free)} pont/hó` : 'nincs'}</b> · havonta kb. ${dec(expOffers)} új ajánlat, ${F.maxTier ? `legfeljebb ${F.maxTier}★-os munkák` : 'egyelőre csak kisebb munkák'}. Értékesítéssel és hírnévvel több és nagyobb jön.</p>`;
+  const ld = E.leadOf(S), ln = F.leadN, MO = E.moodOdds(S, ln), gc = E.gigaChance(S, ln), M = S.mood && E.MOODS[S.mood];
+  h += `<h2>Ajánlatok</h2>
+    <article class="card"><div class="row between"><b>Kapcsolati háló</b><span class="small">${Math.round(ld)} → <b class="${ln > ld + 0.5 ? 'g' : ln < ld - 0.5 ? 'w' : ''}">${Math.round(ln)}</b>/100</span></div>
+      <div class="bar"><i style="width:${Math.round(ln)}%"></i></div>
+      <p class="small dim">Értékesítés, marketing és hírnév építi, havonta kopik. Minél erősebb, annál ritkább az uborkaszezon, annál nagyobb munkák jönnek${ln >= 60 ? ' (most +1★)' : ' (60 felett +1★)'}.</p>
+      <div class="chips"><span class="chip w">Uborkaszezon ${Math.round(MO.dry * 100)}%</span><span class="chip w">Aprómunkák ${Math.round(MO.cheap * 100)}%</span><span class="chip g">Pörgés ${Math.round(MO.hot * 100)}%</span>${gc ? `<span class="chip g">Gigaprojekt ${Math.round(gc * 100)}%</span>` : '<span class="chip">Gigaprojekt: 8. hónaptól, 2★ és 45 háló felett</span>'}</div>
+      ${M ? `<p class="small" style="margin-top:6px">Ez a hónap: <b>${M.name}</b>${M.desc ? ' – ' + M.desc.charAt(0).toLowerCase() + M.desc.slice(1) : ''}</p>` : ''}</article>
+    <p class="small dim">Szabad kapacitás: <b class="${free ? 'g' : ''}">${idle.length ? `${idle.length} ember, kb. ${Math.round(free)} pont/hó` : 'nincs'}</b> · havonta kb. ${dec(expOffers)} új ajánlat, ${F.maxTier ? `legfeljebb ${F.maxTier}★-os munkák` : 'egyelőre csak kisebb munkák'}.</p>`;
   if (!S.offers.length) h += `<p class="empty">Most nincs ajánlat. Tegyél valakit értékesítésre, vagy növeld a hírnevet.</p>`;
   for (const o of S.offers) {
+    if (o.giga) {
+      const rq = E.gigaReqs(S, o), okAll = rq.every(x => x.ok), need = o.work / o.months;
+      h += `<article class="card giga"><div class="row between"><b>🏆 ${esc(o.type)}</b><span class="tag urgent">Gigaprojekt</span></div>
+        <div class="sub">${esc(o.client)}</div>
+        <div class="facts"><span><b>${o.work}</b> pont</span><span><b>${o.months}</b> hónap</span><span>kb. <b>${Math.ceil(need)}</b> pont/hó kell</span><span class="money">${fmt(o.pay)}</span></div>
+        <p class="small dim">Csak 20% előleg. Óriási hírnév, ha sikerül; ha felbontják, −20 hírnév.</p>
+        <ul class="small" style="margin:6px 0;padding-left:18px">${rq.map(x => `<li class="${x.ok ? 'g' : 'w'}">${x.ok ? '✔' : '✘'} ${esc(x.text)}</li>`).join('')}</ul>
+        <div class="row between" style="margin-top:8px"><span class="small dim">${o.expires <= S.month ? '<span class="w">Utolsó hónap, utána elmegy</span>' : `Lejár: ${o.expires}. hónap végén`}</span><button class="btn pri" data-act="accept" data-id="${o.id}" ${okAll ? '' : 'disabled'}>${okAll ? 'Elvállalom' : 'Még nem tudjuk'}</button></div></article>`;
+      continue;
+    }
     if (o.kind === 'support') {
       h += `<article class="card"><div class="row between"><b>Üzemeltetési szerződés</b><span class="tag support">Havidíjas</span></div>
         <div class="sub">${esc(o.client)}</div>
