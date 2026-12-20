@@ -161,7 +161,9 @@ Címkék (az ajánlatok felén):
 | Referencia | dupla hírnév, −15% díj |
 | Igényes | +20% díj, a minőség dupla súllyal számít |
 | Rugalmas | +1 hó határidő, −5% díj |
-| Csak hölgyek (ritka, a címkék ~4%-a) | +15% díj. Férfi kolléga csak női ruhában dolgozhat rajta: −20% tempó, +4 stressz/hó. A nemet a keresztnévből olvassuk ki (`FEMALE` lista). Az alapítóra nem vonatkozik, mert neki nincs megadva neme. |
+| Csak hölgyek (ritka, a címkék ~4%-a) | +15% díj. Férfi kolléga csak női ruhában dolgozhat rajta: −20% tempó, +4 stressz/hó. Mindenkinek van neme (`sex`), az alapítónak is. |
+
+**Nemek:** minden ember `sex` mezőt kap ('f'/'m'). Felvett embernél ez a keresztnévből jön (`FEMALE` lista), az alapítónál a kezdőképernyőn választott arcból: a 0–71. portré női, a 72–143. férfi. Arcválasztás nélkül a véletlen portréból adódik. A portré mindig a nemhez illik, a régi mentéseknél a nem betöltéskor pótlódik.
 
 **Fázisos projektek:**
 - A 100 pontos vagy nagyobb munkák fázisosak (a 3★-osak egy része és minden 4★-os): *Tervezés 🎨 (25%) → Fejlesztés (55%) → Tesztelés (20%)*.
