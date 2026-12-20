@@ -139,6 +139,8 @@ Következmények:
 | 3★ | Banki integráció, logisztikai rendszer | 85–120 | 5 hó | 390 € |
 | 4★ | Vállalatirányítási rendszer | 150–190 | 6 hó | 430 € |
 
+A táblázat csak példákat mutat. Összesen 100 féle munka van (`JOB_TIERS`), szintenként 14–22, a komolyaktól a nonszenszekig (kutyaugatás-fordító, időgép-időpontfoglaló). Mindegyiknek van egy egymondatos leírása, ez az ajánlaton dőlt betűvel látszik. A szint adja a határidőt és a pontdíjat, a pontszám-tartomány munkánként változik.
+
 Ajánlatok:
 - **Havi ajánlatszám** ≈ 0,8 + hírnév/40 + értékesítés/5 + marketing.
 - **Elérhető szint** = hírnévcsillagok, +1, ha az értékesítés legalább 4.
@@ -147,7 +149,7 @@ Ajánlatok:
 Projektek:
 - **Előleg:** a díj 30%-a azonnal. A többi leszállításkor jár.
 - **Csúszás:** havonta −2 hírnév és 15% kötbér a hátralévő díjból. Három késett hónap után az ügyfél felbontja a szerződést (−8 hírnév).
-- **Minőség:** az átlagos tudás emeli; a kódkáosz, a hajtás és a késés rontja. Ez dönti el a hírnévjutalmat és az üzemeltetési ajánlat esélyét.
+- **Minőség:** az átlagos tudás emeli; a kódkáosz, a hajtás és a késés rontja. Ha a csapat többet tudna, mint ami még hátravan (kihasználtság u = maradék / havi teljesítmény), és u 50% alá esik, laza a hónap: t = u / 0,5, stresszváltozás = alap × t + (−4) × (1 − t). 50% felett a szokásos stressz jár. Pl. 5 pont maradt, 17-et tudnának (u ≈ 29%): kb. +2,5 stressz +7 helyett; ha szinte nincs dolguk: −4. Ugyanez érvényes az MVP-re. A határidő előtti befejezés hónaponként +0,05 minőséget ad, legfeljebb két hónapig (+0,1). Ez dönti el a hírnévjutalmat és az üzemeltetési ajánlat esélyét.
 
 Címkék (az ajánlatok felén):
 
@@ -159,6 +161,27 @@ Címkék (az ajánlatok felén):
 | Referencia | dupla hírnév, −15% díj |
 | Igényes | +20% díj, a minőség dupla súllyal számít |
 | Rugalmas | +1 hó határidő, −5% díj |
+| Csak hölgyek (ritka, a címkék ~4%-a) | +15% díj. Férfi kolléga csak női ruhában dolgozhat rajta: −20% tempó, +4 stressz/hó. Mindenkinek van neme (`sex`), az alapítónak is. |
+
+**Nemek:** minden ember `sex` mezőt kap ('f'/'m'). Felvett embernél ez a keresztnévből jön (`FEMALE` lista), az alapítónál a kezdőképernyőn választott arcból: a 0–71. portré női, a 72–143. férfi. Arcválasztás nélkül a véletlen portréból adódik. A portré mindig a nemhez illik, a régi mentéseknél a nem betöltéskor pótlódik.
+
+**Fázisos projektek:**
+- A 100 pontos vagy nagyobb munkák fázisosak (a 3★-osak egy része és minden 4★-os): *Tervezés 🎨 (25%) → Fejlesztés (55%) → Tesztelés (20%)*.
+- A tervezési fázis grafikust kér. Ha nincs grafikus a projekten, csak 70%-os tempóban halad (a besegítők munkája is).
+- **Párhuzamos munkacsomagok:** a fejlesztési fázis annyi csomagra bomlik (*Backend, Felület, Integráció*, legfeljebb 3), ahány legalább 30 pontos rész kijön belőle. 2-nél kevesebb csomagnál nincs szétbontás: 109 pont alatt egyben marad, 165 ponttól 3 csomag. A munka egyenlően oszlik el.
+  - Mindenki egy csomagon dolgozik. A kártyán rögzíthető, különben az „auto” a legnagyobb lemaradásúra teszi.
+  - Az egyeztetési veszteség (Brooks, csapatvezető) csomagonként számít, tehát a szétterített csapat hatékonyabb.
+  - Akinek kész a csomagja, a hónap hátralévő részében 50%-kal segít a többinek. Ha minden csomag kész, a maradék teljes értékkel a tesztelésre megy.
+  - A fázis akkor zárul, ha minden csomag kész.
+  - Mérés: 1 fő ugyanannyi idő alatt végez, mint eddig. 2–3 fővel egy 100 pontos 3★-os munka kb. 10%-kal gyorsabb, az ügynökségi bot medián pontszáma változatlan (978k).
+- **Zászlóshajó-tender:** évente egyszer (a 6., 18., 30. … hónapban) érkezik, ha a hírnév legalább 2★, és nincs már ilyen ajánlat vagy futó projekt. Két hónapig él.
+  - Mérete 240–320 pont, a határidő 8 hónap, 480 €/pont. Fázisos és 3 csomagos.
+  - Jó leszállításért +12, kiválóért +18 extra hírnév jár a szokásoson felül.
+  - Ha az ügyfél a csúszás miatt felbontja: a díj 15%-a kötbér, és további −12 hírnév.
+  - Mérés (150 futás): az ügynökségi bot futásonként átlagosan 0,6-ot vállal el és 0,34-et szállít le, bukás nincs. A pontszámok változatlanok. A szimulátor kiírja a „zászlóshajó elvállalt/kész/bukott” számokat.
+- **Külsős grafikus:** a projektkártyán bérelhető a tervezési fázisra. Havidíja egy 3★-os grafikus bérének másfélszerese (Budapesten 3 150 €/hó). Teljes tempót ad, de design-bónuszt nem: az csak a saját grafikussal jár. A tervezés végén magától lejár, és közben bármikor lemondható.
+- Minden lezárt, nem utolsó fázis után 20% részszámla jár (30% előleg + 20% + 20% + 30% végszámla). Ettől jobb a pénzfolyam, és a grafikus felvétele a nagy munkáknál valódi döntés lesz.
+- Balansz (150 futás): a grafikust nem vevő ügynökségi bot medián pontszáma változatlan (971k), a bukott projektek átlaga 0,3-ról 0,7-re nőtt.
 
 **Üzemeltetési szerződés:**
 - Jó minőségű leszállítás után az ügyfél havidíjas üzemeltetést ajánlhat. A díj a projekt méretével nő, a szerződés 12 hónapos.
@@ -370,7 +393,7 @@ A játék pályákra bontott kampány, a Theme Hospitalhoz hasonlóan. Minden p�
 | 4. Szilícium-völgy – Hype-gép | 32 hónap | 2 fő, coworking, 120 000 € magvető pénz (80% a tiéd); nincs angyal-, seed- és A kör | a saját termékről és a trendekről szól: bérek ×2,2, bérleti díj ×2,5, díjak csak ×1,2 (ügyfélmunkával túlélni lehet, nyerni nem), piac ×2,5; a hype szorzó 1,6-ról 0,6-ra csökken 24 hónap alatt, és a termék cégérték-szorzója is ezzel szorzódik; **erős trendek** 10 havonta: a trendi típus +40% piac és +40% növekedés, a divatból épp kiment típus 6 hónapig −20% piac; dupla elcsábítás; MegaCorp Labs versenytárs; **mérföldkövek:** 8 000 € MRR a 8. hónapig (+300 000 €), 30 000 € MRR a 18. hónapig (+900 000 €), 60 000 € MRR a 28. hónapig; az első elmaradásnál hídkör (a részlet fele −20% részesedésért), kockázati hitel (18 hónap alatt 115%) vagy egyedül tovább, **a második elmaradás bukás**; **zuhanó bevétel:** a 10. hónaptól ha az MRR 3 hónapig a termék csúcsának 70%-a alatt van (új termék után 3 hónap türelmi idő), bukás; **hirdetésfáradás:** Nagy +15%, Óriási +25% havonta (legfeljebb 80%), kisebb kerettel havi 25%-ot pihen | 3,5 M / 8 M € |
 | 5. Szingapúr – Mentőakció | 3 év | átvett cég: 8 kiégett ember, 60 Kódkáosz, 30 hónapos gépek, futó hitel, 3 elégedetlen üzemeltetési ügyfél, gyenge Menzaapp | bérek ×0,9, díjak ×1,3, piac ×1,8, termékár ×0,8; válság a 20. hónaptól 5 hónapig | 2,5 M / 8 M € |
 | 6. Nemzetközi – Világcég | 3 év | 10 tapasztalt ember, 300 000 €, 55% részesedés, csúcson túli HR-szoftver (~150 000 € MRR), Globex versenytárs | bérek ×1,8, díjak ×1,7, piac ×2; válság a 18. hónaptól 6 hónapig; tőzsdei bevezetés (IPO) | 8 M / 34 M € |
-| 7. Budapest – Butikstúdió | 3 év | 3 fő, kis iroda, 30 000 €, 35 hírnév | **legfeljebb 6 fő**; díjak ×1,2; **pályacél:** legalább egy gigaprojekt (vállalatirányítási rendszer) leszállítása a 36. hónap végéig, különben a pálya elbukik; a 10., 18. és 26. hónapban biztosan jön gigaprojekt-ajánlat (ha még nincs); felvásárlási ajánlat csak a gigaprojekt után | 1,2 M / 4 M € |
+| 7. Budapest – Butikstúdió | 3 év | 3 fő, kis iroda, 30 000 €, 35 hírnév | **legfeljebb 6 fő**; díjak ×1,2; **pályacél:** legalább egy zászlóshajó-projekt leszállítása a 36. hónap végéig, különben a pálya elbukik; zászlóshajó-tender a 6., 14. és 22. hónapban, hírnévtől függetlenül (amíg nincs meg a cél); felvásárlási ajánlat csak a zászlóshajó után | 1 M / 3 M € |
 
 A 2. pályától a csillaghatárokat a szimulációk alapján úgy hangoltam, hogy a 3★-ot a legjobb bot-stratégia is csak kb. 10–25%-ban érje el.
 
@@ -535,8 +558,26 @@ A tabletes nézet részletei:
 A dolgozók nem csak statok:
 - **Háttér:** minden embernek van egy egysoros hobbija (jelöltkártyán, névjegyen, döntéseknél).
 - **Hűség-sáv (0–100%):** alacsony stressznél lassan nő, 70% fölötti stressznél csökken; a döntések (béremelés, szülői szabadság, saját ötlet) is mozgatják. 100%-nál 💚 hűséges (feleannyi felmondási esély), 60% alá esve elveszíti. A sáv már előtte is csökkenti a felmondás esélyét.
-- **Barátság és súrlódás:** akik kis csoportban (max. 3 fő) 6 hónapig együtt dolgoznak, összebarátkozhatnak (+5% teljesítmény, −1 stressz együtt). A „Súrlódás” esemény rossz viszonyt is szülhet (−10% tempó, +3 stressz együtt). Ha valaki elmegy, a barátai +5 stresszt kapnak.
+- **Irodai szappanopera (kapcsolati háló):** minden párnak van rokonszenve (−100…100) és rejtett kémiája. Aki együtt dolgozik, annál a kémia szerint sodródik a viszony (kis csoportban gyorsabban, stresszesen és büdös kolléga mellett rosszabb irányba). Állapotok:
+  - 🤝 **Barátok** (≥45): együtt +5% teljesítmény, −1 stressz.
+  - ⚡ **Nem bírják egymást** (≤−35): együtt −10%, +3 stressz.
+  - 😡 **Ki nem állhatják** (≤−65): az egyiküknek együtt vagy felére esik a teljesítménye, vagy +6 stressz havonta.
+  - ❤️ **Szerelmesek:** egyedülálló, kedvelő párok összejöhetnek. Együtt −3 stressz, de −15% tempó. Ha grafikus van a párban: +0,08 projektminőség, ×1,25 termékminőség-növekedés.
+  - 💔 **Szakítás:** havi 6%+ eséllyel (stresszel, idővel nő). Mindkettő +10 stressz, 3–5 hónapig úgy viselkednek, mint akik ki nem állhatják egymást, utána semlegesek, néha barátok, később újra összejöhetnek.
+- **Szokások, szagok:** havonta 14% eséllyel valaki halat hoz, büdös a lába, parfümben fürdik, hagymadiétázik… 1–3 hónapig a mellette dolgozók −10% tempó, +2 stressz.
+- **Pletykák:** a fordulatok (összejövés, szakítás) 1–3 hónappal előre készülnek, és többnyire pletykaként előre kiszivárognak. Mellettük légből kapott pletykák is terjednek; ha az élet utoléri őket, „beigazolódott” jelzést kapnak.
+- **Szóbeszéd:** kb. 600 semleges, abszurd pletyka (eladják a céget, beöltözött kutya, apáca volt, céges buli, a főnök, a befektetők, az ügyfelek (valódi ügyfélnévvel), a versenytárs (csak ha már megjelent), a gyakornokok, az iroda (garázsos és irodás változat külön), AI-félelmek, összeesküvés-elméletek…), havonta 50% eséllyel egy, hatás nélkül (a befektetősök csak akkor, ha már van befektető); 550 bejegyzésen belül nem ismétlődik.
+- **Beilleszkedés:** a kollégákkal mért átlagos rokonszenv. −25 alatt kiközösítik: +4 stressz havonta, egyre nagyobb felmondási esély (max. 25%), „Aláírásgyűjtés” esemény az elküldéséért.
+- **Új események:** Aláírásgyűjtés, Panasz érkezett (szag/szokás), Irodai románc, Féltékenység.
+- **Felület:** külön „Iroda” fül (háromoszlopos tableten a Csapat oszlop alján): körbe rendezett háló színes szálakkal, kijelöléssel, kapcsolatlista, beilleszkedés-rangsor, pletykafal. A dolgozói kártyán a kollégákkal való viszony lenyitható („👥 Viszonya a kollégákkal”), alapból csukva. A beosztásban az avatar jobb felső sarkában ❤️/💔/😡/⚡/🤢 jelzi, ha valaki épp a párjával, exével, ellenségével vagy egy büdös kollégával dolgozik. Ha valaki elmegy, a barátai +5, a párja +15 stresszt kap.
 - **Mérföldkövek:** 🎖️ Veterán (12 hó), 🏛️ Törzstag (24 hó), 📦 Szállító (8 projekt), 🧙 Guru (5★), és eseményekből becenév (Tűzoltó, Ötletgyár).
 - **Személyes események:** babát vár (3 hó szülői szabadság), esküvő, saját ötlet, hős a hétvégén, súrlódás.
 - **Döntéskártya:** minden emberes döntésnél látszik az érintett arca, bére (és ha alacsony, a piaci bér), stressze, hűsége, ideje a cégnél, barátai.
 - **Búcsú:** felmondáskor és elbocsátáskor összegzés arról, mit hagy maga után.
+
+## Bejövő projektek: kapcsolati háló, piaci hangulat, gigaprojektek
+
+- **Kapcsolati háló (0–100):** havonta 20%-ot kopik; az értékesítés (×3), a marketing és a hírnév (/10) tölti. 60 felett +1★ a legnagyobb ajánlható munkán, és erősebben húz a nagyobb munkák felé.
+- **Piaci hangulat (havi dobás):** uborkaszezon (nincs ajánlat), aprómunkák (csak kis, 15%-kal olcsóbb munka), átlagos, pörgés (+1 ajánlat, +1★). Az esélyeket a háló tolja: 10-es hálónál ~14% uborkaszezon / ~20% aprómunka / ~7% pörgés, 70-esnél 5% / 7% / 27%. Az esélyek a Munka fülön előre látszanak.
+- **Gigaprojekt:** a 8. hónaptól, 2★ hírnévvel és 45 feletti hálóval havi 1–12% eséllyel. 260–400 pont, 7–9 hónap, ~150–220 ezer €, csak 20% előleg. Feltételhez kötött (adatközpont, biztonsági rendszer, build-szerver, saját szerverek, csapatlétszám); amíg hiányzik valami, nem vállalható. 2 hónapig él. Leszállítva +22 hírnév alapból, felbontva −20.
+- A balanszszimulátorban az eredmények a korábbi szóráson belül maradtak; a botok gigaprojektet szinte sosem teljesítenek, mert nem építik ki a feltételeket. Ez szándékos.

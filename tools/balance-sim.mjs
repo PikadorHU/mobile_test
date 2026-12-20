@@ -131,7 +131,7 @@ function smartTurn(E, S, cfg, T) {
   for (const o of S.offers.slice().sort((a, b) => b.tier - a.tier || b.pay / b.work - a.pay / a.work)) {
     if (o.kind === 'support') { if (S.people.length >= 3) { E.accept(S, o.id); T.dec++; } continue; }
     if (o.tag === 'risky' && S.cash < 15000) continue;
-    const G = E.LV && E.LV(S).giga, needGiga = G && o.tier >= G.tier && (S.stats.giga || 0) < G.need && !S.projects.some(pr => pr.tier >= G.tier);
+    const FG = E.LV && E.LV(S).flagGoal, needGiga = FG && o.flag && (S.stats.flagship || 0) < FG.need && !S.projects.some(pr => pr.flag);
     if (needGiga || committed(S) + o.work / o.months <= clientCap() * cfg.slack) { E.accept(S, o.id); T.dec++; }
   }
   // felvétel
@@ -241,13 +241,13 @@ export function report(E, strat, N, opts = {}) {
     const { S, T } = runGame(E, strat, 7000 + i * 13, opts);
     for (const k in T.events) evc[k] = (evc[k] || 0) + T.events[k];
     for (const g in S.goals) { goalAt[g] = goalAt[g] || []; goalAt[g].push(S.goals[g]); }
-    res.push({ stars: S.over.stars, over: S.over.reason, score: S.over.score, month: S.over.month, mrr: S.stats.peakMrr, team: S.people.length, quit: S.stats.quit, inc: S.stats.incidents, deliv: S.stats.delivered, late: S.stats.cancelled, eq: S.equity, idle: T.idle / Math.max(1, T.turns), product: !!S.product, live: E.live(S), loans: T.loans, ach: S.over.ach.length, val: S.over.val.total, pivots: S.stats.pivots, fit: S.product && S.product.fit || 0 });
+    res.push({ stars: S.over.stars, over: S.over.reason, score: S.over.score, month: S.over.month, mrr: S.stats.peakMrr, team: S.people.length, quit: S.stats.quit, inc: S.stats.incidents, deliv: S.stats.delivered, late: S.stats.cancelled, eq: S.equity, idle: T.idle / Math.max(1, T.turns), product: !!S.product, live: E.live(S), loans: T.loans, ach: S.over.ach.length, val: S.over.val.total, pivots: S.stats.pivots, fit: S.product && S.product.fit || 0, fa: S.stats.flagAcc || 0, fd: S.stats.flagship || 0, ff: S.stats.flagFail || 0 });
   }
   const by = r => res.filter(x => x.over === r).length / N * 100;
   const sc = res.map(r => r.score);
   const bk = res.filter(r => r.over === 'bankrupt');
   const avg = k => res.reduce((a, r) => a + r[k], 0) / N;
-  console.log(`${strat.padEnd(9)} csőd ${by('bankrupt').toFixed(0).padStart(3)}% (átl. ${bk.length ? Math.round(bk.reduce((a, r) => a + r.month, 0) / bk.length) : '-'}. hó) · exit ${by('exit').toFixed(0).padStart(2)}% · pont p10/p50/p90 ${fmtK(pct(sc, .1))}/${fmtK(pct(sc, .5))}/${fmtK(pct(sc, .9))} · átl ${fmtK(avg('score'))} · MRR ${fmtK(avg('mrr'))} · élő termék ${(res.filter(r => r.live).length / N * 100).toFixed(0)}% · csapat ${avg('team').toFixed(1)} · felmondás ${avg('quit').toFixed(1)} · hiba ${avg('inc').toFixed(1)} · szállít ${avg('deliv').toFixed(1)} · bukott ${avg('late').toFixed(1)} · tulaj ${(avg('eq') * 100).toFixed(0)}% · pivot ${avg('pivots').toFixed(2)} · üres kör ${(avg('idle') * 100).toFixed(0)}%`);
+  console.log(`${strat.padEnd(9)} csőd ${by('bankrupt').toFixed(0).padStart(3)}% (átl. ${bk.length ? Math.round(bk.reduce((a, r) => a + r.month, 0) / bk.length) : '-'}. hó) · exit ${by('exit').toFixed(0).padStart(2)}% · pont p10/p50/p90 ${fmtK(pct(sc, .1))}/${fmtK(pct(sc, .5))}/${fmtK(pct(sc, .9))} · átl ${fmtK(avg('score'))} · MRR ${fmtK(avg('mrr'))} · élő termék ${(res.filter(r => r.live).length / N * 100).toFixed(0)}% · csapat ${avg('team').toFixed(1)} · felmondás ${avg('quit').toFixed(1)} · hiba ${avg('inc').toFixed(1)} · szállít ${avg('deliv').toFixed(1)} · bukott ${avg('late').toFixed(1)} · tulaj ${(avg('eq') * 100).toFixed(0)}% · pivot ${avg('pivots').toFixed(2)} · üres kör ${(avg('idle') * 100).toFixed(0)}% · zászlóshajó elvállalt/kész/bukott ${avg('fa').toFixed(2)}/${avg('fd').toFixed(2)}/${avg('ff').toFixed(2)}`);
   if (opts.goals) console.log('   célok (hónap, elérési arány):', E.GOALS.map(g => goalAt[g.id] ? `${g.id} ${Math.round(goalAt[g.id].reduce((a, b) => a + b, 0) / goalAt[g.id].length)}. (${Math.round(goalAt[g.id].length / N * 100)}%)` : `${g.id} –`).join(' · '));
   if (opts.events) console.log('   események:', Object.entries(evc).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${(v / N).toFixed(2)}`).join(' '));
   return res;
