@@ -18,6 +18,7 @@ A játék motorja DOM nélkül is fut, így robotok több száz futást lejátsz
 node tools/balance-sim.mjs manager.html 300                 # minden stratégia
 node tools/balance-sim.mjs manager.html 300 agency product  # csak ezek
 GOALS=1 EV=1 node tools/balance-sim.mjs manager.html 100    # célok időzítése, események
+LV=grow node tools/balance-sim.mjs manager.html 200 vc        # egy pálya (kulcs: garage, grow, berlin, sv, asia, global, boutique), csillagarányokkal
 ```
 
 ## Egyéb fájlok
