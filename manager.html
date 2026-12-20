@@ -285,6 +285,14 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;border-radius:12px;bo
 .ach span{font-size:13px;padding:4px 10px;border-radius:999px;background:#1b2a20;color:var(--dim)}
 .ach span.on{background:#12301e;color:var(--acc)}
 .ach span.new{background:var(--acc);color:var(--acc-ink);font-weight:800}
+.trophies{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.trophy{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);text-align:center;font-size:12px;color:var(--dim)}
+.trophy .ti{font-size:30px;line-height:1}
+.trophy.off .ti{filter:grayscale(1) brightness(.35)}
+.trophy.t1:not(.off){border-color:#a9713f}.trophy.t2:not(.off){border-color:#b9c4cc}.trophy.t3:not(.off){border-color:var(--warn)}
+.trophy:not(.off) b{color:var(--ink)}
+.trophy.new{box-shadow:0 0 0 2px var(--acc)}
+.trophy .tc{position:absolute;top:4px;right:6px;font-size:11px;font-weight:800;color:var(--warn)}
 details{margin:12px 0}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 .rules li{margin:6px 0;color:var(--dim)}
@@ -1046,7 +1054,33 @@ const LEVELS = [
     start: { cash: 30000, rep: 35, office: 2, team: [[3, 'precis'], [3, 'gyors']], offers: [1, 2, 0] },
     stars: [1, 1000000, 4000000] }
 ];
-const LV = S => LEVELS.find(l => l.key === S.level) || LEVELS[0];
+// ---------- végtelen mód: mindig garázsból, véletlen város és kezdőtőke, egy fővel ----------
+// k: a városban szokásos eredmény a budapestihez képest (szimulátorral mérve) – a csillaghatárokat ezzel szorozzuk,
+// hogy ne a sorsolt város döntse el a csillagot
+const ENDLESS_CITIES = [
+  { key: 'bp', city: 'Budapest', k: 1, mod: {} },
+  { key: 'deb', city: 'Debrecen', k: 1.1, mod: { wage: 0.8, rent: 0.7, pay: 0.85, market: 0.85 } },
+  { key: 'vie', city: 'Bécs', k: 1.1, names: ['de', 0.15], mod: { wage: 1.3, rent: 1.3, pay: 1.3, market: 1.2, price: 1.1 } },
+  { key: 'ber', city: 'Berlin', k: 1.3, names: ['de', 0.22], clients: 'berlin', mod: { wage: 1.6, rent: 1.4, pay: 1.5, market: 1.5, price: 1.3, fire: 3, crunch: 1.4 } },
+  { key: 'sv', city: 'Szilícium-völgy', k: 0.75, names: ['us', 0.4], clients: 'sv', mod: { wage: 2.2, rent: 2.5, pay: 1.2, market: 2.5, price: 1.2, crunch: 0.8 } },
+  { key: 'sg', city: 'Szingapúr', k: 1.35, names: ['sg', 0.25], clients: 'asia', mod: { wage: 0.9, rent: 1.1, pay: 1.3, market: 1.8, price: 0.8 } }
+];
+const ENDLESS_STARS = [1, 300000, 1800000];
+const ENDLESS_CASH = [3000, 12000];   // minimális kezdőtőke, a városi bérszorzóval
+const ENDLESS_RIVALS = ['Kódkovács Kft.', 'Bitbanda Zrt.', 'Startup Stúdió', 'Felhőfarm Kft.', 'Appmester Kft.'];
+function makeEndless(S, city) {
+  const C = ENDLESS_CITIES.find(c => c.key === city) || pick(S, ENDLESS_CITIES), base = ri(S, ENDLESS_CASH[0] / 500, ENDLESS_CASH[1] / 500) * 500;
+  const cash = Math.round(base * (C.mod.wage || 1) / 100) * 100;
+  // kevés pénz = nehezebb: a csillaghatár legfeljebb 15%-kal csökken
+  const diff = C.k * (1 - 0.15 * (ENDLESS_CASH[1] - base) / (ENDLESS_CASH[1] - ENDLESS_CASH[0]));
+  const rival = chance(S, 0.5) ? { at: ri(S, 8, 20), name: pick(S, ENDLESS_RIVALS), str: ri(S, 15, 30) } : null;
+  const src = C.clients && LEVELS.find(l => l.key === C.clients);
+  return { key: 'endless', n: 1, endless: true, cityKey: C.key, city: C.city, name: 'Végtelen mód', months: MONTHS, bonus: true, mod: { ...C.mod }, names: C.names || null,
+    clients: src ? src.clients : null, rival, cash, diff: Math.round(diff * 100) / 100,
+    stars: ENDLESS_STARS.map((t, i) => i ? Math.round(t * diff / 10000) * 10000 : t),
+    story: `Új kör, új garázs – ezúttal ${C.city}. Egyedül vagy, ${fmt(cash)} a zsebedben. Három éved van: túlélni, felépíteni, vagy eladni.` };
+}
+const LV = S => S.lvx || LEVELS.find(l => l.key === S.level) || LEVELS[0];
 const mod = (S, k) => (LV(S).mod || {})[k] || 1;
 const months = S => LV(S).months;
 const BONUSES = ['tip', 'ref', 'cand', 'reuse', 'press'];
@@ -1211,7 +1245,7 @@ const NAME_POOLS = {
 };
 const LEVEL_NAMES = { berlin: ['de', 0.22], sv: ['us', 0.4], asia: ['sg', 0.25], global: [null, 1] };
 function rollName(S) {
-  const [pool, mixP] = LEVEL_NAMES[S.level] || ['hu', 0];
+  const [pool, mixP] = LEVEL_NAMES[S.level] || LV(S).names || ['hu', 0];
   if (rnd(S) < mixP) { const [first, last] = pick(S, NAME_POOLS.mix); return { first, last }; }
   let P = NAME_POOLS[pool];
   if (Array.isArray(P)) { const r = rnd(S); P = P[r < 0.6 ? 0 : r < 0.8 ? 1 : 2]; } // Szingapúr: kínai / maláj / indiai
@@ -1329,8 +1363,13 @@ function newGame(o) {
   S.people.push(makePerson(S, { founder: true, name: 'Te', skill: F.skill, trait: F.trait, salary: 0, stress: 0 }));
   S.offers.push(makeOffer(S, 0, null)); S.offers.push(makeOffer(S, 0, chance(S, 0.5) ? 'flex' : null));
   if (L.start) setupLevel(S, L, o);
+  if (o.endless) {
+    S.lvx = makeEndless(S, o.city); S.level = 'endless'; S.run = o.run || 1;
+    S.cash = S.lvx.cash;
+    S.offers = []; S.offers.push(makeOffer(S, 0, null)); S.offers.push(makeOffer(S, 0, chance(S, 0.5) ? 'flex' : null));
+  }
   S.candidates = []; S.candidates = makeCandidates(S);
-  say(S, L.story);
+  say(S, LV(S).story);
   return S;
 }
 function setupLevel(S, L, o) {
@@ -3240,6 +3279,32 @@ const ACH = [
   { id: 'saas', name: 'SaaS-király', desc: 'Legalább 50 000 € MRR.', check: S => S.stats.peakMrr >= 50000 },
   { id: 'phoenix', name: 'Főnixmadár', desc: 'Mínuszból kapaszkodtál vissza.', check: S => S.stats.comeback }
 ];
+// ---------- trófeák (végtelen mód): futásonként gyűjthetők, a trófeafalon számlálóval ----------
+// tier: 1 bronz, 2 ezüst, 3 arany · meta: true = a felület számolja több futásból
+const TROPHIES = [
+  { id: 'gold', tier: 3, icon: '🏆', name: 'Aranygarázs', desc: '3★ egy végtelen pályán.', check: (S, o) => o.stars >= 3 },
+  { id: 'silver', tier: 2, icon: '🥈', name: 'Ezüstgarázs', desc: '2★ egy végtelen pályán.', check: (S, o) => o.stars === 2 },
+  { id: 'survive', tier: 1, icon: '🛡️', name: 'Túlélő', desc: 'Kihúztad a 3 évet csőd és eladás nélkül.', check: (S, o) => o.reason === 'end' },
+  { id: 'exit', tier: 2, icon: '🤝', name: 'Felvásárolva', desc: 'Eladtad a céget.', check: (S, o) => o.reason === 'exit' },
+  { id: 'quickexit', tier: 3, icon: '⚡', name: 'Villámexit', desc: 'Eladtad a céget a 18. hónap előtt.', check: (S, o) => o.reason === 'exit' && o.month < 18 },
+  { id: 'bankrupt', tier: 1, icon: '💸', name: 'Tanulópénz', desc: 'Csődbe ment a céged. Ez is tapasztalat.', check: (S, o) => o.reason === 'bankrupt' },
+  { id: 'lastgasp', tier: 2, icon: '⏳', name: 'Az utolsó hónapokban', desc: 'Csőd a 30. hónap után – majdnem sikerült.', check: (S, o) => o.reason === 'bankrupt' && o.month >= 30 },
+  { id: 'unicorn', tier: 3, icon: '🦄', name: 'Egyszarvú', desc: 'Legalább 5 M € részesedés egy futásból.', check: (S, o) => o.score >= 5e6 },
+  { id: 'million', tier: 2, icon: '💰', name: 'Milliomos', desc: 'Legalább 1 M € részesedés egy futásból.', check: (S, o) => o.score >= 1e6 },
+  { id: 'solo', tier: 3, icon: '🐺', name: 'Magányos farkas', desc: 'Senkit sem vettél fel, és mégis 1 M € fölé jutottál.', check: (S, o) => S.stats.hired === 0 && o.score >= 1e6 },
+  { id: 'poor', tier: 3, icon: '🪙', name: 'A semmiből', desc: '3★ a legkisebb kezdőtőkék egyikével.', check: (S, o) => o.stars >= 3 && LV(S).cash <= ENDLESS_CASH[0] * 1.5 * (LV(S).mod.wage || 1) },
+  { id: 'saas', tier: 2, icon: '🔁', name: 'Előfizetéses gépezet', desc: 'Legalább 30 000 € MRR.', check: S => S.stats.peakMrr >= 30000 },
+  { id: 'bigteam', tier: 1, icon: '👥', name: 'Nagy csapat', desc: 'Legalább 10 fő a végén.', check: S => S.people.length >= 10 },
+  { id: 'family', tier: 2, icon: '🏡', name: 'Családi cég', desc: 'Legalább 5 felvétel, senki sem ment el.', check: S => S.stats.hired >= 5 && S.stats.quit === 0 && S.stats.fired === 0 },
+  { id: 'clean', tier: 2, icon: '🧹', name: 'Patyolat kód', desc: 'A végén 10 alatti Kódkáosz legalább 4 fővel.', check: (S, o) => o.reason !== 'bankrupt' && S.debt < 10 && S.people.length >= 4 },
+  { id: 'phoenix', tier: 2, icon: '🔥', name: 'Főnix', desc: 'Mínuszból kapaszkodtál vissza.', check: (S, o) => S.stats.comeback && o.reason !== 'bankrupt' },
+  { id: 'rival', tier: 2, icon: '⚔️', name: 'Legyőzött versenytárs', desc: 'Volt versenytárs, és mégis 2★ vagy jobb lett.', check: (S, o) => !!LV(S).rival && o.stars >= 2 },
+  { id: 'flawless', tier: 3, icon: '💎', name: 'Hibátlan', desc: 'Egyetlen éles hiba és bukott projekt nélkül, legalább 10 leszállított projekttel.', check: (S, o) => o.reason !== 'bankrupt' && S.stats.incidents === 0 && S.stats.cancelled === 0 && S.stats.delivered >= 10 },
+  { id: 'streak3', tier: 2, icon: '📈', name: 'Sorozat', desc: 'Három futás egymás után csőd nélkül.', meta: true },
+  { id: 'globe', tier: 3, icon: '🌍', name: 'Világjáró', desc: 'Mind a hat városban legalább 2★.', meta: true },
+  { id: 'veteran', tier: 1, icon: '🎖️', name: 'Veterán', desc: '10 lejátszott végtelen pálya.', meta: true }
+];
+function trophiesFor(S, o) { return TROPHIES.filter(t => !t.meta && (() => { try { return t.check(S, o); } catch (e) { return false; } })()).map(t => t.id); }
 function star3Ok(S) { const c = LV(S).star3; if (!c || !S.people) return true; return (c.debt == null || S.debt < c.debt) && (!c.noLoan || !S.loan); }
 function starsFor(S, o) { if (o.over) o = { reason: o.over, score: o.score }; const t = LV(S).stars || [1, 3e5, 1e6]; if (o.reason === 'bankrupt' || o.reason === 'failed') return 0; return o.score >= t[2] && star3Ok(S) ? 3 : o.score >= t[1] ? 2 : 1; }
 function finish(S) {
@@ -3251,6 +3316,7 @@ function finish(S) {
   o.val = V; o.month = S.month; o.rank = rankFor(o.score);
   o.stars = starsFor(S, o);
   if (o.reason === 'failed') o.rank = 'A befektető kiszállt';
+  if (LV(S).endless) o.trophies = trophiesFor(S, o);
   o.ach = ACH.filter(a => { try { return a.check(S); } catch (e) { return false; } }).map(a => a.id);
   say(S, o.reason === 'failed' ? 'A befektető kiszállt, a pályának vége.' : o.reason === 'ipo' ? `Tőzsdén vagyunk! A részed: ${fmtK(o.score)}.` : o.reason === 'bankrupt' ? 'A cég csődbe ment.' : o.reason === 'exit' ? `Eladtad a céget. A részed: ${fmtK(o.score)}.` : `Letelt a(z) ${months(S) % 12 ? months(S) + ' hónap' : months(S) / 12 + ' év'}. A részed: ${fmtK(o.score)}.`);
   return o;
@@ -3263,7 +3329,7 @@ root.TycoonEngine = {
   FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, HOBBY_CATS, FACTS, hobCat, sameHobby, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, partnerOf, exesOf, relOf, relS, rels, REL, QUIRKS, quirkOf, fitOf, fitLabelP, outcastRisk, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
   START_COST, START_WHAT, startCost, minStartCost, canStartNext, startNext, dropNext, nextReady, nextOn, NEXT_FROM, CARRY, SALE_SHARE, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
   UPGRADES, upgradeList, leadOf, leadNext, moodOdds, gigaChance, gigaReqs, MOODS, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
-  LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
+  LEVELS, ENDLESS_CITIES, TROPHIES, trophiesFor, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
   setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, FLAG, dressedUp, isFem, AV_HALF, FEMALE, LADIES_WORK, LADIES_STRESS, phaseOf, inDesign, extCost, setExt, setPkg, SPILL, pkgCount, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
@@ -3295,6 +3361,7 @@ let S = null;
 const ui = { tab: 'work', confirm: null, founder: 'coder', name: '', F: null, level: null };
 let meta = loadMeta();
 if (!meta.camp) meta.camp = { stars: {}, best: {} };
+if (!meta.inf) meta.inf = defInf();
 if (meta.finished > 0 && !meta.camp.stars.garage) meta.camp.stars.garage = meta.best >= 1e6 ? 3 : meta.best >= 3e5 ? 2 : 1;   // régi mentésekből
 // pálya-segédek
 function lvOpen(L) { return !L.soon; }   // minden pálya nyitva
@@ -3303,7 +3370,8 @@ function yearsOf(L) { return L.months / 12; }
 function durText(m) { return m % 12 ? `${m} hónap` : `${m / 12} év`; }
 
 // ---------- tárolás (localStorage hiányában is működik) ----------
-function defMeta() { return { best: 0, runs: 0, finished: 0, ach: {}, hints: {}, sound: true, vibe: true, daily: {}, camp: { stars: {}, best: {} } }; }
+function defMeta() { return { best: 0, runs: 0, finished: 0, ach: {}, hints: {}, sound: true, vibe: true, daily: {}, camp: { stars: {}, best: {} }, inf: defInf() }; }
+function defInf() { return { runs: 0, streak: 0, best: 0, tro: {}, cities: {}, hist: [] }; }
 function loadMeta() { try { return Object.assign(defMeta(), JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch (e) { return defMeta(); } }
 function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) { /* nincs tárhely */ } }
 function save() { try { if (S && !S.over) localStorage.setItem(SAVE_KEY, JSON.stringify(S)); else localStorage.removeItem(SAVE_KEY); } catch (e) { /* nincs tárhely */ } }
@@ -4106,7 +4174,7 @@ function viewCompany(F) {
   h += `<h2>Beállítások</h2><article class="card">
     <label class="sw"><span>Hangok</span><input type="checkbox" data-act="sound" ${meta.sound ? 'checked' : ''}></label>
     <label class="sw"><span>Rezgés (ha a telefon tudja)</span><input type="checkbox" data-act="vibe" ${meta.vibe ? 'checked' : ''}></label>
-    <div class="row between wrap" style="margin-top:8px"><span class="small dim">${S.daily ? `Napi kihívás (${esc(S.daily)})` : `Játékszám: ${S.seed}`}</span>${ui.confirm === 'quit' ? `<span class="row"><button class="btn dang sm" data-act="quitok">Feladom, új játék</button><button class="btn sm" data-act="noquit">Mégse</button></span>` : `<button class="btn sm" data-act="quit">Új játék</button>`}</div></article>`;
+    <div class="row between wrap" style="margin-top:8px"><span class="small dim">${S.daily ? `Napi kihívás (${esc(S.daily)})` : E.LV(S).endless ? `∞ ${S.run}. pálya · ${esc(E.LV(S).city)} · játékszám: ${S.seed}` : `Játékszám: ${S.seed}`}</span>${ui.confirm === 'quit' ? `<span class="row"><button class="btn dang sm" data-act="quitok">Feladom, új játék</button><button class="btn sm" data-act="noquit">Mégse</button></span>` : `<button class="btn sm" data-act="quit">Új játék</button>`}</div></article>`;
   return h;
 }
 
@@ -4396,6 +4464,8 @@ function startScreen() {
     <h3>Az arcod</h3><div class="faces" role="radiogroup" aria-label="Az arcod">${Array.from({ length: 144 }, (_, i) => `<button class="face" role="radio" data-act="face" data-k="${i}" aria-checked="${meta.face === i}" aria-label="${i + 1}. arc">${avatar({ face: i }, 44)}</button>`).join('')}</div>
     <h3>A céged neve</h3><input type="text" id="coName" maxlength="24" value="${esc(ui.name)}" aria-label="Cégnév">
     <div style="display:grid;gap:8px;margin-top:14px"><button class="btn ${saved ? '' : 'pri'} big" data-act="newgame" ${saved ? '' : 'data-focus'}>Indulás · ${esc(E.LEVELS.find(l => l.key === ui.level).city)}</button>
+    <button class="btn big" data-act="endless">∞ Végtelen mód · ${meta.inf.runs + 1}. pálya${meta.inf.streak ? ` · ${meta.inf.streak} csőd nélküli sorozat` : ''}</button>
+    <button class="btn big" data-act="wall">🏆 Trófeafal · ${Object.keys(meta.inf.tro).length}/${E.TROPHIES.length}</button>
     <button class="btn big" data-act="newgame" data-daily="${dkey}">Napi kihívás (garázs) · ${dkey}${meta.daily[dkey] != null ? ` · legjobb: ${fmtK(meta.daily[dkey])}` : ''}</button></div>
     <details><summary>Hogyan játssz?</summary><ul class="rules">
       <li>Minden kör egy hónap. Oszd be az embereket: ügyfélprojekt, saját termék, értékesítés, karbantartás vagy szabadság.</li>
@@ -4416,6 +4486,7 @@ function showEnd() {
     if (o.score > meta.best) meta.best = o.score;
     for (const a of o.ach) if (!meta.ach[a]) { meta.ach[a] = 1; newAch.push(a); }
     if (S.daily) meta.daily[S.daily] = Math.max(meta.daily[S.daily] || 0, o.score);
+    else if (E.LV(S).endless) endlessMeta(o);
     else {
       const k = E.LV(S).key;
       ui.prevStars = meta.camp.stars[k] || 0;
@@ -4430,7 +4501,11 @@ function showEnd() {
   const L = E.LV(S), nextL = E.LEVELS[L.n];
   const head = o.reason === 'failed' ? 'A befektető kiszállt' : o.reason === 'ipo' ? 'Tőzsdén vagytok!' : o.reason === 'bankrupt' ? 'Csődbe ment a cég' : o.reason === 'exit' ? 'Eladtad a céget!' : `Letelt a(z) ${durText(L.months)}`;
   const t = L.stars || [1, 3e5, 1e6];
-  const starBox = S.daily ? '' : `<div class="card"><div class="row between"><b>${L.n}. pálya · ${esc(L.city)}</b>${starRow(o.stars || 0)}</div>
+  const inf = !!L.endless;
+  const troBox = inf ? `<div class="card"><div class="row between"><b>∞ ${S.run}. pálya · ${esc(L.city)}</b>${starRow(o.stars || 0)}</div>
+    <p class="small dim" style="margin:6px 0 8px">1★ túlélés · 2★ ${fmtK(t[1])} · 3★ ${fmtK(t[2])} részesedés · sorozat: ${meta.inf.streak}</p>
+    <div class="trophies">${(o.gotTro || []).map(id => E.TROPHIES.find(x => x.id === id)).map(x => `<div class="trophy t${x.tier} ${o.newTro.includes(x.id) ? 'new' : ''}"><span class="ti" aria-hidden="true">${x.icon}</span><b>${esc(x.name)}</b><span>${o.newTro.includes(x.id) ? 'Új trófea!' : esc(x.desc)}</span></div>`).join('') || '<p class="small dim">Ezúttal nem jött trófea.</p>'}</div></div>` : '';
+  const starBox = inf ? troBox : S.daily ? '' : `<div class="card"><div class="row between"><b>${L.n}. pálya · ${esc(L.city)}</b>${starRow(o.stars || 0)}</div>
     <p class="small dim" style="margin:6px 0 0">1★ túlélés · 2★ ${fmtK(t[1])} · 3★ ${fmtK(t[2])} részesedés${star3Text(L)}${L.star3 && o.score >= t[2] && !E.star3Ok(S) ? ' · <span class="w">a 3★ a hitel vagy a Kódkáosz miatt nem jött össze</span>' : ''}${(o.stars || 0) > (ui.prevStars || 0) ? ' · <span class="w">új csillag!</span>' : ''}</p>
     ${nextL && !nextL.soon && (o.stars || 0) >= 1 ? `<p class="small g" style="margin:6px 0 0">Megnyílt: ${nextL.n}. ${esc(nextL.city)} – ${esc(nextL.name)}${o.stars >= 3 ? ' · egy hűséges kolléga veled tart' : ''}</p>` : !nextL && (o.stars || 0) >= 1 ? `<p class="small g" style="margin:6px 0 0">Végigvitted a kampányt – garázsból a tőzsdéig! Gyűjts minden pályán 3★-ot.</p>` : nextL && nextL.soon && (o.stars || 0) >= 1 ? `<p class="small dim" style="margin:6px 0 0">A ${nextL.n}. pálya (${esc(nextL.city)}) hamarosan érkezik.</p>` : ''}</div>`;
   const sub = o.reason === 'failed' && o.why === 'flag' ? 'Nem készült el zászlóshajó-projekt a 36 hónap alatt. Vállald el korán a tendert, legyen grafikusod a tervezéshez, és tegyél rá mindenkit a csomagokra.' : o.reason === 'failed' && o.why === 'crash' ? 'Három hónapig a csúcsa alatt volt a termék bevétele, és a befektetők kiszálltak. Kövesd a trendeket, fejleszd időben a következő terméket, és ne hagyd kopni a minőséget.' : o.reason === 'failed' ? `A(z) ${S.inv ? S.inv.at : ''}. hónapra nem lett meg a ${S.inv ? fmt(S.inv.mrr) : ''} havi bevétel. Próbáld újra: indíts korán terméket, és figyeld a célkártyát.` : o.reason === 'ipo' ? `A tőzsdei bevezetéskor a cég ${fmt(o.exit)}-t ért, ebből a te részed ${pct(S.equity)}.` : o.reason === 'bankrupt' ? `A ${o.month}. hónapban elfogyott a pénz. A következő cégnél figyeld a kifutást és a havi költségeket.` : o.reason === 'exit' ? `A vételár ${fmt(o.exit)}, ebből a te részed ${pct(S.equity)}.` : `A cég értéke ${fmt(V.total)}, ebből a te részed ${pct(S.equity)}.`;
@@ -4441,8 +4516,9 @@ function showEnd() {
     <div class="kv"><span>Leszállított projekt</span><span>${st.delivered}</span><span>Felvett ember</span><span>${st.hired}</span><span>Felmondott</span><span>${st.quit}</span><span>Éles hiba</span><span>${st.incidents}</span><span>Legmagasabb MRR</span><span>${fmt(st.peakMrr)}</span><span>Részesedés a végén</span><span>${pct(S.equity)}</span></div>
     <h3>Kitüntetések</h3><div class="ach">${E.ACH.map(a => `<span class="${(ui.newAch || []).includes(a.id) ? 'new' : o.ach.includes(a.id) ? 'on' : ''}" title="${esc(a.desc)}">${esc(a.name)}</span>`).join('')}</div>
     <p class="small dim" style="margin-top:10px">${E.ACH.filter(a => (ui.newAch || []).includes(a.id)).map(a => esc(a.name + ': ' + a.desc)).join(' · ')}</p>
-    ${!S.daily && nextL && !nextL.soon && (o.stars || 0) >= 1 ? `<button class="btn pri big" data-act="nextlevel" data-k="${nextL.key}" data-focus style="margin-top:14px">Tovább: ${esc(nextL.city)}</button>` : ''}
-    <button class="btn ${!S.daily && nextL && !nextL.soon && (o.stars || 0) >= 1 ? '' : 'pri'} big" data-act="menu" ${!S.daily && nextL && !nextL.soon && (o.stars || 0) >= 1 ? '' : 'data-focus'} style="margin-top:8px">Pályaválasztó</button>`, 'full');
+    ${inf ? `<button class="btn pri big" data-act="endless" data-focus style="margin-top:14px">Következő pálya: ${S.run + 1}.</button><button class="btn big" data-act="wall" style="margin-top:8px">🏆 Trófeafal</button>` : ''}
+    ${!inf && !S.daily && nextL && !nextL.soon && (o.stars || 0) >= 1 ? `<button class="btn pri big" data-act="nextlevel" data-k="${nextL.key}" data-focus style="margin-top:14px">Tovább: ${esc(nextL.city)}</button>` : ''}
+    <button class="btn ${inf || (!S.daily && nextL && !nextL.soon && (o.stars || 0) >= 1) ? '' : 'pri'} big" data-act="menu" ${inf || (!S.daily && nextL && !nextL.soon && (o.stars || 0) >= 1) ? '' : 'data-focus'} style="margin-top:8px">${inf ? 'Főmenü' : 'Pályaválasztó'}</button>`, 'full');
   countUp($('#eScore'), o.score);
   if (o.reason === 'bankrupt' || o.reason === 'failed') { sfx('bad'); buzz([60, 40, 60]); } else { sfx('win'); buzz([20, 40, 20, 40, 60]); }
 }
@@ -4473,6 +4549,57 @@ function startNew(daily) {
   closeModal(); render(); window.scrollTo(0, 0);
   if (L.n > 1) levelIntro(L);
   else if (!meta.hints.intro) { meta.hints.intro = 1; saveMeta(); intro(); }
+}
+function startEndless() {
+  const keep = S && S.over ? S.name : '';
+  const name = (ui.name || '').trim() || keep || NAMES[Math.floor(Math.random() * NAMES.length)];
+  S = E.newGame({ founder: ui.founder, endless: true, run: meta.inf.runs + 1 });
+  { const F = S.people.find(p => p.founder); if (meta.face != null) F.face = meta.face; F.sex = avIndex(F) < E.AV_HALF ? 'f' : 'm'; }
+  S.name = name.slice(0, 24);
+  ui.tab = 'work'; ui.confirm = null; ui.name = '';
+  save(); render(); window.scrollTo(0, 0);
+  endlessIntro();
+}
+function endlessIntro() {
+  const L = E.LV(S), m = L.mod, t = L.stars, rules = [];
+  const x = v => String(v || 1).replace('.', ',');
+  rules.push(`Egyedül indulsz egy garázsból, ${fmt(L.cash)} kezdőtőkével`);
+  if (m.wage) rules.push(`Bérek ×${x(m.wage)}, bérleti díj ×${x(m.rent)}, az ügyfelek ×${x(m.pay)} árat fizetnek`);
+  if (m.market) rules.push(`Termékpiac ×${x(m.market)}${m.price ? `, termékár ×${x(m.price)}` : ''}`);
+  if (m.fire) rules.push(`Elbocsátáskor ${m.fire} havi végkielégítés jár`);
+  if (m.crunch) rules.push(m.crunch > 1 ? 'A hajtás jobban stresszeli a csapatot' : 'A csapat jobban bírja a hajtást');
+  if (L.rival) rules.push(`Versenytárs érkezik a ${L.rival.at}. hónapban: ${L.rival.name}`);
+  rules.push('Minden fejlesztés és lehetőség elérhető, ahogy a cég nő');
+  rules.push('Három vége lehet: lejár a 3 év, eladod a céget egy felvásárlónak, vagy csődbe mész');
+  openModal(`<p class="kicker">∞ Végtelen mód · ${S.run}. pálya · ${esc(L.city)} · 3 év</p><h2 id="mTitle">Garázs, ${esc(L.city)}</h2>
+    <p class="lead">${esc(L.story)}</p>
+    <h3>Ezen a pályán</h3><ul class="rules">${rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+    <p class="small dim">Csillagok: 1★ túlélés · 2★ ${fmtK(t[1])} · 3★ ${fmtK(t[2])} részesedés (a városhoz és a kezdőtőkéhez igazítva). A végén trófeák járnak.</p>
+    <button class="btn pri big" data-act="close" data-focus>Kezdjük</button>`);
+}
+function trophyWall() {
+  const I = meta.inf, fresh = (S && S.over && S.over.newTro) || [];
+  const cities = E.ENDLESS_CITIES.map(c => `<span class="${(I.cities[c.key] || 0) >= 2 ? 'on' : ''}">${esc(c.city)} ${starRow(I.cities[c.key] || 0)}</span>`).join('');
+  const hist = I.hist.slice(-8).reverse().map(h => `<span>${h.n}. ${esc(h.city)} · ${h.r === 'exit' ? 'eladva' : h.r === 'bankrupt' ? 'csőd' : 'lejárt'} · ${fmtK(h.score)} ${'★'.repeat(h.stars)}</span>`).join('');
+  openModal(`<p class="kicker">∞ Végtelen mód · ${I.runs} pálya · legjobb ${fmtK(I.best)}</p><h1 class="title" id="mTitle">Trófeafal</h1>
+    <p class="lead">${Object.keys(I.tro).length}/${E.TROPHIES.length} trófea. A szürkék még várnak rád.</p>
+    <div class="trophies">${E.TROPHIES.map(t => { const n = I.tro[t.id] || 0;
+      return `<div class="trophy t${t.tier} ${n ? '' : 'off'} ${fresh.includes(t.id) ? 'new' : ''}" title="${esc(t.desc)}">${n > 1 ? `<span class="tc">×${n}</span>` : ''}<span class="ti" aria-hidden="true">${t.icon}</span><b>${esc(t.name)}</b><span>${esc(t.desc)}</span></div>`; }).join('')}</div>
+    <h3>Városok</h3><div class="ach">${cities}</div>
+    ${hist ? `<h3>Legutóbbi pályák</h3><div class="ach">${hist}</div>` : ''}
+    <button class="btn pri big" data-act="wallback" data-focus style="margin-top:14px">Vissza</button>`, 'full');
+}
+function endlessMeta(o) {
+  const I = meta.inf, L = E.LV(S), got = o.trophies.slice();
+  I.runs++; I.streak = o.reason === 'bankrupt' ? 0 : I.streak + 1;
+  I.best = Math.max(I.best, o.score);
+  I.cities[L.cityKey] = Math.max(I.cities[L.cityKey] || 0, o.stars || 0);
+  if (I.streak >= 3 && I.streak % 3 === 0) got.push('streak3');
+  if (!I.tro.globe && E.ENDLESS_CITIES.every(c => (I.cities[c.key] || 0) >= 2)) got.push('globe');
+  if (I.runs === 10) got.push('veteran');
+  o.newTro = got.filter(id => !I.tro[id]); o.gotTro = got;
+  for (const id of got) I.tro[id] = (I.tro[id] || 0) + 1;
+  I.hist.push({ n: S.run, city: L.city, r: o.reason, score: o.score, stars: o.stars || 0 }); if (I.hist.length > 30) I.hist.shift();
 }
 function star3Text(L) { const c = L.star3; if (!c) return ''; return ` és a végén ${[c.noLoan ? 'nincs hitel' : '', c.debt != null ? `a Kódkáosz ${c.debt} alatt` : ''].filter(Boolean).join(', ')}`; }
 function levelIntro(L) {
@@ -4554,6 +4681,9 @@ document.addEventListener('click', ev => {
   if (a === 'newgame') { ui.name = ($('#coName') || {}).value || ''; startNew(b.dataset.daily || null); return; }
   if (a === 'continue') { S = loadSave(); closeModal(); if (S) { render(); if (S.event) showEvent(); } else startScreen(); return; }
   if (a === 'menu') { closeModal(); S = null; startScreen(); return; }
+  if (a === 'endless') { const inp = $('#coName'); if (inp) ui.name = inp.value; closeModal(); startEndless(); return; }
+  if (a === 'wall') { trophyWall(); return; }
+  if (a === 'wallback') { if (S && S.over) showEnd(); else startScreen(); return; }
   if (a === 'level') { ui.name = ($('#coName') || {}).value || ui.name; ui.level = b.dataset.k; sfx('tap'); startScreen(); return; }
   if (a === 'nextlevel') { const keep = S.name; ui.level = b.dataset.k; closeModal(); S = null; ui.name = keep || ''; startScreen(); return; }
   if (a === 'close') { closeModal(); if (S) render(); return; }
