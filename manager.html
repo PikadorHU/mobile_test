@@ -412,8 +412,27 @@ const TRAITS = {
   biztonsag: { name: 'Biztonsági szakértő', desc: 'Amíg dolgozik, feleannyi az éles hiba esélye, és a hackerek is elkerülnek. Karbantartásban 30%-kal erősebb.', work: 0.9, debt: 0.5, stress: 1, sales: 0.8, xp: 1, pay: 1.1, sec: true }
 };
 // személyes háttér: egy mondat a kártyán, játékhatás nélkül
-const HOBBIES = ['Hétvégén maratonra edz.', 'Mindig ő hozza a pogácsát.', 'Esténként kovászos kenyeret süt.', 'Egy garázszenekarban dobol.', 'Két macskája van, a képernyőháttere is ők.', 'Szenvedélyes társasjátékos, a fiókjában mindig van egy pakli.', 'Biciklivel jár be, esőben is.', 'Szabadidejében régi rádiókat javít.', 'Minden nyáron a Szigeten sátorozik.', 'Kertjében paradicsomot termeszt, és szívesen osztogatja.', 'Hobbiból fotózik, ő csinálja a céges képeket.', 'Sakkversenyekre jár.', 'Japánul tanul, már a harmadik tankönyvnél tart.', 'Hétvégente sziklát mászik.', 'A kávéját mérlegen méri ki.', 'Retró konzolokat gyűjt.', 'Önkénteskedik egy állatmenhelyen.', 'Fantasy regényt ír, már a második kötetnél tart.', 'Imád főzni, a céges bográcsozást ő viszi.', 'Kosárlabdázik egy amatőr ligában.', 'Mindenkinek tud egy jó podcastot ajánlani.', 'Szobanövényekkel van tele az asztala.', 'Hegyi túrákat szervez a barátainak.', 'Kívülről tudja a Gyűrűk Urát.', 'A lakásában egy egész fal Lego.', 'Hétvégente DJ-zik egy kisebb klubban.'];
-const hobby = p => p && p.hob != null ? HOBBIES[p.hob % HOBBIES.length] : '';
+// hobbi: kategória szerint (azonos kategória = közös hobbi, jobban dolgoznak együtt)
+const HOBBY_CATS = { sport: 'sport', zene: 'zene', konyha: 'főzés', jatek: 'játék', allat: 'állatok', kert: 'kertészkedés', alkot: 'alkotás', bütyk: 'barkácsolás', utaz: 'utazás', fura: 'fura szenvedély' };
+const HOBBIES = [
+  ['sport', 'Hétvégén maratonra edz.'], ['sport', 'Biciklivel jár be, esőben is.'], ['sport', 'Hétvégente sziklát mászik.'], ['sport', 'Kosárlabdázik egy amatőr ligában.'], ['sport', 'Ultimate frizbiben megyei bajnok.'], ['sport', 'Hajnali ötkor jógázik, és erről mindenkit tájékoztat.'], ['sport', 'Rúdtáncórákra jár, és meglepően jó benne.'], ['sport', 'Teniszezik, de csak ha borult az idő.'],
+  ['zene', 'Egy garázszenekarban dobol.'], ['zene', 'Hétvégente DJ-zik egy kisebb klubban.'], ['zene', 'Harmonikán játszik, főleg metált.'], ['zene', 'Egy kórusban basszus, pedig tenornak jelentkezett.'], ['zene', 'Bakelitlemezeket gyűjt, a lakásában már nincs hely a kanapénak.'], ['zene', 'Ukulelén minden slágert el tud játszani három akkorddal.'],
+  ['konyha', 'Mindig ő hozza a pogácsát.'], ['konyha', 'Esténként kovászos kenyeret süt. A kovásza neve Gyula.'], ['konyha', 'Imád főzni, a céges bográcsozást ő viszi.'], ['konyha', 'Csípős szószokat erjeszt az erkélyen.'], ['konyha', 'A kávéját mérlegen méri ki.'], ['konyha', 'Tíz különböző fajta mustár van a hűtőjében.'], ['konyha', 'Saját sört főz a fürdőkádban.'],
+  ['jatek', 'Szenvedélyes társasjátékos, a fiókjában mindig van egy pakli.'], ['jatek', 'Retró konzolokat gyűjt.'], ['jatek', 'Sakkversenyekre jár.'], ['jatek', 'Szerepjátékokban mindig ő a mesélő.'], ['jatek', 'Rubik-kockát old meg vakon, kávészünetben is.'], ['jatek', 'Escape roomokba jár, és még egyszer sem jutott ki időben.'],
+  ['allat', 'Két macskája van, a képernyőháttere is ők.'], ['allat', 'Önkénteskedik egy állatmenhelyen.'], ['allat', 'Van egy Csaba nevű tengerimalaca.'], ['allat', 'Méhészkedik a nagymamája kertjében.'], ['allat', 'Madarakat figyel távcsővel, a listáján 213 faj van.'], ['allat', 'Egy kaméleont nevelt, amit azóta sem talál a lakásban.'],
+  ['kert', 'Kertjében paradicsomot termeszt, és szívesen osztogatja.'], ['kert', 'Szobanövényekkel van tele az asztala.'], ['kert', 'Bonsait nevel, a legidősebb 40 éves.'], ['kert', 'Kaktuszokat gyűjt, mindegyiknek van neve.'], ['kert', 'A balkonján gombát termeszt.'],
+  ['alkot', 'Hobbiból fotózik, ő csinálja a céges képeket.'], ['alkot', 'Fantasy regényt ír, már a második kötetnél tart.'], ['alkot', 'Kötöget, a fél csapat az ő sálját hordja.'], ['alkot', 'Fazekasságra jár, a bögréje sosem egyenes.'], ['alkot', 'Képregényt rajzol a kollégáiról. Nem mindenki tud róla.'], ['alkot', 'Amatőr színjátszó, a legutóbb egy fát játszott.'],
+  ['bütyk', 'Szabadidejében régi rádiókat javít.'], ['bütyk', 'A lakásában egy egész fal Lego.'], ['bütyk', '3D nyomtatóval alkatrészt nyomtat mindenhez, ami eltörik.'], ['bütyk', 'Saját drónt épített, ami egyszer elrepült.'], ['bütyk', 'Egy régi Trabantot újít fel a garázsban.'], ['bütyk', 'Vasútmodellez, a terepasztala két szobát foglal el.'],
+  ['utaz', 'Minden nyáron a Szigeten sátorozik.'], ['utaz', 'Hegyi túrákat szervez a barátainak.'], ['utaz', 'Japánul tanul, már a harmadik tankönyvnél tart.'], ['utaz', 'Minden ország kocsmájából van egy söralátéte.'], ['utaz', 'Egyszer stoppal ment el Portugáliáig.'], ['utaz', 'Kívülről tudja az összes budapesti villamos útvonalát.'],
+  ['fura', 'Gyűjti a különös formájú krumplikat.'], ['fura', 'Minden reggel ír egy haikut a hűtőre.'], ['fura', 'Hivatalosan bejegyzett varázsló egy online rendben.'], ['fura', 'Klingonul tanul, és már álmodik is rajta.'], ['fura', 'Hétvégente középkori lovagi tornákon vív.'], ['fura', 'Minden évben részt vesz a sajtgurító versenyen.'], ['fura', 'Kifejezetten szereti a hétfőket.'], ['fura', 'Tudja a pí első 300 jegyét, és el is mondja.']
+];
+const hobby = p => p && p.hob != null ? HOBBIES[p.hob % HOBBIES.length][1] : '';
+const hobCat = p => p && p.hob != null ? HOBBIES[p.hob % HOBBIES.length][0] : null;
+const sameHobby = (a, b) => !!hobCat(a) && hobCat(a) === hobCat(b) && !a.founder && !b.founder;
+// apró érdekességek: a kávészünetekben derülnek ki, egyesével
+const FACTS = ['Gyerekként egy kecske megette a házi feladatát. Tényleg.', 'Allergiás a kiwire, de imádja.', 'Egyszer véletlenül feltört egy kenyérpirítót.', 'Van egy kitömött mókusa, Bandi.', 'Az óvodában ő volt a fogtündér helyettese.', 'Fél évet élt egy világítótoronyban.', 'Szerint a galambok kormányzati drónok.', 'Mindig páratlan számú zoknit hord.', 'A nagyapja feltalált egy nem működő ébresztőórát.', 'Egyszer megnyert egy sünversenyt, sün nélkül.', 'Szereti a kávét hidegen, este, szívószállal.', 'Tud fütyülni két hangon egyszerre.', 'A telefonján 4000 olvasatlan e-mail van, és ez nyugtatja.', 'Szerinte a Ctrl+Z az emberiség legnagyobb találmánya.', 'Egy tévévetélkedőn majdnem megnyert egy mosógépet.', 'Kétszer volt statiszta egy szappanoperában, holttestként.', 'A plüssmacijával beszéli meg a kódot (gumikacsa-módszer, csak macival).', 'Minden jelszava egy régi Eurovíziós dal címe.', 'Fél óráig tud beszélni a csavarok fajtáiról.', 'Nem bízik a mozgólépcsőkben.', 'Gyerekként űrhajós akart lenni, aztán csak a Fortranig jutott.', 'Egyszer két hétig csak palacsintát evett, kísérletből.', 'A macskája kétszer küldött már e-mailt a főnökének.', 'Úgy véli, a tabulátor és a szóköz vitája a következő háború oka lesz.', 'Kívülről tudja a Gyűrűk Urát, a függelékekkel együtt.', 'Megtanult tükörírással írni, hogy senki ne lesse a jegyzeteit.', 'Az első programja egy hűtőben futott.', 'Rettenetesen fél a kacsáktól.', 'A születésnapját minden évben máskor tartja.', 'Egyszer eltévedt egy IKEA-ban, négy órára.', 'Tud egy kártyatrükköt, amit senki sem ért, ő sem.', 'Szerinte a bugok éjjel szaporodnak.', 'Van egy pólója minden JavaScript-keretrendszerről, ami már megszűnt.', 'Gyerekkorában egy hétig azt hitte, ő egy ló.', 'Kétszer is levelet írt a Mikulásnak, jogi ügyben.', 'Az ő nevét viseli egy aszteroida. Nem hivatalosan.', 'Pizzára ananászt tesz, és nem kér bocsánatot.', 'Minden meetingre hoz egy citromot. Nem tudni, miért.', 'Egyszer randin volt egy chatbottal. Nem jött be.', 'Meg tudja mondani, milyen nap volt bármelyik dátumon.'];
+
+// a hobbi és az érdekességek csak a felvétel után derülnek ki
 // mérföldkövek: megszerzett címek (egyszer bejelentve, utána a kártyán látszanak)
 const TITLES = [
   { k: 'vet', i: '🎖️', t: 'Veterán', d: '12 hónapja a cégnél', ok: (S, p) => S.month - p.joined >= 12 },
@@ -1202,7 +1221,7 @@ function freshName(S) {
 function makePerson(S, o) {
   return { id: ++S.uid, name: o.name, last: o.last || '', sex: o.sex || sexOfName(o.name), founder: !!o.founder, skill: o.skill, xp: 0, trait: o.trait,
     stress: o.stress == null ? 10 : o.stress, salary: o.salary, assign: 'bench', loyal: false, look: o.look || makeLook(S),
-    joined: S.month, raise: false, sick: false, hob: o.hob != null ? o.hob : ri(S, 0, HOBBIES.length - 1), loy: o.founder ? 0 : 20, ships: 0, tt: [] };
+    joined: S.month, raise: false, sick: false, hob: o.hob != null ? o.hob : ri(S, 0, HOBBIES.length - 1), loy: o.founder ? 0 : 20, ships: 0, tt: [], facts: [] };
 }
 function makeCandidates(S) {
   const list = [];
@@ -1396,7 +1415,8 @@ function plan(S) {
   const RF = {};
   for (const p of S.people) RF[p.id] = working(p) ? relFx(S, p, matesOf(p)) : { mult: 1, stress: 0, love: false, tags: [] };
   P.rel = RF;
-  const CR = p => (crewOn(p) ? 1.1 : 1) * (friendOn(p) ? 1.05 : 1) * (foeOn(p) ? 0.9 : 1) * RF[p.id].mult;
+  const hobOn = p => working(p) && matesOf(p).some(m => sameHobby(p, m));
+  const CR = p => (crewOn(p) ? 1.1 : 1) * (friendOn(p) ? 1.05 : 1) * (hobOn(p) ? 1.05 : 1) * (foeOn(p) ? 0.9 : 1) * RF[p.id].mult;
   const loveDes = grp => (grp || []).some(p => RF[p.id].love && (TRAITS[p.trait].design || RF[p.id].tags.some(t => t[0] === 'love' && TRAITS[t[1].trait].design)));
   const basePower = p => CR(p) * p.skill * WP * TRAITS[p.trait].work * stressMult(p.stress) * dm * crunch * slow * (isLight(p) ? LIGHT : 1);
   const debtOf = (p, w) => w * 0.12 * TRAITS[p.trait].debt * (S.crunch ? 1.6 : 1) * (1 - upgSum(S, 'debt')) * (S.qa ? 0.8 : 1) * (mentorOf(S, p) ? 0.8 : 1);
@@ -1478,6 +1498,7 @@ function plan(S) {
       if (a !== 'sales' && a !== 'fund' && mates.some(m => TRAITS[m.trait].aura === 'lead')) d -= 2;
       if (crewOn(p)) d -= 2;
       if (friendOn(p)) d -= 1;
+      if (hobOn(p)) d -= 1;
       if (foeOn(p)) d += 3;
       d += RF[p.id].stress;
     }
@@ -2172,9 +2193,20 @@ function endMonth(S) {
     }
   }
   drama(S, P, R);
-  if (chance(S, 0.45)) {
+  if (chance(S, 0.6)) {
     const p = pickP(S, p => !p.founder && where(S, p) !== 'bench');
     if (p) R.items.push(item('info', flavorFor(S, p)));
+  }
+  // közös hobbi: ha együtt dolgoznak, kiderül, és onnantól jobban mennek együtt
+  S.hobKnown = S.hobKnown || [];
+  for (const [a, grp] of Object.entries(P.g)) {
+    if (['rest', 'bench', 'fund'].includes(a)) continue;
+    for (let i = 0; i < grp.length; i++) for (let j = i + 1; j < grp.length; j++) {
+      const x = grp[i], y = grp[j], k = pairKey(x, y);
+      if (!sameHobby(x, y) || S.hobKnown.includes(k)) continue;
+      S.hobKnown.push(k);
+      R.items.push(item('good', `🎯 ${x.name} és ${y.name} rájöttek, hogy mindketten imádják ezt: ${HOBBY_CATS[hobCat(x)]}. Együtt +5% teljesítmény, −1 stressz.`));
+    }
   }
 
   // 4) ügyfélprojektek: leszállítás, csúszás
@@ -2740,8 +2772,16 @@ function flavorFor(S, p) {
     : w === 'maint' ? [`${n} kitakarított egy évek óta senki által nem értett modult.`, `${n} automatizált egy unalmas kézi lépést.`]
     : pr ? [`${n} kijavított egy makacs hibát a(z) ${pr.client} projektben.`, `${n} késő estig ült a(z) ${pr.type.toLowerCase()} projekt felett.`]
     : S.product ? [`${n} egész éjjel a(z) ${pname(S.product)} új funkcióján ügyködött.`, `${n} elolvasta az összes felhasználói visszajelzést.`] : [`${n} rendet rakott a közös mappákban.`];
-  const H = [`☕ Kávészünetben ${n} mesélt magáról: ${hobby(p).charAt(0).toLowerCase() + hobby(p).slice(1)}`];
-  return pick(S, chance(S, 0.25) ? H : L);
+  if (chance(S, 0.5)) {   // kávészünet: mindig valami új derül ki róla
+    const known = p.facts || (p.facts = []);
+    const used = new Set(S.people.flatMap(m => m.facts || []));
+    const free = FACTS.map((_, i) => i).filter(i => !used.has(i));
+    if (free.length && known.length < 4) {
+      const i = pick(S, free); known.push(i);
+      return `☕ ${n} a kávészünetben elárulta magáról: ${FACTS[i].charAt(0).toLowerCase() + FACTS[i].slice(1)}`;
+    }
+  }
+  return pick(S, L);
 }
 const EVENTS = [
   { id: 'gearfail', w: 4, cd: 5, title: 'Bedöglött egy gép',
@@ -3119,7 +3159,7 @@ root.TycoonEngine = {
   PR_DEALS, prCost, prDeal, buyPR,
   LOAD_EASY, lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, BRANDS, pname, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, leadIn, mentorOf, pmOn, PM_FIT, PM_FIT_CAP, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
-  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, partnerOf, exesOf, relOf, relS, rels, REL, QUIRKS, quirkOf, fitOf, fitLabelP, outcastRisk, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
+  FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, HOBBY_CATS, FACTS, hobCat, sameHobby, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, partnerOf, exesOf, relOf, relS, rels, REL, QUIRKS, quirkOf, fitOf, fitLabelP, outcastRisk, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
   START_COST, START_WHAT, startCost, minStartCost, canStartNext, startNext, dropNext, nextReady, nextOn, NEXT_FROM, CARRY, SALE_SHARE, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
   UPGRADES, upgradeList, leadOf, leadNext, moodOdds, gigaChance, gigaReqs, MOODS, buyUpgrade, cancelUpgrade, upgUpkeep, hasUpg,
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
@@ -3811,7 +3851,7 @@ function viewTeam(F) {
   for (const c of S.candidates) {
     const T = E.TRAITS[c.trait], fee = E.hireFee(c);
     h += `<article class="card cand"><div class="row">${avatar(c, 44)}<div class="grow"><div class="row between"><b>${esc(c.name + ' ' + c.last)}</b><span class="stars">${'★'.repeat(c.skill)}${'☆'.repeat(5 - c.skill)}</span></div><div class="sub">${esc(T.name)} · ${fmt(c.salary)}/hó · kb. ${Math.round(c.skill * 4 * T.work)} pont/hó</div></div></div>
-      <p class="small hob">${esc(E.hobby(c))}</p><p class="small dim">${esc(T.desc)}${c.from ? `<br><span class="g">A felvásárolt ${esc(c.from)} munkatársa, még ${c.until - S.month + 1} hónapig vár rád. Hűséges, és a volt kollégáival összeszokott csapat.</span>` : ''}</p>
+      <p class="small dim">${esc(T.desc)}${c.from ? `<br><span class="g">A felvásárolt ${esc(c.from)} munkatársa, még ${c.until - S.month + 1} hónapig vár rád. Hűséges, és a volt kollégáival összeszokott csapat.</span>` : ''}</p>
       <div class="row between"><span class="small ${S.cash < fee ? 'w' : 'dim'}">${fee ? `Felvételi díj ${fmt(fee)}` : 'Nincs felvételi díj'}${S.cash < fee ? ' – nincs rá elég pénz' : ''}</span><button class="btn hire" data-act="hire" data-id="${c.id}" ${full || S.cash < fee ? 'disabled' : ''}>Felveszem</button></div></article>`;
   }
   h += `</section>`;
@@ -4021,14 +4061,16 @@ function showReport(R) {
 // döntéshez: kiről van szó, mennyit keres, hogy van, mennyire kötődik
 function whoCard(p, compact) {
   const T = E.TRAITS[p.trait], loy = E.loyOf(p), mk = E.salaryFor(p.skill, p.trait, S), t = E.tenure(S, p), tt = E.titlesOf(S, p);
-  const fr = E.friendsOf(S, p), fo = E.foesOf(S, p).filter(m => E.relS(S, p, m) !== 'ex'), pt = E.partnerOf(S, p), ex = E.exesOf(S, p), fit = E.fitOf(S, p);
+  const fr = E.friendsOf(S, p), fo = E.foesOf(S, p).filter(m => E.relS(S, p, m) !== 'ex'), pt = E.partnerOf(S, p), ex = E.exesOf(S, p), fit = E.fitOf(S, p), hm = S.people.filter(m => m !== p && E.sameHobby(p, m));
   const stc = p.stress >= 70 ? 'b' : p.stress >= 60 ? 'w' : '';
   return `<div class="who${compact ? ' compact' : ''}">${compact ? '' : avatar(p, 44)}<div class="grow">${compact ? '' : `<div><b>${esc(p.name + ' ' + p.last)}</b>${p.loyal ? ' <span title="Hűséges">💚</span>' : ''} <span class="stars" aria-label="${p.skill} csillag">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>`}
     ${compact && !tt.length ? '' : `<div class="small dim">${compact ? '' : esc(T.name)}${tt.length ? (compact ? '' : ' · ') + tt.map(x => esc(x.i + ' ' + x.t + (x.d ? ' (' + x.d + ')' : ''))).join(' · ') : ''}</div>`}
     <div class="facts small"><span>💶 <b>${fmt(p.salary)}</b>/hó${mk > p.salary ? ` <span class="w">(piaci: ${fmt(mk)})</span>` : ''}</span><span class="${stc}">😓 stressz <b>${Math.round(p.stress)}%</b></span><span>💚 hűség <b>${Math.round(loy)}%</b></span><span>📅 ${t ? t + ' hónapja' : 'most jött'}${p.ships ? ` · 📦 ${p.ships} projekt` : ''}</span></div>
     ${fr.length || fo.length ? `<div class="small dim">${fr.length ? '🤝 Barátai: ' + esc(fr.map(m => m.name).join(', ')) : ''}${fr.length && fo.length ? ' · ' : ''}${fo.length ? '⚡ Nem jön ki vele: ' + esc(fo.map(m => m.name).join(', ')) : ''}</div>` : ''}
     ${pt || ex.length || fit != null ? `<div class="small dim">${pt ? '❤️ Párja: ' + esc(pt.name) + ' · ' : ''}${ex.length ? '💔 Volt: ' + esc(ex.map(m => m.name).join(', ')) + ' · ' : ''}${fit != null ? '👥 ' + esc(E.fitLabelP(fit)) : ''}</div>` : ''}
-    <div class="small hob">${esc(E.hobby(p))}</div></div></div>`;
+    <div class="small hob">${esc(E.hobby(p))}</div>
+    ${(p.facts || []).map(i => `<div class="small hob">☕ ${esc(E.FACTS[i])}</div>`).join('')}
+    ${hm.length ? `<div class="small g">🎯 Közös hobbi (${esc(E.HOBBY_CATS[E.hobCat(p)])}): ${esc(hm.map(m => m.name).join(', '))} – együtt jobban dolgoznak</div>` : ''}</div></div>`;
 }
 function riskHTML(r) { return `<span class="risk"><span><b class="g">${pct(r.p)} eséllyel:</b>${chipsHTML(r.win)}</span><span><b class="b">${pct(1 - r.p)} eséllyel:</b>${chipsHTML(r.lose)}</span></span>`; }
 function showEvent() {

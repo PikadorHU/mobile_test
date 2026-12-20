@@ -561,7 +561,7 @@ A tabletes nézet részletei:
 ## Személyes csapat
 
 A dolgozók nem csak statok:
-- **Háttér:** minden embernek van egy egysoros hobbija (jelöltkártyán, névjegyen, döntéseknél).
+- **Háttér:** 66 hobbi 10 kategóriában (vicces és nonszensz is) és 40 érdekesség. Csak felvétel után látszik; a kávészüneti hírekben egyesével derül ki újabb érdekesség. Azonos hobbi-kategóriájúak együtt dolgozva +5% teljesítmény, −1 stressz.
 - **Hűség-sáv (0–100%):** alacsony stressznél lassan nő, 70% fölötti stressznél csökken; a döntések (béremelés, szülői szabadság, saját ötlet) is mozgatják. 100%-nál 💚 hűséges (feleannyi felmondási esély), 60% alá esve elveszíti. A sáv már előtte is csökkenti a felmondás esélyét.
 - **Irodai szappanopera (kapcsolati háló):** minden párnak van rokonszenve (−100…100) és rejtett kémiája. Aki együtt dolgozik, annál a kémia szerint sodródik a viszony (kis csoportban gyorsabban, stresszesen és büdös kolléga mellett rosszabb irányba). Állapotok:
   - 🤝 **Barátok** (≥45): együtt +5% teljesítmény, −1 stressz.
