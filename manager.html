@@ -424,7 +424,7 @@ const TITLES = [
 function titlesOf(S, p) {
   const out = TITLES.filter(T => (p.tt || []).includes(T.k)).map(T => ({ i: T.i, t: T.t, d: T.d }));
   if (p.nick) out.unshift({ i: '🏷️', t: p.nick, d: 'becenév' });
-  if (p.awards && p.awards.length) out.unshift({ i: '🏆', t: 'Az év dolgozója', d: p.awards.length > 1 ? p.awards.length + '×' : 'a kollégák szavazata' });
+  if (p.awards && p.awards.length) out.unshift({ i: '🏆', t: 'Az év dolgozója', d: p.awards.length > 1 ? p.awards.length + '×' : '' });
   return out;
 }
 const tenure = (S, p) => Math.max(0, S.month - p.joined);
@@ -3682,7 +3682,7 @@ function viewTeam(F) {
     const open = ui.trait === p.id;
     h += `<article class="card person pc ${f.quit || f.burn ? 'dang' : ''}">
       <div class="pc-top">${avatarB(p, 36)}
-        <div class="pc-id"><div class="pc-name"><b>${esc(p.founder ? 'Te' : p.name + ' ' + p.last)}</b>${p.loyal ? '<span title="Hűséges" aria-label="hűséges">💚</span>' : ''}${p.crew && E.crewMates(S, p).length ? `<span title="Összeszokott csapat (${esc(p.crewName || '')}): együtt +10% teljesítmény, −2 stressz" aria-label="összeszokott csapat">🤝</span>` : ''}${p.founder ? '' : E.titlesOf(S, p).map(x => `<span title="${esc(x.t + ': ' + x.d)}" aria-label="${esc(x.t)}">${x.i}</span>`).join('')}${p.away && S.month <= p.away ? '<span title="Szülői szabadságon" aria-label="szülői szabadságon">👶</span>' : ''}<span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>
+        <div class="pc-id"><div class="pc-name"><b>${esc(p.founder ? 'Te' : p.name + ' ' + p.last)}</b>${p.loyal ? '<span title="Hűséges" aria-label="hűséges">💚</span>' : ''}${p.crew && E.crewMates(S, p).length ? `<span title="Összeszokott csapat (${esc(p.crewName || '')}): együtt +10% teljesítmény, −2 stressz" aria-label="összeszokott csapat">🤝</span>` : ''}${p.founder ? '' : E.titlesOf(S, p).map(x => `<span title="${esc(x.t + (x.d ? ': ' + x.d : ''))}" aria-label="${esc(x.t)}">${x.i}</span>`).join('')}${p.away && S.month <= p.away ? '<span title="Szülői szabadságon" aria-label="szülői szabadságon">👶</span>' : ''}<span class="stars" aria-label="${p.skill} csillag az ötből">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>
           <div class="pc-meta"><span class="act ${A.c}" title="${esc(A.t)}" aria-label="${esc(A.t + (light && working ? ', lazán' : '') + (p.locked ? ', rögzítve' : ''))}"><span class="ai">${A.i}</span>${light && working ? '<span class="ai">😌</span>' : ''}${p.locked ? '<span class="ai">🔒</span>' : ''}${f.out && !['rest', 'fund', 'sales'].includes(f.where) ? `<span class="num">+${Math.round(f.out)}</span>` : ''}</span>${p.founder ? '' : `<span class="dim num" title="Fizetés">💶 ${fmt(p.salary)}</span>`}<button class="link tr" data-act="trait" data-id="${p.id}" aria-expanded="${open}">${esc(T.name)} ⓘ</button></div></div></div>
       ${open && !p.founder ? whoCard(p, true) : ''}${open ? `<div class="pc-more"><p class="small dim">${esc(T.desc)}</p>${p.founder ? '' : `<button class="link" data-act="fire" data-id="${p.id}">Elbocsátás</button>`}</div>` : ''}
       <div class="pc-bars"><span title="Stressz" aria-label="Stressz">😓</span>${bar(st / 100, 'st ' + stCls)}<span class="num ${stCls === 'hi' ? 'b' : stCls === 'mid' ? 'w' : ''}">${Math.round(st)}→${Math.round(f.stress)}%</span>
@@ -3912,7 +3912,7 @@ function whoCard(p, compact) {
   const fr = E.friendsOf(S, p), fo = E.foesOf(S, p).filter(m => E.relS(S, p, m) !== 'ex'), pt = E.partnerOf(S, p), ex = E.exesOf(S, p), fit = E.fitOf(S, p);
   const stc = p.stress >= 70 ? 'b' : p.stress >= 60 ? 'w' : '';
   return `<div class="who${compact ? ' compact' : ''}">${compact ? '' : avatar(p, 44)}<div class="grow">${compact ? '' : `<div><b>${esc(p.name + ' ' + p.last)}</b>${p.loyal ? ' <span title="Hűséges">💚</span>' : ''} <span class="stars" aria-label="${p.skill} csillag">${'★'.repeat(p.skill)}<span class="off">${'★'.repeat(5 - p.skill)}</span></span></div>`}
-    ${compact && !tt.length ? '' : `<div class="small dim">${compact ? '' : esc(T.name)}${tt.length ? (compact ? '' : ' · ') + tt.map(x => esc(x.i + ' ' + x.t + ' (' + x.d + ')')).join(' · ') : ''}</div>`}
+    ${compact && !tt.length ? '' : `<div class="small dim">${compact ? '' : esc(T.name)}${tt.length ? (compact ? '' : ' · ') + tt.map(x => esc(x.i + ' ' + x.t + (x.d ? ' (' + x.d + ')' : ''))).join(' · ') : ''}</div>`}
     <div class="facts small"><span>💶 <b>${fmt(p.salary)}</b>/hó${mk > p.salary ? ` <span class="w">(piaci: ${fmt(mk)})</span>` : ''}</span><span class="${stc}">😓 stressz <b>${Math.round(p.stress)}%</b></span><span>💚 hűség <b>${Math.round(loy)}%</b></span><span>📅 ${t ? t + ' hónapja' : 'most jött'}${p.ships ? ` · 📦 ${p.ships} projekt` : ''}</span></div>
     ${fr.length || fo.length ? `<div class="small dim">${fr.length ? '🤝 Barátai: ' + esc(fr.map(m => m.name).join(', ')) : ''}${fr.length && fo.length ? ' · ' : ''}${fo.length ? '⚡ Nem jön ki vele: ' + esc(fo.map(m => m.name).join(', ')) : ''}</div>` : ''}
     ${pt || ex.length || fit != null ? `<div class="small dim">${pt ? '❤️ Párja: ' + esc(pt.name) + ' · ' : ''}${ex.length ? '💔 Volt: ' + esc(ex.map(m => m.name).join(', ')) + ' · ' : ''}${fit != null ? '👥 ' + esc(E.fitLabelP(fit)) : ''}</div>` : ''}
