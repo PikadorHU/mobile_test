@@ -1554,7 +1554,7 @@ function forecast(S) {
   const per = {};
   for (const p of S.people) {
     const st = clamp(p.stress + P.dStress[p.id], 0, 100);
-    per[p.id] = { out: P.per[p.id] || 0, where: where(S, p), stress: st, quit: p.founder ? 0 : quitRisk(st, p.loyal, loyOf(p)) + outcastRisk(p), rel: P.rel[p.id], burn: p.founder && st >= 100 && !S.flags.burnout };
+    per[p.id] = { out: P.per[p.id] || 0, where: where(S, p), stress: st, quit: p.founder ? 0 : quitRisk(st, p.loyal, loyOf(p)) + outcastRisk(p) + payRisk(S, p), rel: P.rel[p.id], burn: p.founder && st >= 100 && !S.flags.burnout };
   }
   let prod = null;
   if (S.product) {
@@ -1658,7 +1658,9 @@ function fire(S, pid) {
 }
 
 // ---------- Jutalmazás: béremelés és bónusz ----------
-const RAISE_CD = 6, MOTIV_M = 2, MOTIV_BOOST = 1.1, BONUS_FADE = 3, UNDERPAID = 0.85;
+const RAISE_CD = 6, MOTIV_M = 3, MOTIV_BOOST = 1.15, BONUS_FADE = 3, UNDERPAID = 0.85, UNDER_LOY = 2, UNDER_QUIT = 0.05;
+// Alulfizetett és nem hűséges ember havonta jobb állást kereshet (a piaci bértől és a hűségtől függően)
+function payRisk(S, p) { if (p.founder || p.loyal) return 0; const g = payGap(S, p); return g >= UNDERPAID ? 0 : UNDER_QUIT * Math.min(1, (UNDERPAID - g) / 0.15 + 0.5) * (1 - loyOf(p) / 100); }
 const marketPay = (S, p) => salaryFor(p.skill, p.trait, S);
 const payGap = (S, p) => p.salary / marketPay(S, p);          // 1 = piaci bér
 const motivated = (S, p) => !!(p.motiv && S.month <= p.motiv);
@@ -1708,7 +1710,7 @@ function reward(S, pid, kind) {
   const txt = R.raise ? `${p.name} béremelést kapott: +${fmt(R.add)}/hó (most ${fmt(p.salary)}, a piaci bér ${Math.round(R.gapAfter * 100)}%-a).`
     : `${p.name} ${fmt(R.cash)} bónuszt kapott${R.win ? ' a friss siker után' : ''}.`;
   const res = { ok: true, msg: txt, name: p.name, loy: [loy0, Math.round(loyOf(p))], stress: [st0, Math.round(p.stress)], loyal: ch > 0, motiv: !!R.motiv, win: R.win, rep: R.rep, envy: env.map(m => m.name), R };
-  say(S, txt + ` Hűség ${loy0}→${res.loy[1]}%, stressz ${st0}→${res.stress[1]}%${R.motiv ? ', 2 hónapig motivált (+10% teljesítmény)' : ''}${env.length ? `. Irigykednek: ${env.map(m => m.name).join(', ')}` : ''}.`);
+  say(S, txt + ` Hűség ${loy0}→${res.loy[1]}%, stressz ${st0}→${res.stress[1]}%${R.motiv ? ', 3 hónapig motivált (+15% teljesítmény)' : ''}${env.length ? `. Irigykednek: ${env.map(m => m.name).join(', ')}` : ''}.`);
   return res;
 }
 function officeReq(S) {
@@ -2251,7 +2253,7 @@ function endMonth(S) {
     if (ch > 0) R.items.push(item('good', `💚 ${p.name} hűséges lett a céghez: feleannyi eséllyel mond fel.`));
     if (ch < 0) R.items.push(item('bad', `${p.name} már nem érzi magáénak a céget (hűség ${Math.round(p.loy)}%).`));
     if (p.bfade > 0) { const d = Math.min(BONUS_FADE, p.bfade); p.bfade -= d; addLoy(p, -d); if (!p.bfade) R.items.push(item('info', `💶 ${p.name}: elmúlt a bónusz öröme. Tartósan béremelés tartja meg.`)); }
-    if (payGap(S, p) < UNDERPAID && (p.lastRaise == null || S.month - p.lastRaise >= RAISE_CD)) { addLoy(p, -1); if (S.month % 4 === 0) R.items.push(item('bad', `💶 ${p.name} a piaci bér ${Math.round(payGap(S, p) * 100)}%-áért dolgozik, ezért fogy a hűsége. Béremeléssel megállítható.`)); }
+    if (payGap(S, p) < UNDERPAID && (p.lastRaise == null || S.month - p.lastRaise >= RAISE_CD)) { addLoy(p, -UNDER_LOY); if (S.month % 4 === 0) R.items.push(item('bad', `💶 ${p.name} a piaci bér ${Math.round(payGap(S, p) * 100)}%-áért dolgozik, ezért fogy a hűsége, és jobb állást kereshet. Béremeléssel megállítható.`)); }
     if (p.motiv && p.motiv === S.month) R.items.push(item('info', `⚡ ${p.name} lendülete alábbhagyott: újra normál teljesítmény.`));
     if (p.away && S.month === p.away) R.items.push(item('info', `${p.name} jövő hónaptól újra dolgozik.`));
     for (const T of TITLES) if (!(p.tt || (p.tt = [])).includes(T.k) && T.ok(S, p)) {
@@ -2422,9 +2424,11 @@ function endMonth(S) {
   // 9) felmondás és kiégés
   for (const p of [...S.people]) {
     if (p.founder) continue;
-    const oc = outcastRisk(p), q = quitRisk(p.stress, p.loyal) + oc;
+    const oc = outcastRisk(p), pr = payRisk(S, p), q = quitRisk(p.stress, p.loyal) + oc + pr;
     if (q > 0 && chance(S, q)) {
       const bye = farewell(S, p), lonely = oc > 0 && p.stress < 85;
+      if (pr > 0 && p.stress < 70 && !lonely) { leave(S, p); S.stats.quit++; S.stats.paidAway = (S.stats.paidAway || 0) + 1;
+        R.items.push(item('bad', `💶🚪 ${p.name} jobban fizető állást talált (eddig a piaci bér ${Math.round(payGap(S, p) * 100)}%-áért dolgozott), és felmondott. ${bye}`)); say(S, `${p.name} a jobb fizetés miatt felmondott. ${bye}`); continue; }
       leave(S, p); S.stats.quit++;
       for (const o of S.people) o.stress = clamp(o.stress + (lonely ? -2 : 5), 0, 100);
       R.items.push(item('bad', lonely ? `🚪 ${p.name} nem bírta tovább, hogy senki sem áll vele szóba, és felmondott. A csapat megkönnyebbült (−2 stressz). ${bye}` : `${p.name} kiégett és felmondott. ${bye}`));
@@ -3938,7 +3942,7 @@ function rewardChips(R) {
   if (R.raise) c.push(['w', `+${fmt(R.add)}/hó tartósan`]);
   if (R.bonus) c.push(['w', `−${fmt(R.cash)} egyszer`]);
   c.push(['g', `Hűség +${R.loy}`], ['g', `Stressz −${-R.stress}`]);
-  if (R.motiv) c.push(['g', '⚡ 2 hónap +10% teljesítmény']);
+  if (R.motiv) c.push(['g', '⚡ 3 hónap +15% teljesítmény']);
   if (R.win) c.push(['g', 'Friss siker: erősebb hatás']);
   if (R.rep) c.push(['w', 'Egy éven belül már kapott: feleannyit ér']);
   if (R.fade) c.push(['dim', 'A hűség 3 hónap alatt nagyrészt lecseng']);
@@ -3955,7 +3959,7 @@ function rewardPanel(p) {
   if (why) h += `<div class="small dim">${esc(why)}</div>`;
   if (sel) { const R = E.rewardFx(S, p.id, sel); h += `${rewardChips(R)}<div class="row"><button class="btn sm" data-act="rwok" data-id="${p.id}" data-k="${sel}">Jóváhagyom</button><button class="btn sm" data-act="rwno">Mégse</button></div>`; }
   if (ui.rwRes && ui.rwRes.id === p.id) { const r = ui.rwRes;
-    h += `<div class="rwres small"><b>Hatás:</b> hűség ${r.loy[0]}→${r.loy[1]}% · stressz ${r.stress[0]}→${r.stress[1]}%${r.loyal ? ' · 💚 hűséges lett' : ''}${r.motiv ? ' · ⚡ 2 hónapig +10% teljesítmény' : ''}${r.envy.length ? ` · <span class="b">irigykednek: ${esc(r.envy.join(', '))}</span>` : ''}</div>`; }
+    h += `<div class="rwres small"><b>Hatás:</b> hűség ${r.loy[0]}→${r.loy[1]}% · stressz ${r.stress[0]}→${r.stress[1]}%${r.loyal ? ' · 💚 hűséges lett' : ''}${r.motiv ? ' · ⚡ 3 hónapig +15% teljesítmény' : ''}${r.envy.length ? ` · <span class="b">irigykednek: ${esc(r.envy.join(', '))}</span>` : ''}</div>`; }
   return h + `</div>`;
 }
 // ---------- Cég fül ----------
