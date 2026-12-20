@@ -22,8 +22,37 @@ export const STRATS = {
   product:  { kind: 'smart', product: true, fund: false, slack: 1.0, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0.5, mkt: true, loans: true },
   vc:       { kind: 'smart', product: true, fund: true, slack: 1.0, cashMonths: 3, restAt: 70, maintAt: 30, prodShare: 0.6, mkt: true, loans: true, exitMin: 4e6, expand: true },
   serial:   { kind: 'smart', product: true, fund: true, slack: 1.0, cashMonths: 3, restAt: 70, maintAt: 30, prodShare: 0.6, mkt: true, loans: true, exitMin: 4e6, expand: true, next: true },
-  reckless: { kind: 'reckless' }
+  reckless: { kind: 'reckless' },
+  // jutalmazó változatok: ugyanaz a stratégia + reward politika
+  //   fair:  piaci bérre emel, aki 90% alatt van; bónusz friss siker után a stresszeseknek
+  //   bonus: csak bónuszt ad (friss siker után vagy 60% stressz fölött), emelést nem
+  //   max:   mindenkit piaci bérre emel, és minden friss siker után 1 havi bónusz
+  'agency+r': { kind: 'smart', product: false, fund: false, slack: 1.1, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0, loans: true, reward: 'fair' },
+  'product+r': { kind: 'smart', product: true, fund: false, slack: 1.0, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0.5, mkt: true, loans: true, reward: 'fair' },
+  'product+b': { kind: 'smart', product: true, fund: false, slack: 1.0, cashMonths: 4, restAt: 70, maintAt: 30, prodShare: 0.5, mkt: true, loans: true, reward: 'bonus' },
+  'vc+r':     { kind: 'smart', product: true, fund: true, slack: 1.0, cashMonths: 3, restAt: 70, maintAt: 30, prodShare: 0.6, mkt: true, loans: true, exitMin: 4e6, expand: true, reward: 'fair' },
+  'vc+max':   { kind: 'smart', product: true, fund: true, slack: 1.0, cashMonths: 3, restAt: 70, maintAt: 30, prodShare: 0.6, mkt: true, loans: true, exitMin: 4e6, expand: true, reward: 'max' }
 };
+
+// Jutalmazás: csak akkor költ, ha a tartalék (cashMonths+1 havi kiadás) megmarad
+function rewardTurn(E, S, cfg, T) {
+  if (!E.reward || S.over) return;
+  const pol = cfg.reward, spare = () => S.cash - E.burn(S) * (cfg.cashMonths + 1);
+  for (const p of S.people) {
+    if (p.founder) continue;
+    const win = p.win != null && S.month - p.win <= 1;
+    if (pol !== 'bonus' && !E.raiseWhy(S, p) && E.payGap(S, p) < (pol === 'max' ? 1 : 0.9)) {
+      const R = E.rewardFx(S, p.id, 'market');
+      if (R && !R.none && spare() > R.add * 12 && E.reward(S, p.id, 'market').ok) { T.raises++; T.dec++; continue; }
+    }
+    const wantB = pol === 'max' ? win : pol === 'bonus' ? (win || p.stress >= 60) : (win && p.stress >= 45);
+    if (wantB) {
+      const k = pol === 'max' || win ? 'b1' : 'b05', R = E.rewardFx(S, p.id, k);
+      if (R && !R.rep && spare() > R.cash && E.reward(S, p.id, k).ok) { T.bonuses++; T.bonusCash += R.cash; T.dec++; }
+    }
+  }
+}
+
 
 function evalFx(E, S, fx, ctx, cfg) {
   if (!fx) return 0;
@@ -213,11 +242,11 @@ function recklessTurn(E, S, cfg, T) {
 export function runGame(E, strat, seed, opts = {}) {
   const cfg = STRATS[strat];
   const S = E.newGame({ seed, founder: opts.founder, level: opts.level });
-  const T = { dec: 0, turns: 0, idle: 0, loans: 0, events: {} };
+  const T = { dec: 0, turns: 0, idle: 0, loans: 0, events: {}, raises: 0, bonuses: 0, bonusCash: 0 };
   while (!S.over) {
     const d0 = T.dec;
     if (S.event) T.events[S.event.id] = (T.events[S.event.id] || 0) + 1;
-    if (cfg.kind === 'smart') smartTurn(E, S, cfg, T);
+    if (cfg.kind === 'smart') { smartTurn(E, S, cfg, T); if (cfg.reward) rewardTurn(E, S, cfg, T); }
     else if (cfg.kind === 'passive') passiveTurn(E, S, cfg, T);
     else recklessTurn(E, S, cfg, T);
     if (S.over) break;
@@ -241,13 +270,13 @@ export function report(E, strat, N, opts = {}) {
     const { S, T } = runGame(E, strat, 7000 + i * 13, opts);
     for (const k in T.events) evc[k] = (evc[k] || 0) + T.events[k];
     for (const g in S.goals) { goalAt[g] = goalAt[g] || []; goalAt[g].push(S.goals[g]); }
-    res.push({ stars: S.over.stars, over: S.over.reason, score: S.over.score, month: S.over.month, mrr: S.stats.peakMrr, team: S.people.length, quit: S.stats.quit, inc: S.stats.incidents, deliv: S.stats.delivered, late: S.stats.cancelled, eq: S.equity, idle: T.idle / Math.max(1, T.turns), product: !!S.product, live: E.live(S), loans: T.loans, ach: S.over.ach.length, val: S.over.val.total, pivots: S.stats.pivots, fit: S.product && S.product.fit || 0, fa: S.stats.flagAcc || 0, fd: S.stats.flagship || 0, ff: S.stats.flagFail || 0 });
+    res.push({ stars: S.over.stars, over: S.over.reason, score: S.over.score, month: S.over.month, mrr: S.stats.peakMrr, team: S.people.length, quit: S.stats.quit, inc: S.stats.incidents, deliv: S.stats.delivered, late: S.stats.cancelled, eq: S.equity, idle: T.idle / Math.max(1, T.turns), product: !!S.product, live: E.live(S), loans: T.loans, ach: S.over.ach.length, val: S.over.val.total, pivots: S.stats.pivots, fit: S.product && S.product.fit || 0, fa: S.stats.flagAcc || 0, fd: S.stats.flagship || 0, ff: S.stats.flagFail || 0, raises: T.raises, bonuses: T.bonuses, bcash: T.bonusCash, loy: S.people.filter(p => !p.founder).reduce((a, p, _, A) => a + (p.loy != null ? p.loy : 20) / A.length, 0) });
   }
   const by = r => res.filter(x => x.over === r).length / N * 100;
   const sc = res.map(r => r.score);
   const bk = res.filter(r => r.over === 'bankrupt');
   const avg = k => res.reduce((a, r) => a + r[k], 0) / N;
-  console.log(`${strat.padEnd(9)} csőd ${by('bankrupt').toFixed(0).padStart(3)}% (átl. ${bk.length ? Math.round(bk.reduce((a, r) => a + r.month, 0) / bk.length) : '-'}. hó) · exit ${by('exit').toFixed(0).padStart(2)}% · pont p10/p50/p90 ${fmtK(pct(sc, .1))}/${fmtK(pct(sc, .5))}/${fmtK(pct(sc, .9))} · átl ${fmtK(avg('score'))} · MRR ${fmtK(avg('mrr'))} · élő termék ${(res.filter(r => r.live).length / N * 100).toFixed(0)}% · csapat ${avg('team').toFixed(1)} · felmondás ${avg('quit').toFixed(1)} · hiba ${avg('inc').toFixed(1)} · szállít ${avg('deliv').toFixed(1)} · bukott ${avg('late').toFixed(1)} · tulaj ${(avg('eq') * 100).toFixed(0)}% · pivot ${avg('pivots').toFixed(2)} · üres kör ${(avg('idle') * 100).toFixed(0)}% · zászlóshajó elvállalt/kész/bukott ${avg('fa').toFixed(2)}/${avg('fd').toFixed(2)}/${avg('ff').toFixed(2)}`);
+  console.log(`${strat.padEnd(9)} csőd ${by('bankrupt').toFixed(0).padStart(3)}% (átl. ${bk.length ? Math.round(bk.reduce((a, r) => a + r.month, 0) / bk.length) : '-'}. hó) · exit ${by('exit').toFixed(0).padStart(2)}% · pont p10/p50/p90 ${fmtK(pct(sc, .1))}/${fmtK(pct(sc, .5))}/${fmtK(pct(sc, .9))} · átl ${fmtK(avg('score'))} · MRR ${fmtK(avg('mrr'))} · élő termék ${(res.filter(r => r.live).length / N * 100).toFixed(0)}% · csapat ${avg('team').toFixed(1)} · felmondás ${avg('quit').toFixed(1)} · hiba ${avg('inc').toFixed(1)} · szállít ${avg('deliv').toFixed(1)} · bukott ${avg('late').toFixed(1)} · tulaj ${(avg('eq') * 100).toFixed(0)}% · pivot ${avg('pivots').toFixed(2)} · üres kör ${(avg('idle') * 100).toFixed(0)}% · zászlóshajó elvállalt/kész/bukott ${avg('fa').toFixed(2)}/${avg('fd').toFixed(2)}/${avg('ff').toFixed(2)}${STRATS[strat].reward ? ` · emelés ${avg('raises').toFixed(1)} · bónusz ${avg('bonuses').toFixed(1)} (${fmtK(avg('bcash'))})` : ''} · átl. hűség ${avg('loy').toFixed(0)}%`);
   if (opts.goals) console.log('   célok (hónap, elérési arány):', E.GOALS.map(g => goalAt[g.id] ? `${g.id} ${Math.round(goalAt[g.id].reduce((a, b) => a + b, 0) / goalAt[g.id].length)}. (${Math.round(goalAt[g.id].length / N * 100)}%)` : `${g.id} –`).join(' · '));
   if (opts.events) console.log('   események:', Object.entries(evc).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${(v / N).toFixed(2)}`).join(' '));
   return res;
