@@ -419,18 +419,18 @@ A 2. pályától a csillaghatárokat a szimulációk alapján úgy hangoltam, ho
 - **Terméknevek:** élesítéskor a termék saját, szándékosan béna-vicces nevet kap típusonként (pl. Táblázatkirály, Zsebmanó, Krumpli Királyság, Okoska.ai), amit a havi jelentés kiemelt „Megjelent!” doboza mutat először. Arculatváltáskor új nevet kap.
 - **Következő termék** (a 3. pályától): élő termék mellett egy második terméket is fejleszthetsz (ugyanannyi indulási költség, külön „Következő termék” feladat). Egyszerre csak egy élő termék van: a következő a régi eladásakor lép a helyére, kész állapotban a következő hónapban élesedik. Azonos típusnál a régi felhasználók 25%-a átjön, típusváltásnál nem. Le is állítható.
 - **Válság.** 0,6× ajánlat, 0,8× piac, 0,7× organikus növekedés, +1% lemorzsolódás. Ilyenkor nincs befektetői kör és nincs IPO. Egy hónappal előre jelez.
-- **IPO** (6. pálya): a 36. hónaptól, legalább 150 000 € MRR és 70 hírnév mellett. A cégérték 1,4-szerese a pontszám, és a pálya véget ér.
+- **IPO** (6. pálya): a 30. hónaptól, csak a válság után, legalább 200 000 € MRR, 70 hírnév és 15 fős csapat mellett. A cégérték 1,4-szerese a pontszám, és a pálya véget ér.
 - **Minőségkopás.** A 2. pályától a minőségkopás 80 000 € MRR-nél megáll (21,5/hó), különben egy nagy termék kezelhetetlen lenne.
 
 **Versenytárs.** Ereje 0–100. Az ajánlatok száma a `str/250` arányában csökken, a termék organikus növekedése a `str/300` arányában. Gyakrabban jön az „Elcsábítanák” esemény. Saját eseményei vannak: árháború és ügyfél-elcsábítás. Havonta erősödik. Gyengíti a kiváló leszállított munka, a 70 feletti termékminőség és a jó hírnév.
 
-**Balansz** (`balance-sim`, `LV=<pálya>`):
+**Balansz** (`balance-sim`, `LV=<pálya>`; a Felnövés sorai 2026 decemberi, 200 futásos mérés):
 
 | Pálya | Stratégia | Csőd | Medián részesedés |
 |---|---|---|---|
-| Felnövés | ügynökség | 0% | ~2 M |
-| Felnövés | termék | ~4% | ~1,6 M |
-| Felnövés | VC | ~19% | ~1,3 M |
+| Felnövés | ügynökség | 0% | ~0,8 M |
+| Felnövés | termék | ~3% | ~1,4 M |
+| Felnövés | VC | ~3% | ~1,7 M |
 | Berlin | termék | ~25% | ~2,8 M |
 | Berlin | VC | ~7% | ~3,2 M |
 
@@ -547,8 +547,7 @@ A tabletes nézet részletei:
 ## 7. Továbbfejlesztési irányok
 
 - Nehézségi szintek: kezdőtőke, eseménygyakoriság, piaci illeszkedés szórása.
-- Második termék vagy termékportfólió a késői játékra.
-- Versenytárs cég mint ellenfél: ügyfeleket és embereket csábít el.
+- Valódi termékportfólió (több egyszerre élő termék) a késői játékra.
 - Szezonalitás és makrogazdasági ciklusok (befektetői tél, boom).
 - Megosztható eredménykártya a futás végén.
 
