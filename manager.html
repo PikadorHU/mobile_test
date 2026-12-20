@@ -1098,6 +1098,7 @@ function where(S, p) {
   if (a === 'fund' && !(p.founder && canFund(S))) return 'bench';
   return a;
 }
+const LOAD_EASY = 0.5;   // e kihasználtság alatt laza a hónap
 const LOAD_IDLE = -4;   // ennyi a stresszváltozás, ha valakinek gyakorlatilag nincs dolga a munkáján (a szabadság −40)
 const OT_LEFT = 1, OT_BONUS = 0.05, OT_SAL = 0.5;   // túlóra: ennyi pont alatti maradékot befejeznek; bónusz: projektdíj 5%-a, ill. termékmunkánál a havi fizetés fele
 // Túlórás befejezés: a sávon legtöbbet teljesítő dolgozó (vagy besegítő) kapja a bónuszt
@@ -1187,7 +1188,7 @@ function plan(S) {
       if (isLight(p) && a !== 'fund') d = Math.round(d * 0.43);
       if (S.crunch && (a === 'product' || a === 'next' || a === 'maint' || a.startsWith('p:'))) d += Math.round(10 * mod(S, 'crunch'));
       const u = P.load[a] ?? 1;
-      if (u < 1) d = d * u + LOAD_IDLE * (1 - u);   // félgőzzel dolgozik: kevesebb stressz, nagyon laza hónapban csökken is
+      if (u < LOAD_EASY) { const t = u / LOAD_EASY; d = d * t + LOAD_IDLE * (1 - t); }   // félgőzzel dolgozik: kevesebb stressz, nagyon laza hónapban csökken is
       if (a.startsWith('p:')) { const pr = S.projects.find(x => 'p:' + x.id === a); if (pr && S.month > pr.deadline) d += 4; }
       d *= T.stress;
       if (mates.some(m => TRAITS[m.trait].aura === 'calm')) d -= 3;
@@ -2657,7 +2658,7 @@ function finish(S) {
 }
 
 root.TycoonEngine = {
-  lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
+  LOAD_EASY, lifeMult, inCrisis, renewCost, canRenew, renew, salePrice, canSellProduct, sellProduct, canIPO, ipoValue, ipo,
   KINDS, BRANDS, pname, ideaPool, hypeMult, hot, gearMult, gearCost, researchCost, rebrandCost, leadOn, leadIn, mentorOf, pmOn, PM_FIT, PM_FIT_CAP, canResearch, research, canRebrand, rebrand, replaceGear, fitGuess,
   FEATS, feat, prepayAmount, canPrepay, prepay, teamCost, canTeamBuild, teamBuild, huntCost, canHunt, hunt, setOutsource, qaFee, supportFee, QA_FEE, SUPPORT_FEE, acqTargets, buyCompany, ACQ_STAY, crewMates, HOBBIES, hobby, titlesOf, tenure, loyOf, friendsOf, foesOf, partnerOf, exesOf, relOf, relS, rels, REL, QUIRKS, quirkOf, fitOf, fitLabelP, outcastRisk, salaryFor, farewell, regOn, regBanned, regGain, regAuditCost, canRegAudit, regAudit,
   START_COST, START_WHAT, startCost, minStartCost, canStartNext, startNext, dropNext, nextReady, nextOn, NEXT_FROM, CARRY, SALE_SHARE, INFRA, hosting, canBuyServer, buyServer, canBuyDC, buyDC,
@@ -3641,12 +3642,12 @@ function showBoard() {
     const need = late ? rem : rem / (pr.deadline - S.month + 1);
     const ok = f.rate >= need - 0.01;
     const mLeft = pr.deadline - S.month + 1;
-    lanes.push({ t: 'p:' + pr.id, name: pr.type, sub: `${pr.client} · még ${Math.ceil(rem)} / ${pr.work} pont · ${late ? `${S.month - pr.deadline} hónapja csúszik` : mLeft === 1 ? 'ez az utolsó hónap' : `${mLeft} hónap van hátra`}`, prog: pr.done / pr.work, stat: `+${Math.round(f.rate)} pont/hó · ${Math.ceil(need)} kell${f.load < 0.6 ? ' · 😌 laza hónap' : ''}`, cls: ok ? 'ok' : 'bad', miss: ok ? 0 : Math.ceil(need - f.rate) });
+    lanes.push({ t: 'p:' + pr.id, name: pr.type, sub: `${pr.client} · még ${Math.ceil(rem)} / ${pr.work} pont · ${late ? `${S.month - pr.deadline} hónapja csúszik` : mLeft === 1 ? 'ez az utolsó hónap' : `${mLeft} hónap van hátra`}`, prog: pr.done / pr.work, stat: `+${Math.round(f.rate)} pont/hó · ${Math.ceil(need)} kell${f.load < E.LOAD_EASY ? ' · 😌 laza hónap' : ''}`, cls: ok ? 'ok' : 'bad', miss: ok ? 0 : Math.ceil(need - f.rate) });
   }
   if (S.product) {
     const pr = S.product, f = F.prod;
     lanes.push({ t: 'product', name: E.pname(pr), prog: pr.stage === 'mvp' ? pr.progress / pr.need : pr.v2 ? pr.v2.progress / pr.v2.need : null, sub: pr.stage === 'mvp' ? `MVP · még ${Math.ceil(pr.need - pr.progress)} / ${pr.need} pont${f.rate ? ` · kb. ${Math.max(1, f.eta - S.month + 1)} hónap` : ''}` : pr.v2 ? `2.0 · még ${Math.ceil(pr.v2.need - pr.v2.progress)} / ${pr.v2.need} pont` : 'élő termék',
-      stat: pr.stage === 'mvp' ? `+${Math.round(f.rate)} pont/hó${f.rate ? ` · élesítés: ${f.eta}. hó` : ''}${f.load < 0.6 ? ' · 😌 laza hónap' : ''}` : `minőség ${f.dq >= 0 ? '+' : ''}${dec(f.dq)}/hó`, cls: pr.stage === 'mvp' ? (f.rate ? '' : 'bad') : (f.dq >= 0 ? 'ok' : 'bad'), miss: 0 });
+      stat: pr.stage === 'mvp' ? `+${Math.round(f.rate)} pont/hó${f.rate ? ` · élesítés: ${f.eta}. hó` : ''}${f.load < E.LOAD_EASY ? ' · 😌 laza hónap' : ''}` : `minőség ${f.dq >= 0 ? '+' : ''}${dec(f.dq)}/hó`, cls: pr.stage === 'mvp' ? (f.rate ? '' : 'bad') : (f.dq >= 0 ? 'ok' : 'bad'), miss: 0 });
   }
   if (S.next) {
     const nx = S.next, f = F.next, ready = nx.progress >= nx.need;

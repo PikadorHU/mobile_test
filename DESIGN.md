@@ -147,7 +147,7 @@ Ajánlatok:
 Projektek:
 - **Előleg:** a díj 30%-a azonnal. A többi leszállításkor jár.
 - **Csúszás:** havonta −2 hírnév és 15% kötbér a hátralévő díjból. Három késett hónap után az ügyfél felbontja a szerződést (−8 hírnév).
-- **Minőség:** az átlagos tudás emeli; a kódkáosz, a hajtás és a késés rontja. Ha a csapat többet tudna, mint ami még hátravan (kihasználtság u = maradék / havi teljesítmény), a munka stressze arányosan átúszik −4 felé: stresszváltozás = alap × u + (−4) × (1 − u). Pl. 5 pont maradt, 17-et tudnának: kb. −0,8 stressz +7 helyett. Ugyanez érvényes az MVP-re. A határidő előtti befejezés hónaponként +0,05 minőséget ad, legfeljebb két hónapig (+0,1). Ez dönti el a hírnévjutalmat és az üzemeltetési ajánlat esélyét.
+- **Minőség:** az átlagos tudás emeli; a kódkáosz, a hajtás és a késés rontja. Ha a csapat többet tudna, mint ami még hátravan (kihasználtság u = maradék / havi teljesítmény), és u 50% alá esik, laza a hónap: t = u / 0,5, stresszváltozás = alap × t + (−4) × (1 − t). 50% felett a szokásos stressz jár. Pl. 5 pont maradt, 17-et tudnának (u ≈ 29%): kb. +2,5 stressz +7 helyett; ha szinte nincs dolguk: −4. Ugyanez érvényes az MVP-re. A határidő előtti befejezés hónaponként +0,05 minőséget ad, legfeljebb két hónapig (+0,1). Ez dönti el a hírnévjutalmat és az üzemeltetési ajánlat esélyét.
 
 Címkék (az ajánlatok felén):
 
