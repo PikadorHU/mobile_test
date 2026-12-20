@@ -794,11 +794,11 @@ const JOB_TIERS = [
 ];
 const JOBS = JOB_TIERS.flatMap((T, tier) => T.list.map(([type, a, b, d]) => ({ type, tier, work: [a, b], months: T.months, rate: T.rate, d })));
 const CLIENTS = [
-  ['Kovács Pékség', 'Bimbó Virágbolt', 'Lakatos Autószerviz', 'Lili Szalon', 'Mosoly Fogászat', 'Nádas Panzió'],
-  ['Zöldkert Webáruház', 'Retró Bringa', 'Csiga Cipő', 'Kávé & Társa', 'Gombolyag Fonalbolt'],
-  ['Lendület Fitness', 'Villám Taxi', 'Okos Iskola', 'Vitamin Patikák'],
-  ['Bástya Bank', 'Napfény Biztosító', 'Forint Takarék', 'Hídfő Logisztika'],
-  ['Kárpát Telekom', 'Villámáram Zrt.', 'Délibáb Légitársaság']
+  ['Kovács Pékség', 'Bimbó Virágbolt', 'Lakatos Autószerviz', 'Lili Szalon', 'Mosoly Fogászat', 'Nádas Panzió', 'Rozi Néni Rétesháza', 'Ferdetorony Pizzéria', 'Kopasz Fodrászat', 'Bodri Kutyakozmetika', 'Ügyes Kezek Ezermester', 'Lábszag Bt. (cipőbolt)', 'Morcos Macska Kávézó', 'Kakas Kft. – reggeli ébresztés', 'Csodaszarvas Lovarda', 'Nyakkendő Nagyker és Lelkisegély', 'Sárga Tengeralattjáró Úszóiskola', 'Tornacipő Tóni Sportbolt'],
+  ['Zöldkert Webáruház', 'Retró Bringa', 'Csiga Cipő', 'Kávé & Társa', 'Gombolyag Fonalbolt', 'Habos Babos Cukrászda', 'Pocakos Pék Hálózat', 'Vidám Vakond Kertészet', 'Kisvakond Szállítmányozás', 'Csíkos Zokni Manufaktúra', 'Bajusz és Társa Borbélyok', 'Nyolcadik Törpe Bt.', 'Sóskifli Sámán Kft.', 'Kerekes Kofa Piactér', 'Lusta Lajhár Futárszolgálat', 'Hétfejű Sárkány Grill', 'Röfi Gourmet Disznótoros'],
+  ['Lendület Fitness', 'Villám Taxi', 'Okos Iskola', 'Vitamin Patikák', 'Bömbi Bölcsőde Hálózat', 'Dagadt Kanapé Bútoráruház', 'Szuperhős Biztonsági Kft.', 'Pihe-Puha Párnagyár', 'Gumicsizma Zrt.', 'Szürke Eminenciás Tanácsadó', 'Ropogós Rántott Hús Lánc', 'Zümmögő Méhészeti Szövetkezet', 'Sanyi Bácsi Kölcsönzője', 'Pörgős Pumpa Kerékpárlánc'],
+  ['Bástya Bank', 'Napfény Biztosító', 'Forint Takarék', 'Hídfő Logisztika', 'Malacpersely Bank', 'Esernyő Biztosító (esőkárra nem)', 'Aranytojás Befektetési Alap', 'Teknőc Expressz Logisztika', 'Bürokrácia Biztosító Zrt.', 'Pecsét és Aláírás Takarékszövetkezet', 'Szent Habverő Kórházhálózat', 'Sóhivatal Nemzeti Zrt.'],
+  ['Kárpát Telekom', 'Villámáram Zrt.', 'Délibáb Légitársaság', 'Galamb Posta Zrt.', 'Bográcsgulyás Konszern', 'Végtelen Vonal Vasúttársaság', 'Táltos Telekommunikáció', 'Nemzeti Kockacukor Holding', 'Napraforgó Energia Óriás']
 ];
 const TIER_REP = [3, 4, 6, 8, 11];
 const TAGS = {
@@ -898,11 +898,11 @@ const LEVELS = [
     story: 'Egy berlini befektető 150 000 €-t tett a cégbe 20%-ért, és Berlinbe költöztetek. Itt minden drágább, a munka és a magánélet egyensúlya szent, elbocsátani pedig nehéz. Cserébe a piac nagy, és jobban fizetnek. A befektető a 18. hónapig 10 000 € havi visszatérő bevételt vár – ha nincs meg, kiszáll, és a pályának vége. Ha megvan, további egy év jön egy újabb céllal.',
     start: { cash: 150000, rep: 10, equity: 0.8, office: 2, team: [[3, 'gyors'], [3, 'precis']], offers: [1, 0, 2] },
     clients: [
-      ['Bäckerei Schulz', 'Blumen Krause', 'Café Mitte', 'Praxis Dr. Weber', 'Spätkauf 24', 'Hostel Kreuzberg'],
-      ['Spreewald Shop', 'Fahrrad Becker', 'Vinyl Kiez', 'Kaffee & Kuchen', 'Wolle Wagner'],
-      ['FitX Studio', 'Taxi Berolina', 'Sprachschule Lingua', 'Apotheke am See'],
-      ['Nordbank', 'Hansa Versicherung', 'Sparkasse Spree', 'Elbe Logistik'],
-      ['Rhein Telekom', 'Spree Energie AG', 'Adler Airlines']
+      ['Bäckerei Schulz', 'Blumen Krause', 'Café Mitte', 'Praxis Dr. Weber', 'Spätkauf 24', 'Hostel Kreuzberg', 'Currywurst Kaiser', 'Brezel Brigade', 'Techno Oma Tanzschule', 'Pünktlich Uhrmacher', 'Döner Deluxe Dieter', 'Socken & Sandalen GmbH', 'Der Grantige Barista', 'Kiez Katzenyoga'],
+      ['Spreewald Shop', 'Fahrrad Becker', 'Vinyl Kiez', 'Kaffee & Kuchen', 'Wolle Wagner', 'Gurken Gustav Versand', 'Ordnung Muss Sein Archiv', 'Bierdeckel Manufaktur', 'Kartoffel Kollektiv', 'Mülltrennung Meister', 'Feierabend Fahrradkurier'],
+      ['FitX Studio', 'Taxi Berolina', 'Sprachschule Lingua', 'Apotheke am See', 'Formular Formular AG', 'Brötchen Blitz Lieferdienst', 'Stempel Staatsbetrieb', 'Schrebergarten Verband', 'Gemütlich Möbelhaus'],
+      ['Nordbank', 'Hansa Versicherung', 'Sparkasse Spree', 'Elbe Logistik', 'Sparschwein Privatbank', 'Regenschirm Versicherung AG', 'Zeppelin Fracht', 'Bürokratie Bank'],
+      ['Rhein Telekom', 'Spree Energie AG', 'Adler Airlines', 'Bratwurst Holding', 'Autobahn Ohne Limit AG', 'Kuckucksuhr Konzern']
     ],
     stars: [1, 2000000, 6000000] },
   { key: 'sv', n: 4, city: 'Szilícium-völgy', name: 'Hype-gép', months: 32, teamMax: 12, bonus: true, extras: true, trendEvery: 10, gear: 0, poach: 2,
@@ -917,14 +917,21 @@ const LEVELS = [
     story: 'Két emberrel és 120 000 € magvető pénzzel érkeztél a Szilícium-völgybe (a cég 20%-a a befektetőké). Itt a saját termék számít: a piac óriási, de a hype két év alatt elmúlik, és a trendek tízhavonta fordulnak. A befektetők részletekben fizetnek: 8 000 € havi visszatérő bevétel a 8. hónapig (+300 000 €), 30 000 € a 18. hónapig (+900 000 €), 60 000 € a 28. hónapig. Egy elmaradt célt még megbocsátanak, a másodikat már nem. Ha pedig a bevételed tartósan zuhan, azonnal kiszállnak. Fejleszd időben a következő terméket, és lovagold meg a trendeket.',
     start: { cash: 120000, rep: 5, equity: 0.8, office: 1, team: [[3, 'zseni']], offers: [1, 2], rounds: ['angel', 'seed', 'a'] },
     clients: [
-      ['Sunny Side Café', 'Mission Bikes', 'Castro Dental', 'Palo Alto Pets', 'Taqueria Luna', 'Hayes Yoga'],
-      ['Bay Organics', 'Golden Gate Gear', 'Sneaker Loft', 'Bean Roasters', 'Sausalito Surf'],
-      ['FitLoop', 'RideNow', 'LearnHub', 'GreenPharm'],
-      ['Pacific Bank', 'Redwood Insurance', 'Valley Credit', 'Harbor Freight Lines'],
-      ['Westcom Telecom', 'Sierra Power', 'Skyline Air']
+      ['Sunny Side Café', 'Mission Bikes', 'Castro Dental', 'Palo Alto Pets', 'Taqueria Luna', 'Hayes Yoga', 'Avocado Toast Labs', 'Kombucha Kevin', 'Disrupt My Dog Walking', 'Artisanal Ice Cubes', 'Mindful Parking Lot', 'Gluten-Free Air Co.'],
+      ['Bay Organics', 'Golden Gate Gear', 'Sneaker Loft', 'Bean Roasters', 'Sausalito Surf', 'Uber for Socks', 'Hoodie Hub', 'Blockchain Bagels', 'Fog Delivery Inc.', 'Crypto Kale Farms', 'Standing Desk Sitters'],
+      ['FitLoop', 'RideNow', 'LearnHub', 'GreenPharm', 'Pivot Pivot Inc.', 'Unicorn Hay Supply', 'DataDog Daycare', 'Synergy Synergies', 'MoonshotMatress'],
+      ['Pacific Bank', 'Redwood Insurance', 'Valley Credit', 'Harbor Freight Lines', 'Seed Round Savings', 'Burn Rate Bank', 'Hype Cycle Insurance', 'Venture Vulture Capital'],
+      ['Westcom Telecom', 'Sierra Power', 'Skyline Air', 'Metaverse Real Estate Corp', 'Galactic Ride Share', 'Infinite Scroll Media']
     ],
     stars: [1, 3500000, 8000000] },
-  { key: 'asia', n: 5, city: 'Szingapúr', name: 'Mentőakció', months: 72, teamMax: 12, bonus: true, extras: true, late: true, lifecycle: 30, trendEvery: 12, gear: 30,
+  { key: 'asia', n: 5, city: 'Szingapúr', name: 'Mentőakció',
+    clients: [
+      ['Uncle Tan Kopi Stall', 'Auntie Lim Laksa', 'Durian Dreams', 'Merlion Massage', 'Hawker Hero', 'Chope-a-Seat Café', 'Kiasu Tuition Centre', 'Lah Lah Land Florist', 'Shiok Shoe Repair', 'Orchid Overnight Hostel'],
+      ['Chili Crab Express', 'Kaya Toast Kingdom', 'Satay Street Store', 'Bubble Tea Bureau', 'Monsoon Umbrellas', 'Singlish Language School', 'Queue Champions Pte Ltd', 'Air-Con Arctic Rentals'],
+      ['Lion City Fitness', 'Sentosa Shuttle', 'SmartNation Tutors', 'Marina Medics', 'Five Rules Condo Mgmt', 'No Durian Allowed Transit', 'Fine City Parking'],
+      ['Strait Bank', 'Peranakan Insurance', 'Raffles Capital', 'Harbour Cargo Lines', 'Very Orderly Savings Ltd', 'Typhoon Shield Assurance'],
+      ['Equator Telecom', 'Garden City Power', 'Lion Air Logistics', 'Super Efficient Ministry of Queues', 'Chicken Rice Conglomerate']
+    ], months: 72, teamMax: 12, bonus: true, extras: true, late: true, lifecycle: 30, trendEvery: 12, gear: 30,
     mod: { wage: 0.9, rent: 1.1, pay: 1.3, market: 1.8, price: 0.8 },
     crisis: { at: 34, len: 6 },
     reg: { start: 50, decay: 3, first: 12, every: 8, pass: 60, warn: 40, fine: [12000, 35000], ban: 3 },
@@ -1161,7 +1168,7 @@ function makeOffer(S, tier, tag, client) {
 // zászlóshajó-tender: évente egyszer, nagy, fázisos, 3 csomagos munka; jó leszállításért sok hírnév, bukásért kötbér
 const FLAG = { every: 12, at: 6, minStars: 2, work: [240, 320], months: 8, rate: 480, rep: 12, failRep: 12, failFee: 0.15 };
 const FLAG_JOBS = ['Országos jegyrendszer', 'Kórházi betegirányítás', 'Városi okoskártya-rendszer', 'Energiapiaci kereskedési platform'];
-const FLAG_CLIENTS = ['Duna Közlekedési Központ', 'Pannon Kórházszövetség', 'Kontinens Energia Holding', 'Metropolisz Városüzemeltető'];
+const FLAG_CLIENTS = ['Duna Közlekedési Központ', 'Pannon Kórházszövetség', 'Kontinens Energia Holding', 'Metropolisz Városüzemeltető', 'Nagyon Fontos Minisztérium', 'Hatalmas és Lassú Konszern', 'Interkontinentális Gulyás Szövetség', 'Bolygóközi Ügyfélszolgálat Zrt.'];
 function flagOffer(S) {
   if (S.month % FLAG.every !== FLAG.at || stars(S) < FLAG.minStars || S.flagGen === S.month) return null;
   if ([...S.offers, ...S.projects].some(x => x.flag)) return null;
