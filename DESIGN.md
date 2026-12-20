@@ -503,6 +503,7 @@ Mit mutatnak a számok:
   - kiemelt eredménydoboz: felpörgő eredményszám, nyitó → záró egyenleg, az utolsó 12 hónap egyenleggörbéje (zöld, ha nő, piros, ha csökken);
   - négy mutatócsempe az előző hónaphoz mért változással: egyenleg, MRR, cégérték, hírnév;
   - pénzmozgás: be/ki arányt mutató sáv, alatta lenyitható tételsor nagyság szerint, arányos minisávokkal;
+  - „Átadva” blokk: minden leszállított projekt saját kártyán (típus, ügyfél, befolyt összeg vagy „elúszott”, minőség, korán/késve/határidőre, hírnév, díj, a csapat arcképei, alatta a hozzá tartozó jutalmak és ajánlatok);
   - események csoportosítva: Kiemelt (célok, sikerek, szintlépések), Figyelem (bajok), Hírek;
   - alul ragadós „Tovább” gomb.
 - **Visszajelzés:**

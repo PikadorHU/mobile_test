@@ -256,6 +256,11 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;border-radius:12px;bo
 .rp-flow details{margin-top:8px}.rp-flow summary{cursor:pointer;color:var(--dim);font-size:13px;min-height:32px;display:flex;align-items:center}
 .rp-led{list-style:none;padding:0;margin:4px 0}.rp-led li{display:grid;grid-template-columns:minmax(0,1fr) 70px auto;gap:10px;align-items:center;font-size:14px;padding:4px 0}
 .rp-led .lb{height:6px;border-radius:4px;background:#1a271f;overflow:hidden}.rp-led .lb i{display:block;height:100%;opacity:.8}.rp-led .num{text-align:right;font-family:var(--num)}
+.rp-ship{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:0 0 8px}.rp-ship.flag{border-color:#8a6d1c;background:linear-gradient(135deg,#2a230c,var(--panel2))}
+.rp-sh-top{display:flex;align-items:center;gap:10px}.rp-sh-top .grow{display:flex;flex-direction:column;min-width:0}.rp-sh-top b{font-size:16px}
+.rp-sh-pay{font-size:18px;font-weight:800;white-space:nowrap}
+.rp-sh-team{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.rp-sh-team span{display:flex;align-items:center;gap:4px}.rp-sh-team small{font-size:12px;color:var(--dim)}
+.rp-sh-x{margin:8px 0 0}.rp-sh-x li{font-size:14px}.rp-sh-x li:last-child{border-bottom:0}
 .rp-grp .items{margin:0}.rp-quiet{margin:16px 0}
 .rp-foot{position:sticky;bottom:0;margin:14px -16px 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--panel) 30%)}
 .founders{display:grid;gap:8px}
@@ -2125,6 +2130,7 @@ function endMonth(S) {
     if (pr.done >= pr.work) {
       const early = earlyBy(pr, S.month), q = projQuality(S, pr, null, early), T = pr.tag ? TAGS[pr.tag] : {};
       const rest = Math.max(0, pr.pay - pr.paid);
+      const i0 = R.items.length, cash0 = S.cash;
       let rep = TIER_REP[pr.tier] * (q >= 0.7 ? 1.5 : q >= 0.45 ? 1 : q >= 0.25 ? 0.4 : -0.5) * (T.rep || 1);
       if (pr.tag === 'picky') rep = q >= 0.7 ? rep * 2 : q < 0.45 ? -4 : rep;
       rep -= pr.late * 1.5;
@@ -2153,6 +2159,9 @@ function endMonth(S) {
       }
       if (LV(S).bonus && q >= 0.7 && !pr.late && chance(S, 0.4)) workBonus(S, pr, R);
       if (S.rival && q >= 0.7) S.rival.str = clamp(S.rival.str - 2 - pr.tier, 0, 100);
+      // szerkezett összefoglaló a havi jelentés „Átadva” blokkjához (a sorok az items-ben is maradnak)
+      (R.shipped = R.shipped || []).push({ type: pr.type, client: pr.client, tier: pr.tier, flag: !!pr.flag, giga: !!pr.giga, q: qLabel(q), qv: q, early, late: pr.late || 0,
+        rep, pay: pr.pay, got: S.cash - cash0, team: team.map(p => p.id), items: R.items.slice(i0) });
       S.projects = S.projects.filter(x => x !== pr); freed.push(...team);
       say(S, `Leszállítva: ${pr.type} (${pr.client}), ${qLabel(q).toLowerCase()} minőség.`);
     } else if (S.month >= pr.deadline) {
@@ -3823,8 +3832,17 @@ function showReport(R) {
     const d = pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('');
     return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true">${lo < 0 ? `<line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" class="z"/>` : ''}<path d="${d}"/><circle cx="${x(pts.length - 1)}" cy="${y(pts[pts.length - 1])}" r="3"/></svg>`; })();
   const rows = (arr, c) => arr.slice().sort((p, q) => Math.abs(q[1]) - Math.abs(p[1])).map(x => `<li><span>${x[0]}</span><span class="lb"><i class="${c}" style="width:${Math.max(3, Math.round(Math.abs(x[1]) / big * 100))}%"></i></span><span class="num ${c}">${sgn(x[1])}${NB}€</span></li>`).join('');
+  const ships = R.shipped || [], used = new Set(ships.flatMap(x => x.items));
+  const itemLi = it => `<li class="${it.kind}">${ico(itemIcon(it), 22, 'itic')}${esc(it.text.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}</li>`;
+  const shipCard = x => { const lost = x.items.some(i => i.kind === 'bad' && /végszámla/.test(i.text)), qc = x.qv >= 0.7 ? 'g' : x.qv >= 0.45 ? '' : x.qv >= 0.25 ? 'w' : 'b';
+    const team = x.team.map(id => S.people.find(p => p.id === id)).filter(Boolean), extra = x.items.filter(i => !/^Leszállítva:/.test(i.text) && !/^⭐ Zászlóshajó/.test(i.text));
+    return `<article class="rp-ship${x.flag ? ' flag' : ''}"><div class="rp-sh-top">${ico('client', 30)}<div class="grow"><b>${esc(x.type)}</b><span class="small dim">${esc(x.client)}${x.flag ? ' · <b class="w">⭐ Zászlóshajó</b>' : x.giga ? ' · <b class="w">Gigaprojekt</b>' : ''}</span></div>
+      <span class="rp-sh-pay num ${lost ? 'b' : 'g'}">${lost ? 'elúszott' : '+' + fmtK(x.got)}</span></div>
+      <div class="chips"><span class="chip ${qc}">${esc(x.q)} munka</span>${x.early ? `<span class="chip g">⏱️ ${x.early} hónappal korábban</span>` : x.late ? `<span class="chip b">${x.late} hónap késés</span>` : '<span class="chip">határidőre</span>'}<span class="chip ${x.rep >= 0 ? 'g' : 'b'}">${x.rep >= 0 ? '+' : '−'}${dec(Math.abs(x.rep))} hírnév</span><span class="chip">díj ${fmtK(x.pay)}</span></div>
+      ${team.length ? `<div class="rp-sh-team">${team.map(p => `<span>${avatar(p, 24)}<small>${esc(p.founder ? 'Te' : p.name)}</small></span>`).join('')}</div>` : ''}
+      ${extra.length ? `<ul class="items rp-sh-x">${extra.map(itemLi).join('')}</ul>` : ''}</article>`; };
   const groups = [['Kiemelt', ['goal', 'good', 'level'], 'g'], ['Figyelem', ['bad'], 'b'], ['Hírek', ['info'], 'i']]
-    .map(([t, ks, c]) => [t, R.items.filter(it => ks.includes(it.kind)).sort((p, q) => ks.indexOf(p.kind) - ks.indexOf(q.kind)), c]).filter(g => g[1].length);
+    .map(([t, ks, c]) => [t, R.items.filter(it => !used.has(it) && ks.includes(it.kind)).sort((p, q) => ks.indexOf(p.kind) - ks.indexOf(q.kind)), c]).filter(g => g[1].length);
   const mood = net > 0 && !R.items.some(i => i.kind === 'bad') ? 'ok' : net < 0 || R.close < 0 ? 'bad' : 'mix';
   openModal(`<div class="rp-head"><div><p class="kicker">Havi jelentés</p><h2 id="mTitle">${R.month}. hónap lezárva</h2></div><span class="rp-m num">${R.month}<span class="dim">/${total}</span></span></div>
     <div class="rp-run" aria-label="A futás ${runPct}%-a telt el"><i style="width:${runPct}%"></i></div>
@@ -3834,7 +3852,8 @@ function showReport(R) {
     <section class="rp-flow"><div class="rp-sec"><h3>Pénzmozgás</h3><span class="small dim">be ${fmtK(tin)} · ki ${fmtK(tout)}</span></div>
       <div class="rp-bal" aria-hidden="true"><i class="g" style="width:${Math.round(tin / (tin + tout || 1) * 100)}%"></i><i class="b" style="width:${Math.round(tout / (tin + tout || 1) * 100)}%"></i></div>
       <details ${inc.length + out.length <= 5 ? 'open' : ''}><summary>Tételek (${inc.length + out.length})</summary><ul class="rp-led">${rows(inc, 'g')}${rows(out, 'b')}</ul></details></section>
-    ${groups.length ? groups.map(([t, its, c]) => `<section class="rp-grp"><div class="rp-sec"><h3>${t}</h3><span class="chip ${c}">${its.length}</span></div><ul class="items">${its.map(it => `<li class="${it.kind}">${ico(itemIcon(it), 22, 'itic')}${esc(it.text.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}</li>`).join('')}</ul></section>`).join('') : '<p class="small dim rp-quiet">Csendes hónap volt.</p>'}
+    ${ships.length ? `<section class="rp-grp"><div class="rp-sec"><h3>Átadva</h3><span class="chip g">${ships.length}</span></div>${ships.map(shipCard).join('')}</section>` : ''}
+    ${groups.length ? groups.map(([t, its, c]) => `<section class="rp-grp"><div class="rp-sec"><h3>${t}</h3><span class="chip ${c}">${its.length}</span></div><ul class="items">${its.map(itemLi).join('')}</ul></section>`).join('') : ships.length ? '' : '<p class="small dim rp-quiet">Csendes hónap volt.</p>'}
     <div class="rp-foot"><button class="btn pri big" data-act="next" data-focus>${S.over ? 'Eredmény' : S.event ? 'Tovább: döntés vár' : `Tovább a(z) ${R.month + 1}. hónapra`}</button></div>`, 'report');
   countUp($('#rNet'), net, fmtSigned);
   $('#rNet').classList.add(net >= 0 ? 'g' : 'b');
