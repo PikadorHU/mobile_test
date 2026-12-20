@@ -217,8 +217,10 @@ input[type=text]{width:100%;min-height:44px;font-size:16px;border-radius:12px;bo
 .risk>span{display:block;margin:6px 0 0}
 .risk .chips{margin-top:3px}
 .items{list-style:none;padding:0;margin:8px 0}
-.items li{padding:7px 0 7px 22px;position:relative;font-size:15px;border-bottom:1px solid #1a271f}
-.items li::before{content:"";position:absolute;left:4px;top:14px;width:9px;height:9px;border-radius:50%;background:var(--dim)}
+.items li{padding:7px 0 7px 46px;position:relative;font-size:15px;border-bottom:1px solid #1a271f}
+.items li::before{content:"";position:absolute;left:28px;top:14px;width:9px;height:9px;border-radius:50%;background:var(--dim)}
+.items .itic{position:absolute;left:0;top:6px}
+.evhead{display:flex;align-items:center;gap:12px}.evhead h2{margin:0}
 .items li.good::before{background:var(--acc)}.items li.bad::before{background:var(--bad)}.items li.level::before{background:var(--info)}.items li.goal::before{background:var(--warn)}
 .bigsum{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 4px}
 .bigsum b{font-size:28px}
@@ -3099,6 +3101,17 @@ function countUp(el, to, f) {
   requestAnimationFrame(step);
 }
 const fmtSigned = n => (n > 0 ? '+' : '') + fmt(n);
+// jelentéssorok ikonja: a szövegből, a motor érintése nélkül; ha nincs találat, a sor fajtája dönt
+const ITEM_IC = [[/Éles hiba|hiba a rendszerben/, 'bug'], [/hacker/i, 'hacker'], [/felmond|kilép|kiégett|elcsáb/i, 'quit'], [/befektet|MRR/, 'invest'],
+  [/Cél teljesítve|Mérföldkő/, 'trophy'], [/Bónusz/, 'gift'], [/hűséges|összebarátkoztak|hűség/, 'loyal'], [/fejlőd/, 'training'], [/Leszállítva|megbízás/, 'client'],
+  [/üzemeltet/i, 'maint'], [/termék|Megjelent/, 'product'], [/hatóság|ellenőrzés/i, 'security'], [/gépek/, 'pcs'], [/bevétel|csőd|végszámla/, 'cash'],
+  [/Csúszik|kötbér/, 'month'], [/piacon|versenytárs/i, 'sales'], [/újra dolgozik|szabadság/, 'rest']];
+const KIND_IC = { goal: 'trophy', good: 'idea', level: 'rep', info: 'month', bad: 'stress' };
+const itemIcon = it => (ITEM_IC.find(([re]) => re.test(it.text)) || [0, KIND_IC[it.kind] || 'idea'])[1];
+const EVENT_IC = { gearfail: 'pcs', rivalPrice: 'sales', rivalClient: 'client', gdpr: 'security', poach: 'quit', scope: 'client', outage: 'fire', conf: 'training',
+  angel: 'invest', rival: 'sales', tender: 'client', team: 'pizza', audit: 'cash', coffee: 'coffee', grant: 'cash', influencer: 'rep', raise: 'cash', burn: 'stress',
+  hack: 'hacker', slowpay: 'month', intern: 'hire', oss: 'rep', exit: 'invest', remote: 'rest', fuse: 'fire', referral: 'client', hackathon: 'idea', sick: 'rest',
+  baby: 'gift', wedding: 'cake', ownidea: 'idea', clash: 'stress', hero: 'trophy', hype: 'rep', beta: 'product', angry: 'client', shark: 'cash', bridge: 'invest', term: 'invest' };
 function showReport(R) {
   const L = R.ledger;
   const inc = [['Előlegek', L.upfront], ['Végszámlák', L.final], ['Üzemeltetés', L.support], ['Termékbevétel', L.product], ['Egyéb bevétel', L.otherIn]].filter(x => x[1]);
@@ -3110,7 +3123,7 @@ function showReport(R) {
     ${R.launch ? `<div class="launch"><span class="gl">Megjelent!</span><b>${esc(R.launch.brand)}</b><small>${esc(R.launch.idea)} ${esc(R.launch.who)} · ${E.num(R.launch.users)} felhasználó az első napon · ${fmt(R.launch.mrr)}/hó</small></div>` : ''}
     <div class="bigsum"><span class="dim">Eredmény</span><b class="num ${net >= 0 ? 'g' : 'b'}" id="rNet" data-from="0">${fmt(0)}</b></div>
     <div class="kv">${inc.map(x => `<span>${x[0]}</span><span class="g">${sgn(x[1])}${NB}€</span>`).join('')}${out.map(x => `<span>${x[0]}</span><span class="b">${sgn(x[1])}${NB}€</span>`).join('')}<span class="tot">Egyenleg</span><span class="tot ${R.close < 0 ? 'b' : ''}">${fmt(R.close)}</span></div>
-    ${items.length ? `<ul class="items">${items.map(it => `<li class="${it.kind}">${esc(it.text)}</li>`).join('')}</ul>` : '<p class="small dim">Csendes hónap volt.</p>'}
+    ${items.length ? `<ul class="items">${items.map(it => `<li class="${it.kind}">${ico(itemIcon(it), 22, 'itic')}${esc(it.text.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}</li>`).join('')}</ul>` : '<p class="small dim">Csendes hónap volt.</p>'}
     <button class="btn pri big" data-act="next" data-focus>${S.over ? 'Eredmény' : S.event ? 'Tovább: döntés vár' : 'Tovább'}</button>`);
   countUp($('#rNet'), net, fmtSigned);
   if (R.launch || R.items.some(i => i.kind === 'goal')) { sfx('win'); buzz([20, 40, 20]); }
@@ -3134,7 +3147,7 @@ function showEvent() {
   const v = E.eventView(S);
   if (!v) { closeModal(); render(); return; }
   sfx('event'); buzz(15);
-  openModal(`<p class="kicker">Döntés · ${S.month}. hónap</p><h2 id="mTitle">${esc(v.title)}</h2>${v.who.map(whoCard).join('')}<p>${esc(v.text)}</p>
+  openModal(`<p class="kicker">Döntés · ${S.month}. hónap</p><div class="evhead">${ico(EVENT_IC[v.id] || 'idea', 56)}<h2 id="mTitle">${esc(v.title)}</h2></div>${v.who.map(whoCard).join('')}<p>${esc(v.text)}</p>
     ${v.choices.map((c, i) => `<button class="choice" data-act="choose" data-i="${i}"><b>${esc(c.label)}</b>${c.risk ? riskHTML(c.risk) : chipsHTML(c.chips)}</button>`).join('')}`);
 }
 function showIdeas(pv) {
