@@ -1839,6 +1839,18 @@ const PR_DEALS = [
   { key: 'blood', i: '🩸', name: 'Céges véradás', desc: 'Olcsó, nemes, és a szervezők fánkot osztanak.', cost: 500, rep: 2 },
   { key: 'sorry', i: '😢', name: 'Könnyes bocsánatkérő videó', desc: 'Az alapító egy tóparton kér bocsánatot. Vagy megható lesz, vagy mém.', cost: 800, rep: 6, risky: 0.35 },
   { key: 'influ', i: '📱', name: 'Influenszer „őszinte” véleménye', desc: 'Kicsomagol egy szoftvert. Ha kiderül, hogy fizettünk érte, ciki.', cost: 2500, rep: 6, risky: 0.25 },
+  { key: 'duck', i: '🦆', name: 'Gumikacsa minden városi szökőkútba', desc: 'Hivatalosan „hibakereső kacsák”. A polgármester kettőt hazavitt.', cost: 1200, rep: 3 },
+  { key: 'goat', i: '🐐', name: 'Kecske mint tiszteletbeli igazgatósági tag', desc: 'Megette a negyedéves jelentést. A sajtó imádja.', cost: 2000, rep: 5, risky: 0.2 },
+  { key: 'poem', i: '📜', name: 'Szonett a kódkáoszról a városi költőversenyen', desc: 'Senki sem érti, de mindenki tapsol.', cost: 600, rep: 2 },
+  { key: 'moon', i: '🌕', name: 'Egy holdkráter elnevezése a cégről', desc: 'Jogilag kétes, csillagászatilag kétesebb, PR-ban zseniális.', cost: 9000, rep: 10, risky: 0.15 },
+  { key: 'bench', i: '🪑', name: 'Padok a parkban „Itt pihent egy fejlesztő” felirattal', desc: 'A nyugdíjasok szerint ez a legjobb ülés a városban.', cost: 2500, rep: 4 },
+  { key: 'pigeon', i: '🕊️', name: 'Galambposta-alapú ügyfélszolgálat egy napra', desc: 'A válaszidő három nap, de minden ügyfél kap egy tollat.', cost: 1000, rep: 4, risky: 0.3 },
+  { key: 'cake', i: '🎂', name: 'Guinness-rekord: a világ leghosszabb bug-alakú tortája', desc: '42 méter, csokis. A tesztelők megtalálták benne a hibát.', cost: 8000, rep: 9, stress: -4 },
+  { key: 'llama', i: '🦙', name: 'Lámasimogatás a nyílt napon', desc: 'Egy láma leköpte a versenytárs vezérigazgatóját. Szerencsés véletlen.', cost: 3000, rep: 5, stress: -5 },
+  { key: 'opera', i: '🎭', name: 'Rockopera a cég történetéről', desc: 'A második felvonás egy négyórás merge conflict. Állótaps.', cost: 10000, rep: 11, stress: 3 },
+  { key: 'ghost', i: '👻', name: 'Szellemvadász az irodába', desc: 'Megállapította, hogy a régi kódban tényleg kísért valami.', cost: 900, rep: 3, stress: -3 },
+  { key: 'nap', i: '😴', name: 'Országos szundinap: aki alszik, kedvezményt kap', desc: 'Az ország fele részt vett. A másik fele dolgozott helyettük.', cost: 4500, rep: 7, stress: -8 },
+  { key: 'sock', i: '🧦', name: 'Zokniadomány hajléktalanoknak, a cég logójával', desc: 'Végre valami, amit tényleg hordanak a merch közül.', cost: 1800, rep: 4 },
   { key: 'granny', i: '👵', name: 'Számítógépes tanfolyam nagyiknak', desc: 'Az egyik nagyi azóta a legjobb tesztelőnk.', cost: 3500, rep: 5, stress: -2 }
 ];
 const prCost = (S, d) => r100(d.cost * mod(S, 'wage'));
@@ -1855,7 +1867,7 @@ function buyPR(S) {
   const d = prDeal(S); if (!d) return fail('Ez a lehetőség már elmúlt.');
   const c = prCost(S, d); if (S.cash < c) return fail(`Kell ${fmt(c)}`);
   addCash(S, -c, 'marketing'); S.prDeal = null;
-  S.prUsed = [...(S.prUsed || []), d.key].slice(-6);
+  S.prUsed = [...(S.prUsed || []), d.key].slice(-12);
   if (d.stress) for (const p of S.people) p.stress = clamp(p.stress + d.stress, 0, 100);
   if (d.risky && chance(S, d.risky)) { S.rep = clamp(S.rep - 3, 0, 100); say(S, `${d.name}: balul sült el, mém lett belőle. −3 hírnév.`); return { ok: true, flop: true, msg: `${d.i} Balul sült el, mindenki rajtunk nevet. −3 hírnév` }; }
   S.rep = clamp(S.rep + d.rep, 0, 100);
