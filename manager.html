@@ -679,17 +679,120 @@ const MKT_EFF = [1, 1, 0.9, 0.75, 0.6];   // a nagy költés egyre drágább fel
 const PIVOT_COST = 2000;
 const EXPAND = { cost: 50000, mrr: 8000, mult: 3 };
 
-const JOBS = [
-  { type: 'Bemutatkozó oldal', tier: 0, work: [6, 10], months: 2, rate: 300 },
-  { type: 'Céges weboldal', tier: 0, work: [14, 20], months: 2, rate: 300 },
-  { type: 'Webshop', tier: 1, work: [26, 36], months: 3, rate: 320 },
-  { type: 'Foglalási rendszer', tier: 1, work: [30, 40], months: 3, rate: 320 },
-  { type: 'Mobilapp', tier: 2, work: [48, 64], months: 4, rate: 340 },
-  { type: 'Ügyfélportál', tier: 2, work: [55, 70], months: 4, rate: 340 },
-  { type: 'Banki integráció', tier: 3, work: [85, 110], months: 5, rate: 390 },
-  { type: 'Logisztikai rendszer', tier: 3, work: [95, 120], months: 5, rate: 390 },
-  { type: 'Vállalatirányítási rendszer', tier: 4, work: [150, 190], months: 6, rate: 430 }
+// munkák szintenként: [név, min pont, max pont, egy mondat az ajánlaton]. A szint adja a határidőt és a pontdíjat.
+const JOB_TIERS = [
+  { months: 2, rate: 300, list: [
+    ['Bemutatkozó oldal', 6, 10, 'Egy oldal, egy fotó, egy telefonszám. És egy galéria, ha már ott vagyunk.'],
+    ['Céges weboldal', 14, 20, 'Rólunk, Szolgáltatások, Kapcsolat. Klasszikus.'],
+    ['Esküvői meghívóoldal', 6, 9, 'Visszajelzés, menü, ültetési rend. A násznagy kéri a Comic Sanst.'],
+    ['Étterem napi menüje', 7, 12, 'A séf minden reggel nyolckor feltölti. Fotó nélkül, mert „a pörkölt nem fotogén”.'],
+    ['Fodrász időpontfoglaló', 10, 15, 'Csak keddtől szombatig, és Margit néni mindig telefonál inkább.'],
+    ['Zenekari oldal', 6, 10, 'Koncertnaptár, demófelvétel, és egy háttérvideó, ami minden laptopot felfűt.'],
+    ['Panzió foglalási űrlap', 9, 14, 'Három szoba, egy kutya, és az ár az évszaktól függ.'],
+    ['Hírlevél-sablon', 6, 8, 'Működjön a 2009-es Outlookban is. Igen, abban is.'],
+    ['Kutyakozmetikus galéria', 7, 11, 'Előtte–utána fotók uszkárokról. Sok uszkárról.'],
+    ['Gyümölcsös webshop-kezdemény', 12, 18, 'Szilva, alma, pálinka (utóbbit csak személyesen).'],
+    ['Nagymama receptoldal', 8, 12, '„Egy kis liszt, amennyit felvesz.” Ezt kell adatbázisba tenni.'],
+    ['Macskakávézó weboldal', 8, 13, 'A macskáknak saját profiloldal kell. Hobbikkal.'],
+    ['Polgármesteri hivatal hirdetőtábla', 10, 16, 'Lomtalanítás, ebzárlat, falunap. Mindig a falunap a legfontosabb.'],
+    ['Társasjáték-klub naptár', 6, 10, 'Ki hozza a Catant, ki a pogácsát?'],
+    ['Szüreti bál jegyoldal', 7, 11, 'Kétszáz jegy, egy QR-kód, három zenekar.'],
+    ['Online névjegykártya', 6, 8, 'Egy QR-kód, ami egy másik QR-kódra mutat.'],
+    ['Kertészet növénykatalógus', 12, 19, 'Minden paradicsomfajtának saját aloldal. Negyvenhét van.'],
+    ['Rejtélyes „csak egy gomb”', 6, 9, 'Az ügyfél egy gombot kér. Hogy mit csináljon, azt majd kitalálják.'],
+    ['Szomszédsági vitarendező fórum', 9, 14, 'Fő téma: ki parkol a ki nem jelölt helyen.'],
+    ['Horgászverseny eredménytábla', 7, 12, 'A legnagyobb ponty fotója kerüljön a tetejére, élőben.'],
+    ['Helyi pékség „kifogyott” jelzője', 6, 9, 'Egyetlen piros lámpa a weboldalon: van-e még kakaós csiga.'],
+    ['Lufihajtogató portfólió', 6, 10, 'Zsiráf, kard, kutya. Felhőben tárolva, persze.']
+  ] },
+  { months: 3, rate: 320, list: [
+    ['Webshop', 26, 36, 'Kosár, fizetés, számla. Az ügyfél szerint „olyan, mint az Amazon, csak kisebb”.'],
+    ['Foglalási rendszer', 30, 40, 'Asztalfoglalás, sms-emlékeztető, és a no-show vendégek feketelistája.'],
+    ['Edzőtermi bérletkezelő', 28, 38, 'Belépőkártya, csoportos órák, és egy szauna-idősáv-foglaló.'],
+    ['Iskolai ebédrendelő', 26, 34, 'A menza menüje és a lemondás határideje: előző nap tízig.'],
+    ['Állatorvosi időpontkezelő', 28, 36, 'Kutya, macska, és egy leguán, aki külön mezőt kapott.'],
+    ['Rendezvényszervező jegyrendszer', 30, 40, 'Ültetési térkép, kedvezményes jegyek, ajándék lufi.'],
+    ['Autószerviz munkalap-kezelő', 26, 35, '„Kopog valami elöl.” Hibakód: KOPOG-01.'],
+    ['Társasház közös költség portál', 27, 37, 'Befizetések, lakógyűlés, és a lift örök javítása.'],
+    ['Online nyelvtanfolyam', 30, 40, 'Leckék, kvízek, és egy bagoly, aki számon kér.'],
+    ['Virágbolt előfizetés', 26, 34, 'Minden hétfőn friss csokor. Kivéve, ha hétfő ünnepnap.'],
+    ['Futárszolgálat követő', 28, 38, '„A csomag úton van.” Mindig úton van.'],
+    ['Bringakölcsönző app', 27, 36, 'Kölcsönzés QR-kóddal, és fotó a defektről.'],
+    ['Sörfőzde törzsvendég-program', 26, 33, 'Pecsétgyűjtés helyett digitális korsók.'],
+    ['Tarot-kártyás horoszkópgenerátor', 26, 34, 'Az ügyfél esküszik, hogy „a csillagok tudják a rendezési algoritmust”.'],
+    ['Hangulatjelentő hűtőmágnes-app', 26, 32, 'Mágnest teszel a hűtőre, az app kitalálja, éhes vagy-e. Általában igen.'],
+    ['Napsütés-előrejelző napozóknak', 27, 35, 'Percre pontosan, hogy mikor kell a törölközőt átrakni.'],
+    ['Zokni-párosító szolgáltatás', 26, 34, 'Fotózd le a magányos zoknit, és megtaláljuk a párját a környéken.'],
+    ['Kerti törpe nyilvántartó', 26, 33, 'Minden törpének sorozatszám, gazdi és útlevél jár.'],
+    ['Lakótelepi kutyasétáltató tőzsde', 28, 38, 'A sétálási időpontokat licitálni lehet.'],
+    ['Szilvalekvár-főző verseny portál', 26, 34, 'Zsűrizés, kóstolójegyzet, és egy botránymentes pontozás.'],
+    ['Online sorbanállás a postán', 30, 40, 'Virtuális sorszám. A sor ettől nem lett rövidebb.'],
+    ['Ki mosogat? – lakótársi app', 26, 32, 'Pontrendszer, feljelentés funkció, és egy szégyenfal.']
+  ] },
+  { months: 4, rate: 340, list: [
+    ['Mobilapp', 48, 64, 'iOS és Android. „Legyen olyan, mint egy app, csak jobb.”'],
+    ['Ügyfélportál', 55, 70, 'Szerződések, számlák, hibajegyek, és egy chatbot, aki mindig elnézést kér.'],
+    ['Taxirendelő app', 52, 68, 'Térkép, sofőrértékelés, és a „már itt vagyok” gomb, amikor még nem.'],
+    ['Telemedicina időpontfoglaló', 55, 70, 'Videóhívás az orvossal. Előtte kötelező fotó a nyelvről.'],
+    ['Okosotthon vezérlő', 50, 66, 'A lámpa, a redőny és a kávéfőző egy helyről. A kávéfőző lázad.'],
+    ['Ingatlanhirdetési portál', 54, 70, '„Napfényes, csendes, frekventált.” Mindhárom egyszerre.'],
+    ['Oktatási platform', 50, 68, 'Kurzusok, házi feladat, és plágiumkereső a tanároknak.'],
+    ['Étteremlánc rendelési rendszer', 52, 68, 'Tíz étterem, egy konyha, végtelen extra feltét.'],
+    ['Fitneszkövető app', 48, 62, 'Lépésszámláló, vízivás-emlékeztető, és motiváló kiabálás.'],
+    ['Társkereső kertészeknek', 48, 60, 'Párosítás a talaj pH-ja és a kedvenc palántafajta alapján.'],
+    ['AI-alapú pizzafeltét-tanácsadó', 50, 64, 'Az ügyfél szerint az ananász vitáját a gépi tanulás végre eldönti.'],
+    ['Galambposta-követő rendszer', 48, 62, 'GPS-nyakörv galamboknak. A galambok nem kérték.'],
+    ['Szobanövény-pszichológus app', 48, 60, 'A fikusz depressziós. Az app beszélget vele.'],
+    ['Kutyaugatás-fordító', 50, 66, 'Az első verzió minden ugatást „mókus!”-nak fordít. Pontos.'],
+    ['Nagymamák közösségi oldala', 52, 66, 'Nagy betűk, receptcsere, és unokafotók megszámlálhatatlan mennyiségben.'],
+    ['Virtuális sorbanállás a strandon', 48, 62, 'Lángossor időpontra. Forradalmi.'],
+    ['Lakásfelújítás-becslő app', 50, 66, 'Lefotózod a falat, az app megmondja, hogy „ez drága lesz”.'],
+    ['Ki vitte el a tollamat? – irodai tárgykövető', 48, 60, 'Bluetooth-matrica minden tollra. A tűzőgép ellenáll.'],
+    ['Bicikliút-gödörtérkép', 50, 64, 'A felhasználók fotóznak, a város (talán) betömi.'],
+    ['Szinkronizált kórus-metronóm', 48, 62, 'Negyven telefon, egy ütem. Elméletben.'],
+    ['Koktélkeverő robot vezérlője', 52, 68, 'A robot kész, csak a mojitót öntötte mindenre a teszten.'],
+    ['Panaszkönyv-digitalizálás', 50, 66, 'Százéves kézzel írt panaszok kereshetően. „A leves hideg volt, 1987.”']
+  ] },
+  { months: 5, rate: 390, list: [
+    ['Banki integráció', 85, 110, 'Átutalás, kártyakezelés, és tizenhét biztonsági audit.'],
+    ['Logisztikai rendszer', 95, 120, 'Raktár, kamion, útvonaltervezés. A kamionok mindig rossz helyen vannak.'],
+    ['Biztosítási kárbejelentő', 88, 112, 'Fotó, helyszín, szakértő. És egy fa, ami „magától dőlt az autóra”.'],
+    ['Kórházi ágykezelő', 90, 115, 'Melyik ágy szabad, melyik takarítva, és ki fekszik a folyosón.'],
+    ['Gyártósor-felügyelet', 92, 120, 'Érzékelők, riasztások, és a gépek, amik hétfőn mindig rosszkedvűek.'],
+    ['Városi parkolásfizetés', 85, 108, 'Rendszámfelismerés, zónák, és egy kedvezmény a polgármester autójára.'],
+    ['Online választási jegyzőkönyv', 88, 110, 'Szavazóköri adatok valós időben. Senki nem bízik benne, mindenki használja.'],
+    ['Repülőtéri csomagkövető', 95, 120, 'Minden bőröndnek saját státusza. Leggyakoribb: „Frankfurtban van”.'],
+    ['Energiafogyasztás-elemző', 86, 112, 'Okosmérők, grafikonok, és egy hűtő, ami fél áramot visz.'],
+    ['Állatkerti etetési rendszer', 85, 105, 'Minden állat menüje, allergiája és hangulata. A pingvinek válogatósak.'],
+    ['Kvantum-kávéfőző felhő', 88, 110, 'A kávé egyszerre kész és nincs kész, amíg meg nem nézed.'],
+    ['Blokklánc alapú lekvárnyilvántartás', 85, 108, 'Minden üveg barack eredete hamisíthatatlanul rögzítve.'],
+    ['Interplanetáris pizzarendelő', 90, 118, 'Csak a Holdra szállítunk, egyelőre. Szállítási idő: 3 nap.'],
+    ['Tehenek közösségi hálója', 85, 106, 'Okosnyakörvek, tejhozam-ranglista, és barátkérés a szomszéd legelőről.'],
+    ['Állami nyomtatványkitöltő AI', 92, 118, 'A gép kitölti. A gép sem érti.'],
+    ['Szellemkereső app kastélyoknak', 86, 110, 'Hőkamera, hangfelvétel, és egy hajlamos portás.'],
+    ['Robotfűnyíró-flotta irányító', 88, 114, 'Húsz robot, egy golfpálya, nulla nyúl a végén.'],
+    ['Teljesen digitális templomi persely', 85, 104, 'Érintéses fizetés a padsorokban. A hívek tétováznak.'],
+    ['Viccgyár – humorszerver kabaréknak', 85, 108, 'Másodpercenként egy poén, A/B tesztelve nevetésmérővel.'],
+    ['Online lakodalmas zenegép', 86, 110, 'A Gépi DJ ismeri a menyasszonytáncot és a reggel négyes csárdást.']
+  ] },
+  { months: 6, rate: 430, list: [
+    ['Vállalatirányítási rendszer', 150, 190, 'Könyvelés, HR, raktár, beszerzés. Egy rendszer, amit mindenki utál, de használ.'],
+    ['Országos receptrendszer', 155, 190, 'Minden patika, minden orvos, egy adatbázis. Nincs nyomás.'],
+    ['Légitársasági foglalómotor', 160, 190, 'Átszállás, poggyász, ülőhely, és háromszáz rejtett díj.'],
+    ['Telekom számlázó', 150, 185, 'Csomagok, kedvezmények, roaming. Senki nem érti a saját számláját.'],
+    ['Tőzsdei kereskedési platform', 155, 190, 'Ezredmásodpercek, és egy gomb, amit soha nem szabad megnyomni.'],
+    ['Vasúti menetrend-optimalizáló', 150, 188, 'A vonatok pontosak lesznek. Elméletben.'],
+    ['Okosváros-vezérlőpult', 152, 190, 'Közlekedés, közvilágítás, kukák. A kukák jelentenek a leggyakrabban.'],
+    ['Egyetemi tanulmányi rendszer', 150, 185, 'Tárgyfelvétel reggel hétkor. A szerver tudja, mi jön.'],
+    ['Űrturisztikai jegyiroda', 155, 190, 'Kilátás a Földre, ablakos ülés felárral.'],
+    ['Időgép-időpontfoglaló', 150, 188, 'Ütközéskezelés szükséges, ha valaki magával akar találkozni.'],
+    ['Delfinekkel tárgyaló tolmácsszoftver', 150, 185, 'Az első tárgyalás a halárakról szól.'],
+    ['Nemzeti bográcsos receptbázis', 150, 182, 'Minden falu a sajátját tartja az egyetlen igaznak. Konfliktuskezelő modul kell.'],
+    ['Egész országos ki-mit-hol-hagyott-el kereső', 152, 190, 'Kulcs, esernyő, jó hangulat. Utóbbit nehéz visszaadni.'],
+    ['Teljesen automatizált tejeskávé-birodalom', 150, 186, 'Négyszáz kávézó, egy központi tejhabszerver.']
+  ] }
 ];
+const JOBS = JOB_TIERS.flatMap((T, tier) => T.list.map(([type, a, b, d]) => ({ type, tier, work: [a, b], months: T.months, rate: T.rate, d })));
 const CLIENTS = [
   ['Kovács Pékség', 'Bimbó Virágbolt', 'Lakatos Autószerviz', 'Lili Szalon', 'Mosoly Fogászat', 'Nádas Panzió'],
   ['Zöldkert Webáruház', 'Retró Bringa', 'Csiga Cipő', 'Kávé & Társa', 'Gombolyag Fonalbolt'],
@@ -1052,7 +1155,7 @@ function makeOffer(S, tier, tag, client) {
   const T = tag ? TAGS[tag] : {};
   const work = ri(S, J.work[0], J.work[1]);
   return { id: ++S.uid, client: client || freshClient(S, tier), type: J.type, tier, work,
-    months: Math.max(1, J.months + (T.months || 0)), pay: r100(work * J.rate * (T.pay || 1) * mod(S, 'pay')), tag: tag || null, expires: S.month + 1,
+    months: Math.max(1, J.months + (T.months || 0)), pay: r100(work * J.rate * (T.pay || 1) * mod(S, 'pay')), tag: tag || null, d: J.d, expires: S.month + 1,
     phased: work >= PHASED_MIN };
 }
 // zászlóshajó-tender: évente egyszer, nagy, fázisos, 3 csomagos munka; jó leszállításért sok hírnév, bukásért kötbér
@@ -1372,7 +1475,7 @@ function accept(S, id) {
   addCash(S, up, 'upfront');
   let work = o.work;
   if (S.flags.reuse) { work = Math.round(work * 0.75); S.flags.reuse = false; say(S, 'A korábbi kódot újrahasznosítottuk: 25%-kal kevesebb munka.'); }
-  const pr = { id: ++S.uid, client: o.client, type: o.type, tier: o.tier, work, flag: !!o.flag, done: 0, pay: o.pay, paid: up, tag: o.tag,
+  const pr = { id: ++S.uid, client: o.client, type: o.type, d: o.d, tier: o.tier, work, flag: !!o.flag, done: 0, pay: o.pay, paid: up, tag: o.tag,
     deadline: S.month + o.months - 1, late: 0, wp: 0, skillWP: 0, crunchWP: 0, started: S.month };
   if (o.phased) { pr.phases = makePhases(work); const pk = makePkgs(pr); if (pk) pr.pk = pk; }
   S.projects.push(pr);
@@ -3274,7 +3377,7 @@ function viewWork(F) {
     }
     const T = o.tag ? E.TAGS[o.tag] : null, need = o.work / o.months;
     const fit = free >= need ? '<span class="chip g">Van rá szabad ember: tedd át a besegítőt</span>' : free > 0 ? '<span class="chip w">Kevés a szabad ember: hajtás vagy átcsoportosítás kell</span>' : '<span class="chip w">Nincs szabad ember: át kell csoportosítani</span>';
-    h += `<article class="card ${o.flag ? 'flag' : ''}"><div class="row between"><b>${esc(o.type)}</b>${T ? `<span class="tag ${o.tag}">${esc(T.name)}</span>` : ''}${o.flag ? '<span class="tag flag">⭐ Zászlóshajó</span>' : ''}</div>
+    h += `<article class="card ${o.flag ? 'flag' : ''}"><div class="row between"><b>${esc(o.type)}</b>${T ? `<span class="tag ${o.tag}">${esc(T.name)}</span>` : ''}${o.flag ? '<span class="tag flag">⭐ Zászlóshajó</span>' : ''}</div>${o.d ? `<p class="small dim" style="font-style:italic;margin:2px 0">${esc(o.d)}</p>` : ''}
       <div class="sub">${esc(o.client)} · ${o.flag ? 'évente egyszer jön ilyen tender' : o.tier ? o.tier + '★-os munka' : 'kisebb munka'}</div>${o.flag ? `<p class="small">Óriási munka, ami a csapat nagy részét hónapokra leköti. Jó vagy kiváló leszállításért +${E.FLAG.rep}–${E.FLAG.rep * 1.5} extra hírnév. Ha az ügyfél a csúszás miatt felbontja, ${Math.round(E.FLAG.failFee * 100)}% kötbér és további −${E.FLAG.failRep} hírnév jár.</p>` : ''}
       <div class="facts"><span><b>${o.work}</b> pont</span><span><b>${o.months}</b> hónap</span><span>kb. <b>${Math.ceil(need)}</b> pont/hó kell</span><span class="money">${fmt(o.pay)}</span></div>
       ${T ? `<p class="small dim">${esc(T.desc)}</p>` : ''}${o.phased ? `<p class="small dim">🏁 Fázisos: ${E.PHASES.map(p => p[0] + (p[2] ? ' 🎨' : '')).join(' → ')}${E.pkgCount(o.work) ? `, a fejlesztés ${E.pkgCount(o.work)} párhuzamos csomagban` : ''}. Lezárt fázisonként ${Math.round(E.PHASE_PAY * 100)}% részszámla. A tervezés grafikus nélkül ${Math.round(E.NODESIGN * 100)}%-os tempójú.</p>` : ''}<div class="chips">${fit}</div>

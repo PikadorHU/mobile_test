@@ -139,6 +139,8 @@ Következmények:
 | 3★ | Banki integráció, logisztikai rendszer | 85–120 | 5 hó | 390 € |
 | 4★ | Vállalatirányítási rendszer | 150–190 | 6 hó | 430 € |
 
+A táblázat csak példákat mutat. Összesen 100 féle munka van (`JOB_TIERS`), szintenként 14–22, a komolyaktól a nonszenszekig (kutyaugatás-fordító, időgép-időpontfoglaló). Mindegyiknek van egy egymondatos leírása, ez az ajánlaton dőlt betűvel látszik. A szint adja a határidőt és a pontdíjat, a pontszám-tartomány munkánként változik.
+
 Ajánlatok:
 - **Havi ajánlatszám** ≈ 0,8 + hírnév/40 + értékesítés/5 + marketing.
 - **Elérhető szint** = hírnévcsillagok, +1, ha az értékesítés legalább 4.
