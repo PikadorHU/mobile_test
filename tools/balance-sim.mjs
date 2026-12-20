@@ -245,7 +245,7 @@ function recklessTurn(E, S, cfg, T) {
 
 export function runGame(E, strat, seed, opts = {}) {
   const cfg = STRATS[strat];
-  const S = E.newGame({ seed, founder: opts.founder, level: opts.level });
+  const S = E.newGame({ seed, founder: opts.founder, level: opts.level, endless: opts.level === 'endless', city: opts.city });
   const T = { dec: 0, turns: 0, idle: 0, loans: 0, events: {}, raises: 0, bonuses: 0, bonusCash: 0 };
   while (!S.over) {
     const d0 = T.dec;
@@ -274,7 +274,7 @@ export function report(E, strat, N, opts = {}) {
     const { S, T } = runGame(E, strat, 7000 + i * 13, opts);
     for (const k in T.events) evc[k] = (evc[k] || 0) + T.events[k];
     for (const g in S.goals) { goalAt[g] = goalAt[g] || []; goalAt[g].push(S.goals[g]); }
-    res.push({ stars: S.over.stars, over: S.over.reason, score: S.over.score, month: S.over.month, mrr: S.stats.peakMrr, team: S.people.length, quit: S.stats.quit, inc: S.stats.incidents, deliv: S.stats.delivered, late: S.stats.cancelled, eq: S.equity, idle: T.idle / Math.max(1, T.turns), product: !!S.product, live: E.live(S), loans: T.loans, ach: S.over.ach.length, val: S.over.val.total, pivots: S.stats.pivots, fit: S.product && S.product.fit || 0, fa: S.stats.flagAcc || 0, fd: S.stats.flagship || 0, ff: S.stats.flagFail || 0, pa: S.stats.paidAway || 0, raises: T.raises, bonuses: T.bonuses, bcash: T.bonusCash, loy: S.people.filter(p => !p.founder).reduce((a, p, _, A) => a + (p.loy != null ? p.loy : 20) / A.length, 0) });
+    res.push({ city: S.lvx && S.lvx.city, stars: S.over.stars, over: S.over.reason, score: S.over.score, month: S.over.month, mrr: S.stats.peakMrr, team: S.people.length, quit: S.stats.quit, inc: S.stats.incidents, deliv: S.stats.delivered, late: S.stats.cancelled, eq: S.equity, idle: T.idle / Math.max(1, T.turns), product: !!S.product, live: E.live(S), loans: T.loans, ach: S.over.ach.length, val: S.over.val.total, pivots: S.stats.pivots, fit: S.product && S.product.fit || 0, fa: S.stats.flagAcc || 0, fd: S.stats.flagship || 0, ff: S.stats.flagFail || 0, pa: S.stats.paidAway || 0, raises: T.raises, bonuses: T.bonuses, bcash: T.bonusCash, loy: S.people.filter(p => !p.founder).reduce((a, p, _, A) => a + (p.loy != null ? p.loy : 20) / A.length, 0) });
   }
   const by = r => res.filter(x => x.over === r).length / N * 100;
   const sc = res.map(r => r.score);
@@ -291,6 +291,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const N = +(process.argv[3] || 300);
   const strats = process.argv.slice(4);
   const E = loadEngine(file);
-  if (process.env.LV && !E.LEVELS.some(l => l.key === process.env.LV)) { console.error(`Ismeretlen pálya: LV=${process.env.LV}. Lehetőségek: ${E.LEVELS.map(l => l.key).join(', ')}`); process.exit(1); }
-  for (const s of (strats.length ? strats : Object.keys(STRATS))) { const r = report(E, s, N, { events: process.env.EV, goals: process.env.GOALS, level: process.env.LV }); if (process.env.LV) { const st = r.map(x => x.stars); console.log("   csillag 0/1/2/3:", [0,1,2,3].map(k => Math.round(st.filter(v => v === k).length / N * 100) + "%").join(" ")); } }
+  if (process.env.LV && process.env.LV !== 'endless' && !E.LEVELS.some(l => l.key === process.env.LV)) { console.error(`Ismeretlen pálya: LV=${process.env.LV}. Lehetőségek: ${E.LEVELS.map(l => l.key).join(', ')}`); process.exit(1); }
+  for (const s of (strats.length ? strats : Object.keys(STRATS))) { const r = report(E, s, N, { events: process.env.EV, goals: process.env.GOALS, level: process.env.LV, city: process.env.CITY }); if (process.env.LV) { const st = r.map(x => x.stars); if (r[0].city) console.log('   városok:', [...new Set(r.map(x => x.city))].join(', ')); console.log("   csillag 0/1/2/3:", [0,1,2,3].map(k => Math.round(st.filter(v => v === k).length / N * 100) + "%").join(" ")); } }
 }

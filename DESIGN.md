@@ -450,6 +450,17 @@ A Berlin pálya szándékosan kemény.
 
 A korábbi mérések egy részénél az `LV` sorszám volt, így a szimulátor csendben a Garázst mérte. Most ismeretlen kulcsra hibát ad, és a csillagot a játék saját eredményéből veszi.
 
+### 4.11 Végtelen mód és trófeafal
+
+Független, egymás után jövő pályák; semmi sem jön át egyikből a másikba, csak a trófeák és a statisztika (`meta.inf`).
+
+- **Kezdés:** mindig garázs, egyedül (csak az alapító), 36 hónap. Kezdőtőke: 3 000–12 000 € véletlenszerűen, a város bérszorzójával. Helyszín: Budapest, Debrecen, Bécs, Berlin, Szilícium-völgy vagy Szingapúr (`ENDLESS_CITIES`), mindegyik a saját bér-, bérleti-, ügyfél- és piaci szorzójával. 50% eséllyel versenytárs érkezik a 8–20. hónap között. A sorsolt pályát `S.lvx` tárolja, a `LV(S)` ezt adja vissza, így a motor többi része változatlan. `S.endless` miatt minden lehetőség (FEATS) elérhető.
+- **Három vége:** lejár a 3 év (`end`), eladod a céget egy felvásárlónak (`exit`), vagy csőd (`bankrupt`).
+- **Csillagok:** a garázs határai (2★ 300 e €, 3★ 1,8 M €) szorozva a város `k` tényezőjével, ami a városban szokásos eredmény a budapestihez képest (szimulátorral mérve: Debrecen 1,1, Bécs 1,1, Berlin 1,3, SV 0,75, Szingapúr 1,35). A legkisebb kezdőtőkénél a határ 15%-kal kisebb.
+  Mérés (`LV=endless node tools/balance-sim.mjs manager.html 200 product vc`): product: csőd 10%, 0/1/2/3★ = 10/2/56/33%; vc: csőd 9%, 9/0/41/51%. Egy városra szűkítve: `CITY=sv`.
+- **Trófeák** (`TROPHIES`, 21 db, bronz/ezüst/arany): eredmény (Aranygarázs, Túlélő, Felvásárolva, Villámexit, Tanulópénz…), kihívás (Magányos farkas, A semmiből, Hibátlan, Patyolat kód…) és a felület által számolt több futásos trófeák (Sorozat: 3 csőd nélküli pálya, Világjáró: mind a hat városban 2★, Veterán: 10 pálya). Ugyanaz a trófea többször is megszerezhető, a falon számláló mutatja. A ritkák (Egyszarvú, Villámexit, Magányos farkas) a botoknál 1% alatt vannak: ezek a vadászni valók.
+- **Trófeafal:** a kezdőképernyőről és a pálya végéről érhető el. A meg nem szerzett trófeák szürkén látszanak, alatta a városonkénti legjobb csillag és az utolsó pályák.
+
 ## 5. Balansz
 
 A motor DOM nélküli, és a teljes állapot sima JSON, véletlenmagos véletlenszámokkal. Így robotok több ezer futást játszhatnak le másodpercek alatt. Eszköz: `tools/balance-sim.mjs`.
