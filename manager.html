@@ -2570,6 +2570,17 @@ function upgProps() {
   if (has('training')) s += `<g><title>Képzési keret</title><rect x="338" y="58" width="18" height="14" rx="1" fill="#c9a36b"/><rect x="339.5" y="59.5" width="15" height="11" fill="#f3efe3"/><path d="M342 65 l5 -2.5 l5 2.5 l-5 2.5z" fill="#1c2420"/><rect x="351" y="65" width=".8" height="3.5" fill="#1c2420"/></g>`;
   if (has('security')) s += `<g><title>Biztonsági rendszer</title><rect x="346" y="40" width="3" height="6" fill="#9aa59e"/><path d="M340 46 h14 l-2 6 h-10z" fill="#dfe6e1"/><circle cx="345" cy="49" r="1.6" fill="#1d2b33"/><circle class="blink" cx="351" cy="48.5" r=".9" fill="#ff6b6b"/></g>`;
   if (has('server')) { s += `<g><title>Saját build- és tesztszerver</title><rect x="1" y="62" width="12" height="50" rx="1.5" fill="#101a1f" stroke="#2c3d45" stroke-width=".8"/>`; for (let y = 66; y < 108; y += 7) s += `<rect x="3" y="${y}" width="8" height="5" rx=".8" fill="#1d2b33"/><circle class="blink" cx="9.5" cy="${y + 2.5}" r=".8" fill="${y % 14 ? '#3ddc84' : '#6cb6ff'}"/>`; s += `</g>`; }
+  // marketing: a keret szintjével nő a plakátok száma
+  const ML = S.marketing || 0;
+  if (ML) {
+    const P = [['#e74c3c', 'ÚJ'], ['#3d6fa0', '−20%'], ['#f5b84b', '★★★'], ['#8e44ad', 'APP']];
+    s += `<g><title>Marketing: ${esc(E.MKT_NAMES[ML])}</title>`;
+    for (let i = 0; i < ML; i++) { const x = 206 + i * 21, y = 50 + (i % 2) * 3, [c, t] = P[i];
+      s += `<rect x="${x}" y="${y}" width="18" height="24" rx="1" fill="${c}" transform="rotate(${i % 2 ? 3 : -3} ${x + 9} ${y + 12})"/><rect x="${x + 2}" y="${y + 3}" width="14" height="9" rx="1" fill="#f3efe3" opacity=".9" transform="rotate(${i % 2 ? 3 : -3} ${x + 9} ${y + 12})"/><text x="${x + 9}" y="${y + 20}" font-size="5" font-weight="800" fill="#fff" text-anchor="middle" font-family="sans-serif" transform="rotate(${i % 2 ? 3 : -3} ${x + 9} ${y + 12})">${t}</text><circle cx="${x + 9}" cy="${y + 1}" r="1" fill="#ccc"/>`;
+      s += `<path d="M${x + 6} ${y + 6} l4 -2 v7 l-4 -2 h-2 v-3z" fill="${c}" transform="rotate(${i % 2 ? 3 : -3} ${x + 9} ${y + 12})"/>`; }
+    if (ML >= 4) s += `<circle cx="248" cy="62" r="40" fill="url(#glow)" opacity=".5"/>`;
+    s += `</g>`;
+  }
   if (has('lounge')) s += `<g><title>Pihenőszoba</title><ellipse cx="320" cy="136" rx="38" ry="6" fill="#6b3b5a" opacity=".55"/><rect x="279" y="96" width="1.6" height="34" fill="#9aa59e"/><path d="M274 96 h12 l-3 -7 h-6z" fill="#f5d98b"/><circle cx="280" cy="98" r="10" fill="url(#glow)"/><rect x="351" y="120" width="8" height="10" rx="1.5" fill="#6b5137"/><circle cx="355" cy="114" r="6" fill="#2e7d4f"/></g>`;
   return s;
 }
