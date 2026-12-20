@@ -1658,7 +1658,7 @@ function fire(S, pid) {
 }
 
 // ---------- Jutalmazás: béremelés és bónusz ----------
-const RAISE_CD = 6, MOTIV_M = 3, MOTIV_BOOST = 1.15, BONUS_FADE = 3, UNDERPAID = 0.85, UNDER_LOY = 2, UNDER_QUIT = 0.05;
+const RAISE_CD = 6, MOTIV_M = 3, MOTIV_BOOST = 1.15, BONUS_FADE = 3, UNDERPAID = 0.85, UNDER_LOY = 2, UNDER_QUIT = 0.03;
 // Alulfizetett és nem hűséges ember havonta jobb állást kereshet (a piaci bértől és a hűségtől függően)
 function payRisk(S, p) { if (p.founder || p.loyal) return 0; const g = payGap(S, p); return g >= UNDERPAID ? 0 : UNDER_QUIT * Math.min(1, (UNDERPAID - g) / 0.15 + 0.5) * (1 - loyOf(p) / 100); }
 const marketPay = (S, p) => salaryFor(p.skill, p.trait, S);
