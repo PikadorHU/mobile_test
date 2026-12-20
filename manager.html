@@ -2263,12 +2263,12 @@ function endMonth(S) {
     const avgSt = staff.length ? staff.reduce((a, p) => a + p.stress, 0) / staff.length : 0;
     const outc = staff.filter(p => p.outcast >= 2).length;
     const burnQuit = R.items.filter(i => /kiégett és felmondott/.test(i.text)).length;
-    let hit = (avgSt >= 80 ? 5 : avgSt >= 65 ? 3 : avgSt >= 55 ? 1 : 0) + Math.min(4, outc * 2) + burnQuit * 4;
+    let hit = (avgSt >= 80 ? 5 : avgSt >= 65 ? 3 : avgSt >= 55 ? 2 : avgSt >= 40 ? 1 : 0) + Math.min(4, outc * 2) + burnQuit * 4;
     if (hit > 0) {
       S.rep = clamp(S.rep - hit, 0, 100);
       S.flags.badPlace = (S.flags.badPlace || 0) + 1;
       if (S.flags.badPlace === 1 || S.flags.badPlace % 4 === 0) {
-        const why = [avgSt >= 55 ? `túlhajtott csapat (átlag ${Math.round(avgSt)} stressz)` : '', outc ? `kiközösített kolléga${outc > 1 ? 'k' : ''}` : '', burnQuit ? 'kiégéses felmondás' : ''].filter(Boolean).join(', ');
+        const why = [avgSt >= 40 ? `túlhajtott csapat (átlag ${Math.round(avgSt)} stressz)` : '', outc ? `kiközösített kolléga${outc > 1 ? 'k' : ''}` : '', burnQuit ? 'kiégéses felmondás' : ''].filter(Boolean).join(', ');
         R.items.push(item('bad', `🗣️ Rossz munkahely hírébe kerültetek: ${why}. −${hit.toFixed(1).replace('.', ',')} hírnév. Ügyfelek és jelöltek is hallanak róla.`));
       }
     } else S.flags.badPlace = 0;
