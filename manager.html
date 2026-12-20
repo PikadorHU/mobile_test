@@ -666,6 +666,7 @@ function farewell(S, p) {
 function leave(S, p) {   // bárhogy is megy el valaki: a barátai jobban megsínylik
   const fr = friendsOf(S, p), pt = partnerOf(S, p);
   S.people = S.people.filter(x => x !== p);
+  if (!p.founder) (S.leftLog = S.leftLog || []).push(S.month);
   for (const o of fr) o.stress = clamp(o.stress + 5, 0, 100);
   if (pt) pt.stress = clamp(pt.stress + 15, 0, 100);
   return fr;
@@ -699,7 +700,7 @@ const UPGRADES = [
   { key: 'server', name: 'Saját build- és tesztszerver', desc: '+3% teljesítmény, 15%-kal kevesebb kódkáosz.', cost: 15000, up: 400, work: 0.03, debt: 0.15, office: 2 },
   { key: 'security', name: 'Biztonsági rendszer', desc: 'Tűzfal, mentések, éves audit: negyedével kisebb az éles hiba esélye, és nincs hackertámadás.', cost: 25000, up: 600, sec: true, office: 2 },
   { key: 'training', name: 'Képzési keret', desc: 'Konferenciák, kurzusok: +25% tapasztalat.', upP: 150, xp: 0.25, office: 1 },
-  { key: 'lounge', name: 'Pihenőszoba', desc: 'Havonta −1 stressz mindenkinek, a szabadság is pihentetőbb.', cost: 20000, calm: 1, office: 3 }
+  { key: 'lounge', name: 'Pihenőszoba', desc: 'Havonta −1 stressz mindenkinek, a szabadság is pihentetőbb, és nyugodt hónapokban lassan javítja a hírnevet.', cost: 20000, calm: 1, office: 3 }
 ];
 const MKT_NAMES = ['Nincs', 'Kicsi', 'Közepes', 'Nagy', 'Óriási'];
 const MKT_REP = [0, 0.6, 1.2, 2, 3];
@@ -1625,7 +1626,7 @@ function fire(S, pid) {
   const bye = farewell(S, p);
   leave(S, p);
   for (const o of S.people) o.stress = clamp(o.stress + 5, 0, 100);
-  S.stats.fired++;
+  S.stats.fired++; (S.firedLog = S.firedLog || []).push(S.month); S.firedLog = S.firedLog.filter(m => S.month - m < 2);
   say(S, `${bye} (Elbocsátva, végkielégítés: ${fmt(sev)}.)`);
   return { ok: true, msg: bye };
 }
@@ -1924,7 +1925,7 @@ function canTeamBuild(S) {
 }
 function teamBuild(S) {
   const c = canTeamBuild(S); if (!c.ok) return fail(c.why);
-  addCash(S, -teamCost(S), 'otherOut'); S.teamAt = S.month;
+  addCash(S, -teamCost(S), 'otherOut'); S.teamAt = S.month; S.rep = clamp(S.rep + 2, 0, 100);
   for (const p of S.people) p.stress = clamp(p.stress - 30, 0, 100);
   const cand = S.people.filter(p => !p.founder && !p.loyal);
   let loyal = null;
@@ -2288,6 +2289,63 @@ function endMonth(S) {
 
   // 10) hírnév kopik, ha sokáig nincs leszállított munka és reklám
   if (S.month - S.lastShip >= 4 && S.marketing === 0) S.rep = clamp(S.rep - 1, 0, 100);
+
+  // 10b) munkahelyi hírnév: rossz légkör, bánásmód és pénzgondok rontják, a tartós nyugalom javítja
+  {
+    const staff = S.people.filter(p => !p.founder), M = S.month;
+    const avgSt = staff.length ? staff.reduce((a, p) => a + p.stress, 0) / staff.length : 0;
+    const outc = staff.filter(p => p.outcast >= 2).length;
+    const burnQuit = R.items.filter(i => /kiégett és felmondott/.test(i.text)).length;
+    const why = [], once = [];
+    let hit = 0;
+    const add = (n, txt, ev) => { if (n > 0) { hit += n; (ev ? once : why).push(txt); } };
+    add(avgSt >= 80 ? 5 : avgSt >= 65 ? 3 : avgSt >= 55 ? 2 : avgSt >= 40 ? 1 : 0, `túlhajtott csapat (átlag ${Math.round(avgSt)} stressz)`);
+    add(Math.min(4, outc * 2), `kiközösített kolléga${outc > 1 ? 'k' : ''}`);
+    add(burnQuit * 4, 'kiégéses felmondás', true);
+    // gyűlölködő párok: ügyfélprojekten együtt még rosszabb
+    let hate = 0, hateN = 0;
+    for (let i = 0; i < staff.length; i++) for (let j = i + 1; j < staff.length; j++) {
+      const x = staff[i], y = staff[j];
+      if (relS(S, x, y) !== 'hate') continue;
+      const w = where(S, x); hateN++;
+      hate += w === where(S, y) && w.startsWith('p:') ? 2 : 1;
+    }
+    add(hate, `${hateN} gyűlölködő pár${hate > hateN ? ', az ügyfél előtt is' : ''}`);
+    // elbocsátások
+    const firedNow = (S.firedLog || []).filter(m => m === M).length;
+    add(firedNow * 2 + (firedNow >= 2 ? 3 : 0), firedNow >= 2 ? `tömeges leépítés (${firedNow} fő)` : 'elbocsátás', true);
+    // hajtás: hónapról hónapra egyre rosszabb
+    S.crunchRun = S.crunch ? (S.crunchRun || 0) + 1 : 0;
+    add(Math.min(4, S.crunchRun), S.crunchRun > 1 ? `${S.crunchRun}. hónapja tartó hajtás` : 'hajtás');
+    // szabadság nélkül
+    for (const p of staff) { if (p.lastRest == null || where(S, p) === 'rest') p.lastRest = M; }
+    const tired = staff.filter(p => M - p.lastRest >= 6).length;
+    add(tired * 0.5, `${tired} fő fél éve nem volt szabadságon`);
+    // fluktuáció
+    S.leftLog = (S.leftLog || []).filter(m => M - m < 12);
+    if (S.leftLog.length >= 2 && S.leftLog.length >= (staff.length + S.leftLog.length) / 3 && !(S.turnAt && M - S.turnAt < 12)) {
+      S.turnAt = M; add(5, `nagy a fluktuáció (egy év alatt ${S.leftLog.length} távozó)`, true);
+    }
+    // pénzgondok: mínusz kassza
+    if (S.cash < 0) { if (!S.flags.broke) { S.flags.broke = true; for (const p of staff) addLoy(p, -15); add(5, 'kifizetetlen bérek', true); } }
+    else S.flags.broke = false;
+    // gyenge termék
+    if (live(S) && prod.quality < 40) add(1, 'gyenge, hibás termék');
+    // "csak hölgyek" ügyfél női ruhás férfi kollégával
+    for (const pr of S.projects) if (pr.tag === 'ladies' && !pr.dressLeak && staff.some(p => where(S, p) === 'p:' + pr.id && dressedUp(pr, p))) { pr.dressLeak = true; add(2, `kitudódott a női ruhás munka (${pr.client})`, true); }
+    if (hit > 0) {
+      S.rep = clamp(S.rep - hit, 0, 100);
+      S.flags.badPlace = (S.flags.badPlace || 0) + 1;
+      if (once.length || S.flags.badPlace === 1 || S.flags.badPlace % 4 === 0)
+        R.items.push(item('bad', `🗣️ Rossz munkahely hírébe kerültetek: ${[...once, ...why].join(', ')}. −${(Math.round(hit * 10) / 10).toFixed(1).replace('.', ',').replace(',0', '')} hírnév. Ügyfelek és jelöltek is hallanak róla.`));
+    } else {
+      S.flags.badPlace = 0;
+      if (hasUpg(S, 'lounge')) S.rep = clamp(S.rep + 0.3, 0, 100);
+    }
+    // jó munkahely: egy év kiégés és felmondás nélkül
+    if (S.goodSince == null || burnQuit || S.leftLog.includes(M)) S.goodSince = M;
+    else if (M - S.goodSince >= 12 && staff.length) { S.goodSince = M; S.rep = clamp(S.rep + 3, 0, 100); R.items.push(item('good', '🌱 Egy éve senki sem égett ki és nem mondott fel: jó munkahely hírében álltok. +3 hírnév.')); }
+  }
 
   // 11) befektetői tárgyalás
   if (fundTry) {
@@ -3723,7 +3781,7 @@ function extrasHTML() {
   const on = k => E.feat(S, k);
   if (!['team', 'hunt', 'qa', 'support', 'acq'].some(on)) return '';
   let h = `<h2>Szolgáltatások, beruházások</h2><article class="card">`;
-  if (on('team')) { const c = E.canTeamBuild(S); h += optRow('Csapatépítő út', `Évente egyszer. Mindenki stressze −30, és jó eséllyel valaki hűséges lesz a céghez.`, 'teambuild', `Indulunk · ${fmt(E.teamCost(S))}`, c, c.ok && S.people.some(p => p.stress >= 50)); }
+  if (on('team')) { const c = E.canTeamBuild(S); h += optRow('Csapatépítő út', `Évente egyszer. Mindenki stressze −30, +2 hírnév, és jó eséllyel valaki hűséges lesz a céghez.`, 'teambuild', `Indulunk · ${fmt(E.teamCost(S))}`, c, c.ok && S.people.some(p => p.stress >= 50)); }
   if (on('hunt')) { const c = E.canHunt(S); h += optRow('Fejvadász', 'A mostani jelöltek helyett három jóval erősebb, akár ritka szakember (termékmenedzser, biztonsági szakértő). Négyhavonta.', 'hunt', `Megbízom · ${fmt(E.huntCost(S))}`, c); }
   if (on('qa')) h += optRow('Külső tesztcsapat', `Havonta +1 termékminőség, 20%-kal kevesebb kódkáosz, 30%-kal ritkább éles hiba.${S.qa ? ` Most: ${fmt(E.qaFee(S))}/hó.` : ''}`, 'qa', S.qa ? 'Lemondom' : `Szerződöm · ${fmt(Math.round(E.QA_FEE * E.mod(S, 'wage') / 100) * 100)}/hó`, null);
   if (on('support')) { const live = E.live(S); h += optRow('Kiszervezett ügyfélszolgálat', `20%-kal kevesebb lemorzsolódás. A díj a felhasználók számával nő.${S.support ? ` Most: ${fmt(E.supportFee(S))}/hó.` : ''}`, 'support', S.support ? 'Lemondom' : `Szerződöm · ${fmt(Math.round((E.SUPPORT_FEE + (live ? S.product.users * 0.1 : 0)) * E.mod(S, 'wage') / 100) * 100)}/hó`, S.support || live ? null : { ok: false, why: 'Élő termék kell hozzá.' }); }
