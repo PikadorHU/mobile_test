@@ -169,6 +169,11 @@ Címkék (az ajánlatok felén):
   - Akinek kész a csomagja, a hónap hátralévő részében 50%-kal segít a többinek. Ha minden csomag kész, a maradék teljes értékkel a tesztelésre megy.
   - A fázis akkor zárul, ha minden csomag kész.
   - Mérés: 1 fő ugyanannyi idő alatt végez, mint eddig. 2–3 fővel egy 100 pontos 3★-os munka kb. 10%-kal gyorsabb, az ügynökségi bot medián pontszáma változatlan (978k).
+- **Zászlóshajó-tender:** évente egyszer (a 6., 18., 30. … hónapban) érkezik, ha a hírnév legalább 2★, és nincs már ilyen ajánlat vagy futó projekt. Két hónapig él.
+  - Mérete 240–320 pont, a határidő 8 hónap, 480 €/pont. Fázisos és 3 csomagos.
+  - Jó leszállításért +12, kiválóért +18 extra hírnév jár a szokásoson felül.
+  - Ha az ügyfél a csúszás miatt felbontja: a díj 15%-a kötbér, és további −12 hírnév.
+  - Mérés (150 futás): az ügynökségi bot futásonként átlagosan 0,6-ot vállal el és 0,34-et szállít le, bukás nincs. A pontszámok változatlanok. A szimulátor kiírja a „zászlóshajó elvállalt/kész/bukott” számokat.
 - **Külsős grafikus:** a projektkártyán bérelhető a tervezési fázisra. Havidíja egy 3★-os grafikus bérének másfélszerese (Budapesten 3 150 €/hó). Teljes tempót ad, de design-bónuszt nem: az csak a saját grafikussal jár. A tervezés végén magától lejár, és közben bármikor lemondható.
 - Minden lezárt, nem utolsó fázis után 20% részszámla jár (30% előleg + 20% + 20% + 30% végszámla). Ettől jobb a pénzfolyam, és a grafikus felvétele a nagy munkáknál valódi döntés lesz.
 - Balansz (150 futás): a grafikust nem vevő ügynökségi bot medián pontszáma változatlan (971k), a bukott projektek átlaga 0,3-ról 0,7-re nőtt.

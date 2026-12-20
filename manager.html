@@ -160,7 +160,7 @@ body.wide .btn.pin{top:40px}
 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;background:#1b2a20;color:var(--dim);line-height:1.6}
 .chip.g{background:#12301e;color:var(--acc)}.chip.b{background:#33171a;color:var(--bad)}.chip.w{background:#33280f;color:var(--warn)}
 .tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:#22301f;color:var(--dim);white-space:nowrap}
-.tag.urgent,.tag.risky{background:#3a1c1c;color:#ff9a9a}.tag.repeat,.tag.ref{background:#14301f;color:var(--acc)}.tag.picky{background:#33280f;color:var(--warn)}.tag.flex{background:#132636;color:var(--info)}.tag.support{background:#0f2a2a;color:var(--prod)}
+.tag.urgent,.tag.risky{background:#3a1c1c;color:#ff9a9a}.tag.repeat,.tag.ref{background:#14301f;color:var(--acc)}.tag.picky{background:#33280f;color:var(--warn)}.tag.flex{background:#132636;color:var(--info)}.tag.flag{background:#3a2f0c;color:#ffd166}.card.flag{border-color:#8a6d1c}.tag.support{background:#0f2a2a;color:var(--prod)}
 .who{display:flex;gap:10px;align-items:flex-start;background:#15221a;border-radius:12px;padding:10px;margin:8px 0}.who .facts{margin:4px 0;gap:3px 12px}.who .stars{margin-left:4px}.who.compact{padding:8px 10px;margin:6px 0 0}.hob{font-style:italic;color:var(--dim)}
 .facts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:6px 0}
 .facts b{font-family:var(--num);font-weight:700}
@@ -1055,7 +1055,21 @@ function makeOffer(S, tier, tag, client) {
     months: Math.max(1, J.months + (T.months || 0)), pay: r100(work * J.rate * (T.pay || 1) * mod(S, 'pay')), tag: tag || null, expires: S.month + 1,
     phased: work >= PHASED_MIN };
 }
+// zászlóshajó-tender: évente egyszer, nagy, fázisos, 3 csomagos munka; jó leszállításért sok hírnév, bukásért kötbér
+const FLAG = { every: 12, at: 6, minStars: 2, work: [240, 320], months: 8, rate: 480, rep: 12, failRep: 12, failFee: 0.15 };
+const FLAG_JOBS = ['Országos jegyrendszer', 'Kórházi betegirányítás', 'Városi okoskártya-rendszer', 'Energiapiaci kereskedési platform'];
+const FLAG_CLIENTS = ['Duna Közlekedési Központ', 'Pannon Kórházszövetség', 'Kontinens Energia Holding', 'Metropolisz Városüzemeltető'];
+function flagOffer(S) {
+  if (S.month % FLAG.every !== FLAG.at || stars(S) < FLAG.minStars || S.flagGen === S.month) return null;
+  if ([...S.offers, ...S.projects].some(x => x.flag)) return null;
+  S.flagGen = S.month;
+  const work = ri(S, FLAG.work[0], FLAG.work[1]);
+  const o = { id: ++S.uid, client: pick(S, FLAG_CLIENTS), type: pick(S, FLAG_JOBS), tier: 4, work, months: FLAG.months,
+    pay: r100(work * FLAG.rate * mod(S, 'pay')), tag: null, flag: true, phased: true, expires: S.month + 1 };
+  S.offers.push(o); return o;
+}
 function genOffers(S, sales) {
+  const fo = flagOffer(S); if (fo) say(S, `Zászlóshajó-tender: ${fo.type} (${fo.client}).`);
   const exp = (0.8 + S.rep / 40 + sales / 5 + MKT_LEADS[S.marketing]) * (S.rival ? 1 - S.rival.str / 250 : 1) * (inCrisis(S) ? 0.6 : 1);
   let n = Math.floor(exp) + (chance(S, exp % 1) ? 1 : 0);
   const mt = maxTier(S, sales);
@@ -1358,11 +1372,11 @@ function accept(S, id) {
   addCash(S, up, 'upfront');
   let work = o.work;
   if (S.flags.reuse) { work = Math.round(work * 0.75); S.flags.reuse = false; say(S, 'A korábbi kódot újrahasznosítottuk: 25%-kal kevesebb munka.'); }
-  const pr = { id: ++S.uid, client: o.client, type: o.type, tier: o.tier, work, done: 0, pay: o.pay, paid: up, tag: o.tag,
+  const pr = { id: ++S.uid, client: o.client, type: o.type, tier: o.tier, work, flag: !!o.flag, done: 0, pay: o.pay, paid: up, tag: o.tag,
     deadline: S.month + o.months - 1, late: 0, wp: 0, skillWP: 0, crunchWP: 0, started: S.month };
   if (o.phased) { pr.phases = makePhases(work); const pk = makePkgs(pr); if (pk) pr.pk = pk; }
   S.projects.push(pr);
-  S.stats.accepted++;
+  S.stats.accepted++; if (o.flag) S.stats.flagAcc = (S.stats.flagAcc || 0) + 1;
   const moved = [];
   for (const p of S.people) if (where(S, p) === 'bench' && p.assign !== 'rest' && p.assign !== 'bench') { autoAssign(S, p); if (p.assign !== 'bench') moved.push(p.name); }
   say(S, `Szerződés: ${o.type} – ${o.client}. Előleg: ${fmt(up)}.`);
@@ -1916,6 +1930,7 @@ function endMonth(S) {
       let rep = TIER_REP[pr.tier] * (q >= 0.7 ? 1.5 : q >= 0.45 ? 1 : q >= 0.25 ? 0.4 : -0.5) * (T.rep || 1);
       if (pr.tag === 'picky') rep = q >= 0.7 ? rep * 2 : q < 0.45 ? -4 : rep;
       rep -= pr.late * 1.5;
+      if (pr.flag) { rep += q >= 0.45 ? FLAG.rep * (q >= 0.7 ? 1.5 : 1) : 0; S.stats.flagship = (S.stats.flagship || 0) + 1; R.items.push(item('good', `⭐ Zászlóshajó leszállítva: ${pr.type}. Ezt az egész szakma látta.`)); }
       if (pr.tag === 'risky' && chance(S, T.risk)) R.items.push(item('bad', `${pr.client} csődbe ment – a ${fmt(rest)} végszámla elúszott.`));
       else {
         addCash(S, rest, 'final');
@@ -1945,7 +1960,8 @@ function endMonth(S) {
     } else if (S.month >= pr.deadline) {
       pr.late++; S.stats.late++;
       if (pr.late >= 3) {
-        S.rep = clamp(S.rep - 8, 0, 100); S.stats.cancelled++;
+        S.rep = clamp(S.rep - 8 - (pr.flag ? FLAG.failRep : 0), 0, 100); S.stats.cancelled++;
+        if (pr.flag) { S.stats.flagFail = (S.stats.flagFail || 0) + 1; const fee = r100(pr.pay * FLAG.failFee); addCash(S, -fee, 'other'); R.items.push(item('bad', `⭐ A zászlóshajó elbukott: ${fmt(fee)} kötbér és további −${FLAG.failRep} hírnév.`)); }
         S.projects = S.projects.filter(x => x !== pr); freed.push(...team);
         R.items.push(item('bad', `${pr.client} felbontotta a szerződést a csúszás miatt. −8 hírnév, a hátralévő díj elveszett.`));
         say(S, `Elvesztettük: ${pr.type} (${pr.client}).`);
@@ -2744,7 +2760,7 @@ root.TycoonEngine = {
   LEVELS, LV, months, mod, rentOf, moveCost, fireCost, starsFor, star3Ok,
   MONTHS, TRAITS, FOUNDERS, OFFICES, MARKETING, MKT_NAMES, JOBS, TAGS, IDEAS, ROUNDS, LOANS, GOALS, EVENTS, ACH, RANKS, PRODUCT_COST,
   newGame, plan, forecast, endMonth, accept, assign, autoAssign, hire, fire, moveOffice, officeReq, productIdeas, canStartProduct, startProduct,
-  setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, phaseOf, inDesign, extCost, setExt, setPkg, SPILL, pkgCount, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
+  setMarketing, setCrunch, setTempo, setLock, LIGHT, HELP, setAutoRest, supportFees, nextGoals, checkGoals, MKT_EFF, TIER_REP, canExpand, expand, EXPAND, qualityDecay, DESIGN_PAY, PHASES, PHASE_PAY, NODESIGN, FLAG, phaseOf, inDesign, extCost, setExt, setPkg, SPILL, pkgCount, prodDesignOn, market, canPivot, pivotIdeas, pivot, fitLabel, churnRate, arrMult, PIVOT_COST, loanOptions, takeLoan, fundChance, canFund, nextRound, eventView, choose, valuation, rankFor, currentGoal,
   where, founder, person, project, idea, live, mrr, cap, stars, payroll, burn, salaryFor, hireFee, xpNeed, quitRisk, incidentRisk,
   qLabel, fxChips, fmt, fmtK, num, clamp
 };
@@ -3222,8 +3238,8 @@ function viewWork(F) {
     const f = F.proj[pr.id], [cls, txt] = projStatus(pr, f);
     const team = S.people.filter(p => E.where(S, p) === 'p:' + pr.id);
     const now = pr.done / pr.work, add = Math.min(1 - now, f.rate / pr.work);
-    h += `<article class="card ${cls === 'b' ? 'dang' : cls === 'w' ? 'hot' : ''}">
-      <div class="row between"><b>${esc(pr.type)}</b>${pr.tag ? `<span class="tag ${pr.tag}">${esc(E.TAGS[pr.tag].name)}</span>` : ''}</div>
+    h += `<article class="card ${cls === 'b' ? 'dang' : cls === 'w' ? 'hot' : pr.flag ? 'flag' : ''}">
+      <div class="row between"><b>${esc(pr.type)}</b>${pr.flag ? '<span class="tag flag">⭐ Zászlóshajó</span>' : ''}${pr.tag ? `<span class="tag ${pr.tag}">${esc(E.TAGS[pr.tag].name)}</span>` : ''}</div>
       <div class="sub">${esc(pr.client)} · díj <span class="money">${fmt(pr.pay)}</span>, ebből ${fmt(pr.paid)} ${pr.phases ? 'kifizetve' : 'előleg'}</div>${phasesHTML(pr, f)}
       ${bar(now, '', `<u style="left:${(now * 100).toFixed(1)}%;width:${(add * 100).toFixed(1)}%"></u>`)}
       <div class="row between small"><span class="num">${Math.round(pr.done)} / ${pr.work} pont · <b>még ${Math.ceil(pr.work - pr.done)}</b>${S.month <= pr.deadline ? ` (${Math.ceil((pr.work - pr.done) / (pr.deadline - S.month + 1))}/hó kell)` : ""}</span><span class="${cls}">${esc(txt)}</span></div>
@@ -3258,8 +3274,8 @@ function viewWork(F) {
     }
     const T = o.tag ? E.TAGS[o.tag] : null, need = o.work / o.months;
     const fit = free >= need ? '<span class="chip g">Van rá szabad ember: tedd át a besegítőt</span>' : free > 0 ? '<span class="chip w">Kevés a szabad ember: hajtás vagy átcsoportosítás kell</span>' : '<span class="chip w">Nincs szabad ember: át kell csoportosítani</span>';
-    h += `<article class="card"><div class="row between"><b>${esc(o.type)}</b>${T ? `<span class="tag ${o.tag}">${esc(T.name)}</span>` : ''}</div>
-      <div class="sub">${esc(o.client)} · ${o.tier ? o.tier + '★-os munka' : 'kisebb munka'}</div>
+    h += `<article class="card ${o.flag ? 'flag' : ''}"><div class="row between"><b>${esc(o.type)}</b>${T ? `<span class="tag ${o.tag}">${esc(T.name)}</span>` : ''}${o.flag ? '<span class="tag flag">⭐ Zászlóshajó</span>' : ''}</div>
+      <div class="sub">${esc(o.client)} · ${o.flag ? 'évente egyszer jön ilyen tender' : o.tier ? o.tier + '★-os munka' : 'kisebb munka'}</div>${o.flag ? `<p class="small">Óriási munka, ami a csapat nagy részét hónapokra leköti. Jó vagy kiváló leszállításért +${E.FLAG.rep}–${E.FLAG.rep * 1.5} extra hírnév. Ha az ügyfél a csúszás miatt felbontja, ${Math.round(E.FLAG.failFee * 100)}% kötbér és további −${E.FLAG.failRep} hírnév jár.</p>` : ''}
       <div class="facts"><span><b>${o.work}</b> pont</span><span><b>${o.months}</b> hónap</span><span>kb. <b>${Math.ceil(need)}</b> pont/hó kell</span><span class="money">${fmt(o.pay)}</span></div>
       ${T ? `<p class="small dim">${esc(T.desc)}</p>` : ''}${o.phased ? `<p class="small dim">🏁 Fázisos: ${E.PHASES.map(p => p[0] + (p[2] ? ' 🎨' : '')).join(' → ')}${E.pkgCount(o.work) ? `, a fejlesztés ${E.pkgCount(o.work)} párhuzamos csomagban` : ''}. Lezárt fázisonként ${Math.round(E.PHASE_PAY * 100)}% részszámla. A tervezés grafikus nélkül ${Math.round(E.NODESIGN * 100)}%-os tempójú.</p>` : ''}<div class="chips">${fit}</div>
       <div class="row between" style="margin-top:8px"><span class="small dim">${o.expires <= S.month ? '<span class="w">Utolsó hónap, utána elmegy</span>' : `Lejár: ${o.expires}. hónap végén`}</span><button class="btn pri" data-act="accept" data-id="${o.id}">Elvállalom</button></div></article>`;
