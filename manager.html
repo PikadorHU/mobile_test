@@ -424,7 +424,7 @@ const TITLES = [
 function titlesOf(S, p) {
   const out = TITLES.filter(T => (p.tt || []).includes(T.k)).map(T => ({ i: T.i, t: T.t, d: T.d }));
   if (p.nick) out.unshift({ i: '🏷️', t: p.nick, d: 'becenév' });
-  if (p.awards && p.awards.length) out.unshift({ i: '🏆', t: 'Az év dolgozója', d: p.awards.map(y => y + '. év').join(', ') });
+  if (p.awards && p.awards.length) out.unshift({ i: '🏆', t: 'Az év dolgozója', d: p.awards.length > 1 ? p.awards.length + '×' : 'a kollégák szavazata' });
   return out;
 }
 const tenure = (S, p) => Math.max(0, S.month - p.joined);
@@ -2443,7 +2443,7 @@ function yearAward(S, R) {
   win.stress = clamp(win.stress + (prize.fx.stress || 0) - 5, 0, 100); addLoy(win, 15);
   (win.awards = win.awards || []).push(year);
   R.award = { id: win.id, name: win.name + ' ' + win.last, year, why, prize: prize.t, cost: -(prize.fx.cash || 0), votes: max, voters: S.people.length, tie: top.length > 1 };
-  R.items.push(item('good', `Az év dolgozója (${year}. év): ${win.name}, ${max} szavazattal – ${why}. Jutalma: ${prize.t}.`));
+  R.items.push(item('good', `Az év dolgozója: ${win.name}, ${max} szavazattal – ${why}. Jutalma: ${prize.t}.`));
 }
 
 // Jól, határidőre leszállított munka néha extrát hoz (2. pályától)
@@ -3893,7 +3893,7 @@ function showReport(R) {
     <section class="rp-flow"><div class="rp-sec"><h3>Pénzmozgás</h3><span class="small dim">be ${fmtK(tin)} · ki ${fmtK(tout)}</span></div>
       <div class="rp-bal" aria-hidden="true"><i class="g" style="width:${Math.round(tin / (tin + tout || 1) * 100)}%"></i><i class="b" style="width:${Math.round(tout / (tin + tout || 1) * 100)}%"></i></div>
       <details ${inc.length + out.length <= 5 ? 'open' : ''}><summary>Tételek (${inc.length + out.length})</summary><ul class="rp-led">${rows(inc, 'g')}${rows(out, 'b')}</ul></details></section>
-    ${AW ? `<section class="rp-award"><p class="gl">🏆 Az év dolgozója · ${AW.year}. év</p>${awP ? avatar(awP, 72) : ''}<b>${esc(AW.name)}</b>
+    ${AW ? `<section class="rp-award"><p class="gl">🏆 Az év dolgozója</p>${awP ? avatar(awP, 72) : ''}<b>${esc(AW.name)}</b>
       <span class="small dim">${AW.votes} szavazat a ${AW.voters}-ból${AW.tie ? ' · holtverseny, sorsolással' : ''}</span>
       <p class="rp-aw-why">„…${esc(AW.why)}.”</p><p class="small">Jutalma: <b>${esc(AW.prize)}</b>${AW.cost ? ` <span class="dim">(${fmt(AW.cost)})</span>` : ''}</p></section>` : ''}
     ${ships.length ? `<section class="rp-grp"><div class="rp-sec"><h3>Átadva</h3><span class="chip g">${ships.length}</span></div>${ships.map(shipCard).join('')}</section>` : ''}
