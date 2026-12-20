@@ -1098,7 +1098,7 @@ function where(S, p) {
   if (a === 'fund' && !(p.founder && canFund(S))) return 'bench';
   return a;
 }
-const LOAD_IDLE = -8;   // ennyi a stresszváltozás, ha valakinek gyakorlatilag nincs dolga a munkáján (a szabadság −40)
+const LOAD_IDLE = -4;   // ennyi a stresszváltozás, ha valakinek gyakorlatilag nincs dolga a munkáján (a szabadság −40)
 const OT_LEFT = 1, OT_BONUS = 0.05, OT_SAL = 0.5;   // túlóra: ennyi pont alatti maradékot befejeznek; bónusz: projektdíj 5%-a, ill. termékmunkánál a havi fizetés fele
 // Túlórás befejezés: a sávon legtöbbet teljesítő dolgozó (vagy besegítő) kapja a bónuszt
 function overtime(S, P, R, lane, bonusOf, what, why) {
