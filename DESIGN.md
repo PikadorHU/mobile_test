@@ -550,3 +550,10 @@ A dolgozók nem csak statok:
 - **Személyes események:** babát vár (3 hó szülői szabadság), esküvő, saját ötlet, hős a hétvégén, súrlódás.
 - **Döntéskártya:** minden emberes döntésnél látszik az érintett arca, bére (és ha alacsony, a piaci bér), stressze, hűsége, ideje a cégnél, barátai.
 - **Búcsú:** felmondáskor és elbocsátáskor összegzés arról, mit hagy maga után.
+
+## Bejövő projektek: kapcsolati háló, piaci hangulat, gigaprojektek
+
+- **Kapcsolati háló (0–100):** havonta 20%-ot kopik; az értékesítés (×3), a marketing és a hírnév (/10) tölti. 60 felett +1★ a legnagyobb ajánlható munkán, és erősebben húz a nagyobb munkák felé.
+- **Piaci hangulat (havi dobás):** uborkaszezon (nincs ajánlat), aprómunkák (csak kis, 15%-kal olcsóbb munka), átlagos, pörgés (+1 ajánlat, +1★). Az esélyeket a háló tolja: 10-es hálónál ~14% uborkaszezon / ~20% aprómunka / ~7% pörgés, 70-esnél 5% / 7% / 27%. Az esélyek a Munka fülön előre látszanak.
+- **Gigaprojekt:** a 8. hónaptól, 2★ hírnévvel és 45 feletti hálóval havi 1–12% eséllyel. 260–400 pont, 7–9 hónap, ~150–220 ezer €, csak 20% előleg. Feltételhez kötött (adatközpont, biztonsági rendszer, build-szerver, saját szerverek, csapatlétszám); amíg hiányzik valami, nem vállalható. 2 hónapig él. Leszállítva +22 hírnév alapból, felbontva −20.
+- A balanszszimulátorban az eredmények a korábbi szóráson belül maradtak; a botok gigaprojektet szinte sosem teljesítenek, mert nem építik ki a feltételeket. Ez szándékos.
