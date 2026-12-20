@@ -1044,7 +1044,7 @@ const LEVELS = [
     blurb: 'Kis iroda, legfeljebb hat ember – és 36 hónap alatt meg kell nyerned és le kell szállítanod egy zászlóshajó-tendert.',
     story: 'Hárman vagytok egy kis budapesti irodában, és nem is akartok nagyobbak lenni: legfeljebb hat ember fér a csapatba. A szakma viszont csak akkor vesz komolyan, ha leszállítotok egy zászlóshajó-projektet. Három tendert írnak ki a 6., 14. és 22. hónapban – 36 hónapod van, hogy legalább egy elkészüljön. Ha nem sikerül, a pályának vége.',
     start: { cash: 30000, rep: 35, office: 2, team: [[3, 'precis'], [3, 'gyors']], offers: [1, 2, 0] },
-    stars: [1, 1000000, 3000000] }
+    stars: [1, 1000000, 4000000] }
 ];
 const LV = S => LEVELS.find(l => l.key === S.level) || LEVELS[0];
 const mod = (S, k) => (LV(S).mod || {})[k] || 1;
@@ -1719,7 +1719,7 @@ function reward(S, pid, kind) {
   const ch = addLoy(p, R.loy); p.stress = clamp(p.stress + R.stress, 0, 100);
   if (R.motiv) p.motiv = Math.max(p.motiv || 0, S.month + R.motiv - 1);
   const env = R.envy.map(id => person(S, id)).filter(Boolean);
-  env.forEach(m => addLoy(m, R.envyLoy));
+  env.forEach(m => { addLoy(m, R.envyLoy); (S.news = S.news || []).push(['bad', `😒 ${m.name} zokon vette, hogy ${p.name} ${R.raise ? 'emelést' : 'bónuszt'} kapott, ő pedig nem (−${-R.envyLoy} hűség).`]); });
   const txt = R.raise ? `${p.name} béremelést kapott: +${fmt(R.add)}/hó (most ${fmt(p.salary)}, a piaci bér ${Math.round(R.gapAfter * 100)}%-a).`
     : `${p.name} ${fmt(R.cash)} bónuszt kapott${R.win ? ' a friss siker után' : ''}.`;
   const res = { ok: true, msg: txt, name: p.name, loy: [loy0, Math.round(loyOf(p))], stress: [st0, Math.round(p.stress)], loyal: ch > 0, motiv: !!R.motiv, win: R.win, rep: R.rep, envy: env.map(m => m.name), R };
@@ -2192,6 +2192,7 @@ function endMonth(S) {
   if (S.over || S.event) return null;
   const P = plan(S);
   const R = { month: S.month, items: [], open: S.ledger.open };
+  if (S.news && S.news.length) { for (const [k, t] of S.news) R.items.push(item(k, t)); S.news = []; }
   const freed = [];
   const F = founder(S);
   const fundTry = where(S, F) === 'fund', fundP = fundTry ? fundChance(S) : 0;
@@ -3693,6 +3694,7 @@ function goalHTML() {
 }
 const HINTS = [
   ['first', () => S.month === 1 && !S.projects.length, 'Az első lépés: vállalj el egy megbízást lent. Az előleget azonnal megkapod, a többit leszállításkor.'],
+  ['pay', () => S.people.some(p => !p.founder && E.payGap(S, p) < 0.85), 'Valaki a piaci bér 85%-a alatt keres: fogy a hűsége, és jobb állást kereshet. A Csapat fülön a neve melletti ⓘ gombbal emelést vagy bónuszt adhatsz.'],
   ['late', F => S.projects.some(pr => F.proj[pr.id].status === 'late' || F.proj[pr.id].status === 'idle'), 'A piros projekt nem lesz kész határidőre. Tegyél rá még valakit (Ember +), vagy kapcsold be a hajtást a Csapat fülön.'],
   ['stress', F => S.people.some(p => F.per[p.id].stress >= 60), '60% stressz felett mindenki lassabb, 70% felett fel is mondhat. Küldd szabadságra, vagy kapcsold be a kötelező szabadságot.'],
   ['debt', () => S.debt >= 25, 'A kódkáosz lassít, és egyre gyakoribb éles hibákat okoz. Tegyél valakit karbantartásra.'],
@@ -3927,6 +3929,8 @@ function viewTeam(F) {
   if (tf === 'all') h += crunchCard;
   const hot = S.people.filter(p => F.per[p.id].stress >= 60).length;
   const avgSt = S.people.reduce((a, p) => a + p.stress, 0) / S.people.length;
+  if (tf === 'all') { const team = S.people.filter(p => !p.founder), low = team.filter(p => E.payGap(S, p) < 0.85), mid = team.filter(p => { const g = E.payGap(S, p); return g >= 0.85 && g < 1; }), mot = team.filter(p => E.motivated(S, p));
+    if (team.length) h += `<p class="small">💶 Bérek: ${fmt(E.payroll(S))}/hó${low.length ? ` · <span class="b">piaci bér 85%-a alatt: ${esc(low.map(p => p.name).join(', '))}</span>` : ''}${mid.length ? ` · <span class="w">piaci alatt: ${mid.length} fő</span>` : ''}${!low.length && !mid.length ? ' · <span class="g">mindenki legalább piaci bért kap</span>' : ''}${mot.length ? ` · <span class="g">⚡ motivált: ${esc(mot.map(p => p.name).join(', '))}</span>` : ''}</p>`; }
   if (tf === 'all') h += `<p class="small dim">Átlagos stressz ${Math.round(avgSt)}%${hot ? ` · <span class="w">${hot} ember 60% fölött a hónap végén</span>` : ''}. 60% fölött lassul a munka, 70% fölött felmondhatnak.</p>`;
   for (const p of tf === 'hire' ? [] : shown) {
     const f = F.per[p.id], T = E.TRAITS[p.trait], st = p.stress, A = actOf(p, f);
@@ -4210,7 +4214,7 @@ function showEvent() {
   const v = E.eventView(S);
   if (!v) { closeModal(); render(); return; }
   sfx('event'); buzz(15);
-  openModal(`<p class="kicker">Döntés · ${S.month}. hónap</p><div class="evhead">${ico(EVENT_IC[v.id] || 'idea', 56)}<h2 id="mTitle">${esc(v.title)}</h2></div>${v.who.map(whoCard).join('')}<p>${esc(v.text)}</p>
+  openModal(`<p class="kicker">${v.id === 'quit' ? 'Hír' : 'Döntés'} · ${S.month}. hónap</p><div class="evhead">${ico(EVENT_IC[v.id] || 'idea', 56)}<h2 id="mTitle">${esc(v.title)}</h2></div>${v.who.map(whoCard).join('')}<p>${esc(v.text)}</p>
     ${v.choices.map((c, i) => `<button class="choice" data-act="choose" data-i="${i}"><b>${esc(c.label)}</b>${c.risk ? riskHTML(c.risk) : chipsHTML(c.chips)}</button>`).join('')}`);
 }
 function showIdeas(pv) {
