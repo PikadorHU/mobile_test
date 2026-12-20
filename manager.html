@@ -1098,6 +1098,7 @@ function where(S, p) {
   if (a === 'fund' && !(p.founder && canFund(S))) return 'bench';
   return a;
 }
+const OT_LEFT = 1, OT_BONUS = 0.05;   // túlóra: ennyi pont alatti maradékot befejeznek, a projektdíj ennyi része a bónusz
 function plan(S) {
   const crunch = S.crunch ? 1.3 : 1, slow = (S.flags.slow ? 0.8 : 1) * gearMult(S) * (leadOn(S) ? 1.05 : 1) * (1 + upgSum(S, 'work')), dm = debtMult(S);
   const g = {};
@@ -1214,11 +1215,11 @@ function forecast(S) {
   let inc = 0;
   for (const pr of S.projects) {
     const o = P.proj[pr.id], rem = pr.work - pr.done;
-    const months = o.wp > 0 ? Math.ceil(rem / o.wp - 1e-9) : Infinity;
+    const months = rem < OT_LEFT ? 1 : o.wp > 0 ? Math.floor((rem - OT_LEFT) / o.wp + 1e-9) + 1 : Infinity;   // az utolsó <1 pontot túlórában befejezik
     const eta = S.month + months - 1;
     const status = !isFinite(months) ? 'idle' : eta <= pr.deadline ? 'ok' : eta <= pr.deadline + 1 ? 'risk' : 'late';
     proj[pr.id] = { rate: o.wp, n: o.n, eff: o.eff, help: o.help || 0, months, eta, status, q: qLabel(projQuality(S, pr, o)), design: o.design, lead: o.lead };
-    if (pr.done + o.wp >= pr.work) inc += pr.pay - pr.paid;
+    if (o.wp > 0 && pr.done + o.wp > pr.work - OT_LEFT) inc += pr.pay - pr.paid;
   }
   const per = {};
   for (const p of S.people) {
@@ -1743,7 +1744,21 @@ function endMonth(S) {
   if (S.crunch) S.stats.crunch++;
 
   // 1) munka a projekteken és a terméken
-  for (const pr of S.projects) { const o = P.proj[pr.id]; if (o.design) pr.designed = true; if (o.love) pr.loved = true; pr.done = Math.min(pr.work, pr.done + o.wp); pr.wp += o.wp; pr.skillWP += o.skill; if (S.crunch) pr.crunchWP += o.wp; }
+  for (const pr of S.projects) {
+    const o = P.proj[pr.id]; if (o.design) pr.designed = true; if (o.love) pr.loved = true; pr.done = Math.min(pr.work, pr.done + o.wp); pr.wp += o.wp; pr.skillWP += o.skill; if (S.crunch) pr.crunchWP += o.wp;
+    // Ha 1 pontnál kevesebb maradna, valaki túlórában befejezi, és bónuszt kap érte
+    if (o.wp > 0 && pr.done < pr.work && pr.work - pr.done < OT_LEFT) {
+      const team = S.people.filter(p => where(S, p) === 'p:' + pr.id);
+      const hero = team.reduce((a, p) => (P.per[p.id] || 0) > (P.per[a.id] || 0) ? p : a, team[0]);
+      pr.done = pr.work;
+      if (hero) {
+        const bonus = r50(pr.pay * OT_BONUS);
+        if (bonus > 0) addCash(S, -bonus, 'salary');
+        hero.stress = clamp(hero.stress + 5, 0, 100); addLoy(hero, 5);
+        R.items.push(item('good', `⏰ ${hero.name} túlórában befejezte a(z) ${pr.client} projektet. Kapott érte ${fmt(bonus)} bónuszt (a projekt 5%-a).`));
+      }
+    }
+  }
   const prod = S.product;
   if (prod && prod.stage === 'mvp') { prod.progress = Math.min(prod.need, prod.progress + P.prod); prod.wp += P.prod; prod.skillWP += P.prodSkill; }
   if (S.next && P.next) {
